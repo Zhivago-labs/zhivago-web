@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { HomeSimple, Group, ViewColumns3, Building, ChatBubble, Calendar, Settings, Plus, Menu, Xmark, ArrowLeft, User, LogOut, UserXmark, NavArrowLeft, NavArrowRight } from "@/components/icons";
+import { HomeSimple, Group, ViewColumns3, Building, ChatBubble, Calendar, Settings, Plus, Menu, Xmark, ArrowLeft, User, LogOut, NavArrowLeft, NavArrowRight, Users } from "@/components/icons";
 import type { MyOrganization } from "@/lib/organizations-api";
 import type { SessionUser } from "@/lib/session";
 import { logoutAction } from "@/lib/actions/auth";
@@ -12,7 +12,7 @@ import styles from "./Workspace.module.css";
 import { SIDEBAR_COOKIE } from "./sidebar-cookie";
 export function WorkspaceShell({ membership, user, hasSeason, initialCollapsed = false, children }: { membership: MyOrganization; user: SessionUser; hasSeason: boolean; initialCollapsed?: boolean; children: React.ReactNode }) {
   const pathname = usePathname();
-  const { setWorkspaceActive } = useChatSocket();
+  const { setWorkspaceActive, unreadCount } = useChatSocket();
   useEffect(() => {
     setWorkspaceActive(true);
     return () => setWorkspaceActive(false);
@@ -46,19 +46,26 @@ export function WorkspaceShell({ membership, user, hasSeason, initialCollapsed =
   const company = membership.organization;
   const canCreate = ["OWNER", "ADMIN", "BROKER"].includes(membership.role);
   const canConfigure = ["OWNER", "ADMIN"].includes(membership.role);
-  const links = [
-    { href: "/empresa", label: "Início", icon: HomeSimple },
-    { href: "/empresa/contatos", label: "Contatos", icon: Group },
-    ...(["OWNER", "ADMIN", "MANAGER", "ASSISTANT"].includes(membership.role) ? [{ href: "/empresa/fila", label: "Sem responsável", icon: UserXmark }] : []),
-    { href: "/imobiliaria", label: "Kanban", icon: ViewColumns3 },
-    { href: "/empresa/imoveis", label: "Imóveis", icon: Building },
-    { href: "/empresa/mensagens", label: "Mensagens", icon: ChatBubble },
-    ...(hasSeason ? [{ href: "/empresa/reservas", label: "Reservas / Temporada", icon: Calendar }] : []),
-    { href: "/equipe", label: "Equipe", icon: Group },
-    ...(canConfigure ? [{ href: "/configuracoes/imobiliaria", label: "Configurações da imobiliária", icon: Settings }] : []),
+  // Navegação agrupada: Atendimento (o dia a dia), Operação e Gestão.
+  const groups: { title: string; links: { href: string; label: string; icon: typeof HomeSimple; badge?: number }[] }[] = [
+    { title: "Atendimento", links: [
+      { href: "/empresa", label: "Início", icon: HomeSimple },
+      { href: "/empresa/contatos", label: "Contatos", icon: Group },
+      { href: "/empresa/mensagens", label: "Conversas", icon: ChatBubble, badge: unreadCount },
+      { href: "/imobiliaria", label: "Funil (Kanban)", icon: ViewColumns3 },
+    ] },
+    { title: "Operação", links: [
+      { href: "/empresa/imoveis", label: "Imóveis", icon: Building },
+      ...(hasSeason ? [{ href: "/empresa/reservas", label: "Reservas / Temporada", icon: Calendar }] : []),
+    ] },
+    { title: "Gestão", links: [
+      { href: "/equipe", label: "Equipe", icon: Users },
+      ...(canConfigure ? [{ href: "/configuracoes/imobiliaria", label: "Configurações", icon: Settings }] : []),
+    ] },
   ];
   const tip = (label: string) => (collapsed ? label : undefined);
-  return <div className={`${styles.shell} ${collapsed ? styles.collapsed : ""}`} data-workspace="true">
+  const fullBleed = pathname === "/empresa/mensagens";
+  return <div className={`${styles.shell} ${collapsed ? styles.collapsed : ""} ${fullBleed ? styles.fullBleed : ""}`} data-workspace="true">
     <div className={styles.mobileBar}><Link href="/empresa">Zhivago · {company.name}</Link><button type="button" aria-expanded={open} aria-controls="company-navigation" aria-label={open ? "Fechar navegação" : "Abrir navegação"} onClick={() => setOpen(!open)}>{open ? <Xmark /> : <Menu />}</button></div>
     <aside id="company-navigation" className={`${styles.sidebar} ${open ? styles.sidebarOpen : ""}`}>
       <div className={styles.sidebarTop}>
@@ -69,10 +76,20 @@ export function WorkspaceShell({ membership, user, hasSeason, initialCollapsed =
       </div>
       <div className={styles.companyIdentity} title={tip(company.name)}>{company.logo ? <Image unoptimized src={company.logo} alt="" width={42} height={42} /> : <span>{company.name.split(/\s+/).slice(0,2).map(word => word[0]).join("").toUpperCase()}</span>}<div className={styles.label}><strong>{company.name}</strong><small>Imobiliária ativa</small></div></div>
       {canCreate && <Link href="/anuncios/novo" className={`${styles.primary} ${pathname.startsWith("/empresa/contatos") ? styles.primaryQuiet : ""}`} onClick={() => setOpen(false)} title={tip("Novo anúncio")} aria-label={collapsed ? "Novo anúncio" : undefined}><Plus width={20} height={20} aria-hidden="true" /><span className={styles.label}>Novo anúncio</span></Link>}
-      <nav aria-label="Área da imobiliária">{links.map(({ href, label, icon: Icon }) => {
-        const active = href === "/empresa" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`) || (href === "/empresa/imoveis" && pathname.startsWith("/anuncios"));
-        return <Link href={href} key={href} aria-current={active ? "page" : undefined} onClick={() => setOpen(false)} title={tip(label)} aria-label={collapsed ? label : undefined}><Icon width={20} height={20} strokeWidth={1.5} aria-hidden="true" /><span className={styles.label}>{label}</span></Link>;
-      })}</nav>
+      <nav aria-label="Área da imobiliária" className={styles.nav}>{groups.map((group) => group.links.length > 0 && (
+        <div key={group.title} className={styles.navGroup}>
+          <span className={styles.navTitle}>{group.title}</span>
+          {group.links.map(({ href, label, icon: Icon, badge }) => {
+            const active = href === "/empresa" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`) || (href === "/empresa/imoveis" && pathname.startsWith("/anuncios")) || (href === "/imobiliaria" && pathname.startsWith("/imobiliaria"));
+            const name = badge ? `${label}, ${badge} não lidas` : label;
+            return <Link href={href} key={href} aria-current={active ? "page" : undefined} onClick={() => setOpen(false)} title={tip(label)} aria-label={collapsed || badge ? name : undefined}>
+              <Icon width={20} height={20} strokeWidth={1.5} aria-hidden="true" />
+              <span className={styles.label}>{label}</span>
+              {badge ? <span className={styles.navBadge} aria-hidden="true">{badge > 99 ? "99+" : badge}</span> : null}
+            </Link>;
+          })}
+        </div>
+      ))}</nav>
       <Link href="/imoveis" className={styles.publicLink} title={tip("Voltar ao site público")} aria-label={collapsed ? "Voltar ao site público" : undefined}><ArrowLeft width={18} height={18} aria-hidden="true" /><span className={styles.label}>Voltar ao site público</span></Link>
       <details className={styles.personal}><summary title={tip(user.name)}>{user.avatar ? <Image unoptimized src={user.avatar} alt="" width={32} height={32} /> : <User width={24} height={24} />}<span className={styles.label}>{user.name}<small>Conta pessoal</small></span></summary><Link href="/configuracoes" onClick={() => setOpen(false)}>Minha conta</Link><Link href="/imoveis-comprados" onClick={() => setOpen(false)}>Imóveis comprados</Link><form action={logoutAction}><button type="submit"><LogOut width={18} height={18} />Sair</button></form></details>
     </aside>

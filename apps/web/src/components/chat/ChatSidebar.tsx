@@ -24,11 +24,12 @@ function formatTime(value: string): string {
 
 function ChatParamListener() {
   const searchParams = useSearchParams();
-  const { openSidebar } = useChatSocket();
+  const { openSidebar, isAgencyMember } = useChatSocket();
 
   useEffect(() => {
     const openChatParam = searchParams.get("openChat");
-    if (openChatParam) {
+    // Espera saber se é imobiliária: o destino (gaveta ou central de Conversas) depende disso.
+    if (openChatParam && isAgencyMember !== null) {
       const filter = window.location.pathname === "/empresa/mensagens" ? "organization" : undefined;
       openSidebar(openChatParam === "true" ? undefined : openChatParam, filter);
       // Limpa a URL silenciosamente sem causar reload nem re-render na aplicação
@@ -36,7 +37,7 @@ function ChatParamListener() {
       url.searchParams.delete("openChat");
       window.history.replaceState(null, "", url.pathname + url.search);
     }
-  }, [searchParams, openSidebar]);
+  }, [searchParams, openSidebar, isAgencyMember]);
 
   return null;
 }
@@ -89,6 +90,7 @@ export function ChatSidebar() {
     closeSidebar,
     selectConversation,
     conversations, inboxFilter, setInboxFilter, defaultInbox, refreshUnreadCount, inboxError,
+    isAgencyMember,
   } = useChatSocket();
 
   const scoped = useMemo(() => inboxItems(conversations ?? [], inboxFilter), [conversations, inboxFilter]);
@@ -168,7 +170,7 @@ export function ChatSidebar() {
         <ChatParamListener />
       </Suspense>
 
-      {isSidebarOpen && (
+      {isSidebarOpen && !isAgencyMember && (
         <div className={styles.overlay} onClick={closeSidebar}>
           <aside className={styles.drawer} onClick={(e) => e.stopPropagation()} aria-label="Mensagens">
             {/* Cabeçalho da Sidebar */}

@@ -1,0 +1,146 @@
+/* Pele "WhatsApp" da conversa — usada só na central de Conversas da imobiliária.
+   As classes daqui são somadas às de ChatConversation.module.css; toda regra começa em `.wa`
+   (aplicada no wrapper) para ter prioridade sobre a base sem depender da ordem do CSS. */
+
+.wa {
+  --wa-bg: #efeae2;
+  --wa-panel: #f0f2f5;
+  --wa-out: #d9fdd3;
+  --wa-in: #ffffff;
+  --wa-text: #111b21;
+  --wa-muted: #667781;
+  --wa-green: #00a884;
+  --wa-green-dark: #008069;
+  --wa-tick: #53bdeb;
+  background: var(--wa-bg);
+}
+
+/* Faixa do imóvel: discreta, como a barra de contexto de um grupo. */
+.wa .header { background: #fff; border-bottom: 1px solid #e9edef; padding: 8px 16px; gap: 10px; }
+.wa .propertyImage { width: 36px; height: 36px; border-radius: 8px; }
+.wa .propertyName { font-size: 13px; color: var(--wa-text); }
+.wa .propertyMeta { font-size: 12px; color: var(--wa-muted); }
+.wa .iconButton { border: 0; background: transparent; color: var(--wa-muted); border-radius: 50%; }
+.wa .iconButton:hover { background: var(--wa-panel); color: var(--wa-text); }
+.wa .negotiateBar { background: #fff; border-bottom: 1px solid #e9edef; }
+
+/* Fundo com textura leve (sem imagem externa). */
+.wa .messages {
+  background-color: var(--wa-bg);
+  background-image:
+    radial-gradient(rgba(17, 27, 33, 0.035) 1px, transparent 1.2px),
+    radial-gradient(rgba(17, 27, 33, 0.025) 1px, transparent 1.2px);
+  background-size: 22px 22px, 22px 22px;
+  background-position: 0 0, 11px 11px;
+  padding: 18px 7% 12px;
+}
+@media (max-width: 760px) { .wa .messages { padding: 14px 10px 10px; } }
+
+.wa .daySeparator span {
+  background: #fff;
+  border: 0;
+  color: #54656f;
+  font-weight: 500;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  padding: 5px 12px;
+  border-radius: 8px;
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+}
+
+.wa .messageRow { margin-top: 8px; }
+.wa .messageRowGrouped { margin-top: 2px; }
+
+.wa .bubble {
+  position: relative;
+  max-width: min(72%, 520px);
+  background: var(--wa-in);
+  color: var(--wa-text);
+  border: 0;
+  border-radius: 8px;
+  border-top-left-radius: 0;
+  padding: 6px 9px 8px;
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+}
+/* "Rabinho" do balão na primeira mensagem de cada bloco. */
+.wa .bubble::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -8px;
+  width: 8px;
+  height: 13px;
+  background: inherit;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.wa .bubbleMine {
+  background: var(--wa-out);
+  color: var(--wa-text);
+  border-radius: 8px;
+  border-top-right-radius: 0;
+}
+.wa .bubbleMine::before { left: auto; right: -8px; clip-path: polygon(0 0, 100% 0, 0 100%); }
+.wa .bubble.bubbleGroupedTop { border-top-left-radius: 8px; }
+.wa .bubbleMine.bubbleGroupedTop { border-top-right-radius: 8px; border-top-left-radius: 8px; }
+.wa .bubble.bubbleGroupedTop::before { display: none; }
+.wa .bubbleGroupedBottom, .wa .bubbleMine.bubbleGroupedBottom { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; }
+
+.wa .content { font-size: 14.2px; line-height: 19px; color: var(--wa-text); }
+.wa .time {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--wa-muted);
+  opacity: 1;
+  margin: 2px 0 -3px;
+}
+.wa .cardTime { display: flex; justify-content: flex-end; align-items: center; gap: 3px; color: var(--wa-muted); }
+.wa .receipt { display: inline-flex; margin-left: 2px; color: #8696a0; }
+.wa .receipt[data-read] { color: var(--wa-tick); }
+.wa .senderLabel { color: var(--wa-green-dark); opacity: 1; font-size: 12.5px; }
+
+.wa .systemNotice {
+  background: #fff9c5;
+  border: 0;
+  color: #54656f;
+  font-weight: 500;
+  border-radius: 8px;
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+}
+.wa .emptyConversation {
+  background: #fff9c5;
+  border-radius: 8px;
+  max-width: 420px;
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+}
+
+/* Cartões de proposta/reserva ficam dentro de um "balão" branco. */
+.wa .card { border-radius: 8px; border-color: #e9edef; box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13); }
+
+/* Barra de digitação. */
+.wa .inputRow { background: var(--wa-panel); padding: 8px 14px; gap: 10px; align-items: center; }
+.wa .input {
+  border: 0;
+  border-radius: 8px;
+  background: #fff;
+  min-height: 42px;
+  padding: 11px 14px;
+  font-size: 15px;
+  color: var(--wa-text);
+}
+.wa .input:focus { border: 0; box-shadow: none; background: #fff; }
+.wa .inputGhost { border-color: transparent; border-radius: 8px; padding: 11px 14px; font-size: 15px; }
+.wa .sendButton { background: var(--wa-green); color: #fff; width: 42px; height: 42px; }
+.wa .sendButton:hover:not(:disabled) { background: var(--wa-green-dark); }
+.wa .sendButton:disabled { background: transparent; color: #8696a0; }
+.wa .inputHint { background: var(--wa-panel); padding: 0 18px 8px; color: var(--wa-muted); }
+.wa .sendError { background: var(--wa-panel); }
+.wa .closedNotice { background: var(--wa-panel); color: #54656f; border: 0; border-top: 1px solid #e9edef; }
+.wa .closedNoticeAction { color: var(--wa-green-dark); }
+.wa .jumpButton { background: #fff; color: #54656f; border: 0; box-shadow: 0 1px 3px rgba(11, 20, 26, 0.25); }
+.wa .commandMenu { border-radius: 10px; }
+.wa .commandMenuItemActive { background: var(--wa-panel); }
+.wa .connectionBanner { background: #fff9c5; color: #54656f; }

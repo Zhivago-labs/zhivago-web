@@ -11,6 +11,7 @@ import { SlaBadge } from "@/components/dashboard/SlaBadge";
 import { RegisterLeadForm } from "@/components/dashboard/RegisterLeadForm";
 import { useChatSocket } from "@/components/chat/ChatSocketProvider";
 import { ContactPreview, CopyValue } from "./ContactPreview";
+import { ContactsTabs } from "./ContactsTabs";
 import {
   activeView, ADVANCED_KEYS, clearFiltersHref, columnsFor, columnsStorageKey, defaultColumns, hasFilters, kanbanHref, listOnly,
   sanitizeColumns, switchTableHref, viewHref, viewsFor, withChanges, type TableKind,
@@ -30,6 +31,8 @@ type Props = {
   taskMembers: { memberId: string; name: string }[];
   buildings: Option[];
   listings: Option[];
+  /** Tamanho da fila "Sem responsável" (null = esta pessoa não vê a fila). */
+  unassignedCount: number | null;
 };
 
 const SORTS: { value: string; label: string; opportunitiesOnly?: boolean }[] = [
@@ -244,7 +247,7 @@ function Activity({ at }: { at: string | null }) {
 
 // ─── Tela ───────────────────────────────────────────────────────────────────────────────────
 
-export function ContactsView({ data, kind, userId, organizationId, isManager, broad, canRegister, assignees, taskMembers, buildings, listings }: Props) {
+export function ContactsView({ data, kind, userId, organizationId, isManager, broad, canRegister, assignees, taskMembers, buildings, listings, unassignedCount }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -285,7 +288,8 @@ export function ContactsView({ data, kind, userId, organizationId, isManager, br
   const refreshList = useCallback(() => startTransition(() => router.refresh()), [router]);
 
   const view = activeView(kind, params, isManager);
-  const views = viewsFor(kind, isManager);
+  // "Sem responsável" virou aba própria de Contatos (com pegar/atribuir/rodízio); não repete aqui.
+  const views = viewsFor(kind, isManager).filter((v) => v.key !== "unassigned");
   const filtered = hasFilters(params);
   const backHref = `${pathname}${listOnly(params)}`;
   const brokerName = (id: string) => assignees.find((a) => a.memberId === id)?.name ?? "Responsável";
@@ -448,28 +452,13 @@ export function ContactsView({ data, kind, userId, organizationId, isManager, br
 
   return (
     <main className={styles.page}>
-      <header className={styles.header}>
-        <h1>Contatos</h1>
-        <div className={styles.headerActions}>
-          {canRegister && <RegisterLeadForm listings={listings} canChooseSelf={broad} buttonClassName={styles.primaryBtn} />}
-        </div>
-      </header>
-
-      <div className={styles.tableSwitch} role="tablist" aria-label="Tipo de registro">
-        {(["people", "opportunities"] as const).map((k) => (
-          <Link
-            key={k}
-            role="tab"
-            aria-selected={kind === k}
-            href={`${pathname}${switchTableHref(params, k)}`}
-            scroll={false}
-            onClick={(e) => { e.preventDefault(); if (kind !== k) go(switchTableHref(new URLSearchParams(window.location.search), k)); }}
-          >
-            {k === "people" ? "Contatos" : "Oportunidades"}
-            {data && <span className={styles.switchCount}>{k === "people" ? data.peopleTotal : data.opportunityTotal}</span>}
-          </Link>
-        ))}
-      </div>
+      <ContactsTabs
+        active={kind}
+        counts={{ people: data?.peopleTotal, opportunities: data?.opportunityTotal, unassigned: unassignedCount ?? undefined }}
+        showUnassigned={unassignedCount !== null}
+        hrefFor={(tab) => (tab === "unassigned" ? `${pathname}?view=unassigned` : `${pathname}${switchTableHref(params, tab)}`)}
+        actions={canRegister ? <RegisterLeadForm listings={listings} canChooseSelf={broad} buttonClassName={styles.primaryBtn} /> : undefined}
+      />
 
       <section className={styles.surface} aria-busy={isPending}>
         {isPending && <div className={styles.progress} role="progressbar" aria-label="Atualizando a lista" />}
@@ -487,7 +476,6 @@ export function ContactsView({ data, kind, userId, organizationId, isManager, br
           ))}
           {kind === "opportunities" && (
             <span className={styles.viewsAside}>
-              {isManager && view?.key === "unassigned" && <Link href="/empresa/fila" className={styles.linkBtn}>Atribuir em lote na fila</Link>}
               <Link href={kanbanHref(params)} className={styles.linkBtn}><Kanban width={15} height={15} aria-hidden="true" />Abrir no Kanban</Link>
             </span>
           )}

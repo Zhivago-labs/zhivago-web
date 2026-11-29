@@ -24,7 +24,7 @@ export default async function DashboardPage({ searchParams }: Props) {
   }
 
   const activeMembership = await getMyOrganization(token);
-  if (activeMembership) { const params = await searchParams; redirect(params.openChat ? `/empresa/mensagens?openChat=${encodeURIComponent(params.openChat)}` : params.tab === "bookings" ? "/empresa/reservas" : "/empresa"); }
+  if (activeMembership) { const params = await searchParams; redirect(params.openChat ? (params.openChat === "true" ? "/empresa/mensagens" : `/empresa/mensagens?c=${encodeURIComponent(params.openChat)}`) : params.tab === "bookings" ? "/empresa/reservas" : "/empresa"); }
   const { page: pageParam, q } = await searchParams;
   const page = Math.max(1, Number(pageParam) || 1);
   const search = q ?? "";

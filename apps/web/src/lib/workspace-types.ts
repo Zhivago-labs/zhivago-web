@@ -54,7 +54,11 @@ export interface WorkspaceContactDetail {
 }
 export interface UnassignedQueue {
   total: number; page: number; limit: number;
-  items: { id: string; status: string; source: string; createdAt: string; queuedAt: string | null; queueReason: string | null; queueReasonLabel: string; ageHours: number;
+  /** Fila inteira, sem os filtros da tela. */
+  summary: { total: number; over1h: number; over24h: number; oldestHours: number | null };
+  /** O que quem está vendo pode fazer — decidido no backend. */
+  viewer: { memberId: string; canManage: boolean; canClaim: boolean; claimBlockedReason: string | null };
+  items: { id: string; status: string; source: string; createdAt: string; queuedAt: string | null; queueReason: string | null; queueReasonLabel: string; ageHours: number; lastActivityAt: string;
     user: { id: string; name: string; email: string; phone: string | null };
     listing: { id: string; name: string; operationType: string; building: { id: string; name: string } | null } }[];
 }

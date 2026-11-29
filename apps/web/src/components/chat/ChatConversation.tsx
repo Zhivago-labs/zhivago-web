@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Ban, Flag, Lock, Unlock, Send, Handshake, CalendarRange, WifiOff, RotateCcw, ArrowDown } from "@/components/icons";
 import type { Negotiation, NegotiationRound } from "@zhivago/shared";
@@ -27,13 +27,40 @@ import {
 import { getPublicApiUrl } from "@/lib/public-api";
 import { isCheckInOver, isStayOver } from "@/lib/booking-phase";
 import type { ChatCommand, ChatMessage, ConversationDetail } from "@/lib/chat-api";
-import styles from "./ChatConversation.module.css";
+import baseStyles from "./ChatConversation.module.css";
+import whatsappStyles from "./ChatConversationWhatsApp.module.css";
+
+/**
+ * Pele "whatsapp" (área da imobiliária): mesma lógica, outra aparência. As classes da pele são
+ * somadas às da base, e as regras da pele vêm presas a `.wa` (no wrapper) para vencer a base.
+ */
+function skinStyles(skin: "default" | "whatsapp"): Record<string, string> {
+  if (skin !== "whatsapp") return baseStyles;
+  const merged: Record<string, string> = { ...baseStyles };
+  for (const [key, value] of Object.entries(whatsappStyles)) merged[key] = merged[key] ? `${merged[key]} ${value}` : value;
+  merged.wrapper = `${merged.wrapper} ${whatsappStyles.wa}`;
+  return merged;
+}
+
+/** Recibo de leitura: texto na pele padrão, dois tiques (azuis quando lida) na pele WhatsApp. */
+function Receipt({ isRead, skin, className }: { isRead: boolean; skin: "default" | "whatsapp"; className: string }) {
+  if (skin !== "whatsapp") return <span className={className}>{isRead ? "Visualizada" : "Enviada"}</span>;
+  return (
+    <span className={className} data-read={isRead || undefined} aria-label={isRead ? "Visualizada" : "Enviada"} title={isRead ? "Visualizada" : "Enviada"}>
+      <svg viewBox="0 0 16 11" width="16" height="11" aria-hidden="true"><path d="M11.07.65 4.9 6.82 2.4 4.32 1.33 5.39 4.9 8.96l7.24-7.24L11.07.65Z" fill="currentColor"/><path d="M14.67.65 8.5 6.82l-.73-.73-1.07 1.07 1.8 1.8 7.24-7.24L14.67.65Z" fill="currentColor"/></svg>
+    </span>
+  );
+}
 
 interface ChatConversationProps {
   conversation: ConversationDetail;
   initialMessages: ChatMessage[];
   token: string;
   currentUser: { id: string; role: string; name: string };
+  /** "whatsapp" = visual da central de conversas da imobiliária; o padrão é o chat de sempre. */
+  skin?: "default" | "whatsapp";
+  /** Com quem a equipe está falando (o cliente da oportunidade) quando há mais de um participante. */
+  counterpartId?: string | null;
 }
 
 const CARD_TYPES = new Set([
@@ -125,7 +152,8 @@ async function patchRequest(
   }
 }
 
-export function ChatConversation({ conversation: initialConversation, initialMessages, token, currentUser }: ChatConversationProps) {
+export function ChatConversation({ conversation: initialConversation, initialMessages, token, currentUser, skin = "default", counterpartId = null }: ChatConversationProps) {
+  const styles = useMemo(() => skinStyles(skin), [skin]);
   const { socket, isConnected, refreshUnreadCount } = useChatSocket();
   // A conversa (permissões, comandos disponíveis) é recarregada a cada ressincronização — o que o
   // viewer pode fazer muda conforme reservas/propostas são respondidas.
@@ -164,7 +192,8 @@ export function ChatConversation({ conversation: initialConversation, initialMes
   const isAdmin = currentUser.role === "ADMIN";
   const isAuditor = !isParticipant && isAdmin;
   const isOwner = conversation.property.ownerId === currentUser.id;
-  const other = conversation.participants.find((p) => p.id !== currentUser.id);
+  const other = (counterpartId ? conversation.participants.find((p) => p.id === counterpartId) : undefined)
+    ?? conversation.participants.find((p) => p.id !== currentUser.id);
 
   // Negociação de valor (lib/negotiations.ts no backend): o lado do viewer é o do anúncio quando
   // ele pode gerenciar a conversa; senão é o cliente.
@@ -1041,7 +1070,7 @@ export function ChatConversation({ conversation: initialConversation, initialMes
                     <div className={styles.cardWrapper}>
                       {isAuditor && <p className={styles.senderLabelOutside}>{message.sender.name}</p>}
                       {renderCard(message)}
-                      <p className={styles.cardTime}>{formatTime(message.createdAt)}{message.senderId === currentUser.id && !message.localStatus && <span className={styles.receipt}>{message.isRead ? "Visualizada" : "Enviada"}</span>}</p>
+                      <p className={styles.cardTime}>{formatTime(message.createdAt)}{message.senderId === currentUser.id && !message.localStatus && <Receipt isRead={message.isRead} skin={skin} className={styles.receipt} />}</p>
                     </div>
                   ) : (
                     <div
@@ -1058,7 +1087,7 @@ export function ChatConversation({ conversation: initialConversation, initialMes
                       {(!groupedWithNext || message.senderId === currentUser.id) && (
                         <p className={styles.time}>
                           {message.localStatus === "sending" ? "Enviando…" : formatTime(message.createdAt)}
-                          {message.senderId === currentUser.id && !message.localStatus && <span className={styles.receipt}>{message.isRead ? "Visualizada" : "Enviada"}</span>}
+                          {message.senderId === currentUser.id && !message.localStatus && <Receipt isRead={message.isRead} skin={skin} className={styles.receipt} />}
                         </p>
                       )}
                     </div>

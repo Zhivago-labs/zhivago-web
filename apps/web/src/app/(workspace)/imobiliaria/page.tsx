@@ -99,7 +99,7 @@ export default async function ImobiliariaPipelinePage({ searchParams }: Props) {
     <main className={styles.main}>
       {back && <Link href={back} className={styles.backLink}>← Voltar para Oportunidades</Link>}
       <div className={styles.pageHeader}>
-        <div><h1 className={styles.title}>Kanban</h1><p className={styles.subtitle}>{subtitle}</p></div>
+        <div><h1 className={styles.title}>Funil de oportunidades</h1><p className={styles.subtitle}>{subtitle}</p></div>
         {hasOrgWideView && (
           <nav className={styles.viewTabs} aria-label="Visualização">
             <Link href="/imobiliaria" className={`${styles.viewTab} ${view === "pipeline" ? styles.viewTabActive : ""}`} aria-current={view === "pipeline" ? "page" : undefined}>Funil</Link>

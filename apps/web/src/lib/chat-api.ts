@@ -22,6 +22,8 @@ export interface ChatMessage {
 export interface ConversationListItem {
   id: string;
   inboxScope?: "organization" | "personal" | "other";
+  /** Oportunidade do CRM ligada à conversa — só vem para a equipe (conversa corporativa). */
+  lead?: { id: string; status: string; userId: string } | null;
   propertyId: string;
   isReported: boolean;
   isClosed: boolean;

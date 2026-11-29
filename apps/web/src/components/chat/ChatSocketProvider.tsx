@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { ConversationListItem } from "@/lib/chat-api";
 import { unreadMessages, type InboxFilter } from "@/lib/chat-inbox";
 import { io, type Socket } from "socket.io-client";
@@ -26,6 +26,8 @@ interface ChatSocketContextValue {
   defaultInbox: InboxFilter;
   conversations: ConversationListItem[] | null;
   inboxError: boolean;
+  /** A área da imobiliária (barra lateral com Conversas) está montada. */
+  workspaceActive: boolean;
   setWorkspaceActive: (active: boolean) => void;
   setInboxFilter: (filter: InboxFilter) => void;
   refreshUnreadCount: () => void;
@@ -33,6 +35,13 @@ interface ChatSocketContextValue {
   activeConversationId: string | null;
   token: string | null;
   user: SessionUser | null;
+  /**
+   * Membro ativo de uma imobiliária: usa a central de Conversas (estilo WhatsApp) em
+   * /empresa/mensagens no lugar da gaveta. `null` enquanto não se sabe.
+   */
+  isAgencyMember: boolean | null;
+  /** Endereço da central de Conversas, já apontando para a conversa quando houver. */
+  messagesHref: (conversationId?: string) => string;
   openSidebar: (conversationId?: string, filter?: InboxFilter) => void;
   closeSidebar: () => void;
   selectConversation: (id: string | null) => void;
@@ -51,6 +60,7 @@ const ChatSocketContext = createContext<ChatSocketContextValue>({
   defaultInbox: "all",
   conversations: null,
   inboxError: false,
+  workspaceActive: false,
   setWorkspaceActive: () => {},
   setInboxFilter: () => {},
   refreshUnreadCount: () => {},
@@ -58,6 +68,8 @@ const ChatSocketContext = createContext<ChatSocketContextValue>({
   activeConversationId: null,
   token: null,
   user: null,
+  isAgencyMember: null,
+  messagesHref: () => "/empresa/mensagens",
   openSidebar: () => {},
   closeSidebar: () => {},
   selectConversation: () => {},
@@ -100,12 +112,27 @@ export function ChatSocketProvider({
   const [user, setUser] = useState<SessionUser | null>(null);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
+  const [membership, setMembership] = useState<{ token: string; member: boolean } | null>(null);
+  // Dentro da área da imobiliária já se sabe que é membro, mesmo antes da consulta voltar.
+  const isAgencyMember = workspaceActive ? true : membership && membership.token === token ? membership.member : null;
+  const router = useRouter();
+
+  const messagesHref = useCallback((conversationId?: string) =>
+    `/empresa/mensagens${conversationId ? `?c=${encodeURIComponent(conversationId)}` : ""}`, []);
 
   const openSidebar = useCallback((conversationId?: string, filter: InboxFilter = defaultInbox) => {
+    if (isAgencyMember) {
+      // Imobiliária: o chat é a central de Conversas. Nos editores de anúncio abre em outra aba
+      // para não perder o que está sendo preenchido.
+      const href = messagesHref(conversationId);
+      if (/^\/anuncios\/(novo|[^/]+\/editar)/.test(window.location.pathname)) window.open(href, "_blank", "noopener");
+      else router.push(href);
+      return;
+    }
     setInboxFilter(filter);
     setActiveConversationId(conversationId ?? null);
     setIsSidebarOpen(true);
-  }, [defaultInbox]);
+  }, [defaultInbox, isAgencyMember, messagesHref, router]);
 
   const closeSidebar = useCallback(() => {
     setIsSidebarOpen(false);
@@ -182,6 +209,11 @@ export function ChatSocketProvider({
       refreshNotifications();
     });
 
+    // Vínculo com imobiliária: decide entre a central de Conversas e a gaveta de chat.
+    fetch(`${getPublicApiUrl()}/organizations/me`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(async (res) => setMembership({ token, member: res.ok && !!(await res.json().catch(() => null))?.organization }))
+      .catch(() => setMembership({ token, member: false }));
+
     // Carrega perfil do usuário
     fetch(`${getPublicApiUrl()}/auth/me`, {
       headers: { Authorization: `Bearer ${token}` },
@@ -237,12 +269,15 @@ export function ChatSocketProvider({
         setInboxFilter,
         conversations,
         inboxError,
+        workspaceActive,
         setWorkspaceActive,
         refreshUnreadCount,
         isSidebarOpen,
         activeConversationId,
         token,
         user,
+        isAgencyMember,
+        messagesHref,
         openSidebar,
         closeSidebar,
         selectConversation,

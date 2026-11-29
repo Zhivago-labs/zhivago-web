@@ -69,7 +69,7 @@ export default async function ContactDetail({ params, searchParams }: { params: 
                   <td data-label="Próxima ação">{opp.nextAction ? <>{opp.nextAction.title}<p className={styles.muted} style={{ fontSize: 12 }}>{opp.nextAction.at ? fmtDateTime(opp.nextAction.at) : "Sem prazo"}</p></> : "—"}</td>
                   <td data-label="Ações">
                     <Link className={styles.linkAction} href={`/imobiliaria/leads/${opp.id}?back=${encodeURIComponent(here)}`}>Abrir oportunidade</Link>
-                    {opp.conversationId && <><br /><Link className={styles.linkAction} href={`/empresa/mensagens?openChat=${opp.conversationId}`}><ChatBubble width={15} height={15} aria-hidden="true" />Abrir conversa</Link></>}
+                    {opp.conversationId && <><br /><Link className={styles.linkAction} href={`/empresa/mensagens?c=${opp.conversationId}`}><ChatBubble width={15} height={15} aria-hidden="true" />Abrir conversa</Link></>}
                   </td>
                 </tr>
               ))}
