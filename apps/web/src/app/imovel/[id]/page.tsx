@@ -331,7 +331,11 @@ export default async function ListingPage({ params, searchParams }: Params & { s
       {isDaily ? <CalendarRange size={18} /> : <MessageCircle size={18} />}
       {isDaily ? "Entrar para reservar" : "Entrar em contato"}
     </Link>
-  ) : isOwner || user.role === "ADMIN" ? null : closedLabel ? (
+  ) : isOwner ? null : user.role === "ADMIN" ? (
+    <span className={styles.disabledButton} title="A administração modera a plataforma e não participa de negociações">
+      Administradores não alugam nem compram
+    </span>
+  ) : closedLabel ? (
     <span className={styles.disabledButton} title={`Este imóvel já foi ${closedLabel.toLowerCase()}`}>
       <MessageCircle size={18} />
       Imóvel {closedLabel.toLowerCase()}
@@ -693,7 +697,7 @@ export default async function ListingPage({ params, searchParams }: Params & { s
             <Link href={`/login?next=/imovel/${id}`} className={styles.footerButton}>
               {isDaily ? "Reservar" : "Contato"}
             </Link>
-          ) : isOwner ? null : closedLabel ? (
+          ) : isOwner || user.role === "ADMIN" ? null : closedLabel ? (
             <span className={styles.disabledButton}>Imóvel {closedLabel.toLowerCase()}</span>
           ) : isDaily ? (
             listing.status === "APPROVED" && <MobileRentTrigger terms={bookingTerms} />

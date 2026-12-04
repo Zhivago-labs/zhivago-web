@@ -214,7 +214,9 @@ export function ChatConversation({ conversation: initialConversation, initialMes
   // ele pode gerenciar a conversa; senão é o cliente.
   const viewerSide = conversation.canManage ? "LISTING" : "CUSTOMER";
   const isBlocked = !!conversation.block?.active;
-  const canActOnNegotiation = isParticipant && !isAuditor && !isClosed && !isBlocked;
+  // Admin da plataforma não aluga nem compra: do lado do cliente, não negocia (o backend também barra).
+  const adminAsCustomer = isAdmin && !conversation.canManage;
+  const canActOnNegotiation = isParticipant && !isAuditor && !adminAsCustomer && !isClosed && !isBlocked;
   // Cliente (lado que não gerencia o anúncio) com conversa encerrada pela imobiliária.
   const showReopenPrompt =
     isClosed && !!conversation.canReopen && isParticipant && !conversation.canManage && !reopenPromptDismissed;
