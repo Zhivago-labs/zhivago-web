@@ -226,6 +226,8 @@ export function ChatSocketProvider({
     newSocket.on("receiveMessage", () => refreshUnreadCount());
     newSocket.on("messagesRead", refreshUnreadCount);
     newSocket.on("conversationUpdated", refreshUnreadCount);
+    // Só admins recebem: nova denúncia → a Central de Conversas do /admin atualiza a lista.
+    newSocket.on("conversationReported", refreshUnreadCount);
     // Reconexão (o Cloud Run derruba conexões longas): o que chegou enquanto estava desconectado
     // não é reenviado pelo servidor — o contador se recalcula aqui e cada tela de conversa aberta
     // ressincroniza as próprias mensagens no mesmo evento.

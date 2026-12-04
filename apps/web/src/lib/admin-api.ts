@@ -6,6 +6,8 @@ export interface AdminStats {
   totalListings: number;
   listingsStatus: { pending: number; approved: number; rejected: number };
   bookingsByMonth: Record<string, number>;
+  /** Denúncias de conversa ainda não analisadas. */
+  openReports?: number;
 }
 
 export async function getAdminStats(token: string): Promise<AdminStats> {

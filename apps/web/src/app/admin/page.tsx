@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { AgenciesView, UsersView, userStatuses } from "@/components/admin/AccountViews";
 import { AdminOverview } from "@/components/admin/AdminOverview";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { AdminInbox } from "@/components/admin/AdminInbox";
+import { getAdminStats } from "@/lib/admin-api";
 import { BroadcastForm } from "@/components/admin/BroadcastForm";
 import { LogsView } from "@/components/admin/LogsView";
 import { RevenueView } from "@/components/admin/RevenueView";
@@ -39,7 +41,7 @@ export default async function AdminPage({ searchParams }: Props) {
   const { token, user } = await requireAuth(adminHref(view, {
     type: read("type"), status: read("status"), verified: read("verified"), q: read("q").slice(0, 120),
     role: read("role"), page: read("page"), sort: read("sort"), listing: read("listing"),
-    listingId: read("listingId"), target: read("target"),
+    listingId: read("listingId"), target: read("target"), c: read("c"),
   }));
 
   if (user.role !== "ADMIN") {
@@ -67,6 +69,7 @@ export default async function AdminPage({ searchParams }: Props) {
     stats: <AdminOverview token={token} />,
     moderation: <ModerationView token={token} status={selected(status, listingOptions, "PENDING")}
       sort={read("sort") === "oldest" ? "oldest" : "newest"} search={search} page={page} listing={readListingId(read("listing"))} />,
+    messages: <AdminInbox initialConversationId={/^[\w-]{1,100}$/.test(read("c")) ? read("c") : null} />,
     users: <UsersView token={token} selfId={user.id} status={selected(status, userStatuses)}
       role={role === "ADMIN" || role === "USER" ? role : ""} search={search} page={page} />,
     agencies: <AgenciesView token={token} type={read("type") === "organizations" ? "organizations" : "users"}
@@ -79,5 +82,8 @@ export default async function AdminPage({ searchParams }: Props) {
     logs: <LogsView token={token} page={page} target={selected(read("target"), auditTargets)} />,
   };
 
-  return <AdminShell view={view} name={user.name}>{pages[view]}</AdminShell>;
+  // Contador no menu: denúncias de conversa ainda não analisadas.
+  const openReports = await getAdminStats(token).then((s) => s.openReports ?? 0).catch(() => 0);
+
+  return <AdminShell view={view} name={user.name} badges={{ messages: openReports }}>{pages[view]}</AdminShell>;
 }

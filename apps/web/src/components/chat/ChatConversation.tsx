@@ -100,13 +100,28 @@ function formatTime(value: string): string {
   return new Date(value).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
 
-async function patchConversation(token: string, id: string, path: string): Promise<boolean> {
-  const res = await fetch(`${getPublicApiUrl()}/conversations/${id}/${path}`, {
-    method: "PATCH",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: "{}",
-  });
-  return res.ok;
+const REPORT_REASONS = [
+  { value: "HARASSMENT", label: "Assédio ou ameaça" },
+  { value: "FRAUD", label: "Golpe ou fraude" },
+  { value: "OFFENSIVE", label: "Conteúdo ofensivo" },
+  { value: "SPAM", label: "Spam ou propaganda" },
+  { value: "OTHER", label: "Outro motivo" },
+] as const;
+
+/** Envia a denúncia — devolve a mensagem de erro, ou null se deu certo. */
+async function reportConversationRequest(token: string, id: string, reason: string, details: string): Promise<string | null> {
+  try {
+    const res = await fetch(`${getPublicApiUrl()}/conversations/${id}/report`, {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ reason, ...(details.trim() ? { details: details.trim() } : {}) }),
+    });
+    if (res.ok) return null;
+    const data = await res.json().catch(() => null);
+    return typeof data?.message === "string" ? data.message : "Não foi possível enviar a denúncia.";
+  } catch {
+    return "Não foi possível conectar ao servidor.";
+  }
 }
 
 /** Encerrar/reabrir/bloquear/desbloquear — devolve a mensagem de erro, ou null se deu certo. */
@@ -167,6 +182,7 @@ export function ChatConversation({ conversation: initialConversation, initialMes
   // Modal "reabrir conversa?" do cliente — abre sozinho quando a imobiliária encerra; "Agora não"
   // fecha e deixa o botão de reabrir na faixa de baixo.
   const [reopenPromptDismissed, setReopenPromptDismissed] = useState(false);
+  const [reportForm, setReportForm] = useState<{ reason: string; details: string; error: string | null; sending: boolean } | null>(null);
   const [busyAction, setBusyAction] = useState(false);
   const [negotiations, setNegotiations] = useState<Negotiation[]>([]);
   const [busyRequestId, setBusyRequestId] = useState<string | null>(null);
@@ -191,7 +207,6 @@ export function ChatConversation({ conversation: initialConversation, initialMes
   const isParticipant = conversation.participants.some((p) => p.id === currentUser.id);
   const isAdmin = currentUser.role === "ADMIN";
   const isAuditor = !isParticipant && isAdmin;
-  const isOwner = conversation.property.ownerId === currentUser.id;
   const other = (counterpartId ? conversation.participants.find((p) => p.id === counterpartId) : undefined)
     ?? conversation.participants.find((p) => p.id !== currentUser.id);
 
@@ -608,9 +623,18 @@ export function ChatConversation({ conversation: initialConversation, initialMes
     }
   };
 
-  const handleReport = async () => {
-    if (!confirm("Denunciar esta conversa para a administração?")) return;
-    if (await patchConversation(token, conversationId, "report")) setIsReported(true);
+  const submitReport = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!reportForm || reportForm.sending) return;
+    setReportForm({ ...reportForm, sending: true, error: null });
+    const error = await reportConversationRequest(token, conversationId, reportForm.reason, reportForm.details);
+    if (error) {
+      setReportForm({ ...reportForm, sending: false, error });
+      return;
+    }
+    setReportForm(null);
+    setIsReported(true);
+    setConversation((prev) => ({ ...prev, canReport: false, reportedByMe: true }));
   };
 
   /** Roda uma ação de conversa e recarrega o estado (permissões, bloqueio) a partir do servidor. */
@@ -910,8 +934,8 @@ export function ChatConversation({ conversation: initialConversation, initialMes
         </Link>
 
         <div className={styles.headerActions}>
-          {isOwner && isParticipant && !isReported && (
-            <button type="button" onClick={handleReport} className={styles.iconButton} title="Denunciar conversa">
+          {conversation.canReport && !isReported && (
+            <button type="button" onClick={() => setReportForm({ reason: "HARASSMENT", details: "", error: null, sending: false })} className={styles.iconButton} title="Denunciar conversa" aria-label="Denunciar conversa">
               <Flag size={16} />
             </button>
           )}
@@ -996,7 +1020,11 @@ export function ChatConversation({ conversation: initialConversation, initialMes
         </div>
       )}
 
-      {isReported && <div className={styles.banner}>Esta conversa foi denunciada e está em análise.</div>}
+      {isReported && (
+        <div className={styles.banner}>
+          {isAdmin ? "Conversa com denúncia em análise pela moderação." : "Você denunciou esta conversa. A administração está analisando."}
+        </div>
+      )}
       {socket && !isConnected && (
         <div className={styles.connectionBanner}>
           <WifiOff size={14} />
@@ -1268,6 +1296,44 @@ export function ChatConversation({ conversation: initialConversation, initialMes
           </p>
         </div>
       ) : null}
+
+      {reportForm && (
+        <div className={styles.modalOverlay} role="dialog" aria-modal="true" aria-labelledby="report-title">
+          <form className={styles.modalContent} onSubmit={submitReport}>
+            <h2 id="report-title" className={styles.modalTitle}>Denunciar conversa</h2>
+            <p className={styles.modalHint}>
+              A administração passa a ter acesso a esta conversa para analisar. A outra pessoa não é avisada da denúncia.
+            </p>
+            <label className={styles.modalLabel} htmlFor="report-reason">Motivo</label>
+            <select
+              id="report-reason"
+              className={styles.modalInput}
+              value={reportForm.reason}
+              onChange={(e) => setReportForm({ ...reportForm, reason: e.target.value })}
+            >
+              {REPORT_REASONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+            </select>
+            <label className={styles.modalLabel} htmlFor="report-details">O que aconteceu? (opcional)</label>
+            <textarea
+              id="report-details"
+              className={styles.modalInput}
+              rows={4}
+              maxLength={1000}
+              value={reportForm.details}
+              onChange={(e) => setReportForm({ ...reportForm, details: e.target.value })}
+            />
+            {reportForm.error && <p className={styles.modalHint} role="alert">{reportForm.error}</p>}
+            <div className={styles.modalActions}>
+              <button type="button" className={styles.modalCancelButton} onClick={() => setReportForm(null)} disabled={reportForm.sending}>
+                Cancelar
+              </button>
+              <button type="submit" className={styles.modalSubmitButton} disabled={reportForm.sending}>
+                {reportForm.sending ? "Enviando…" : "Enviar denúncia"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {negotiationModal && (
         <NegotiationModal

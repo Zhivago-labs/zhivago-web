@@ -1,10 +1,11 @@
 import {
-  Bell, Building2, Calendar, FileClock, Handshake, LayoutDashboard, ShieldCheck, Star, Users, Wallet,
+  Bell, Building2, Calendar, ChatBubble, FileClock, Handshake, LayoutDashboard, ShieldCheck, Star, Users, Wallet,
 } from "@/components/icons";
 
 export const adminViews = {
   stats: { label: "Visão geral", icon: LayoutDashboard, description: "Acompanhe os indicadores e as pendências da plataforma." },
   moderation: { label: "Anúncios", icon: ShieldCheck, description: "Revise os imóveis cadastrados e gerencie o que aparece no catálogo." },
+  messages: { label: "Conversas", icon: ChatBubble, description: "Acompanhe as conversas denunciadas pelos usuários e registre a análise de cada denúncia." },
   users: { label: "Usuários", icon: Users, description: "Consulte contas, gerencie acessos e acompanhe a situação dos usuários." },
   agencies: { label: "Imobiliárias", icon: Building2, description: "Verifique os dados de corretores independentes e organizações." },
   bookings: { label: "Reservas", icon: Calendar, description: "Consulte os períodos de hospedagem e acompanhe a situação das reservas." },

@@ -5,12 +5,14 @@ import { adminHref, adminViews, initials, type AdminView } from "./admin-navigat
 import styles from "@/app/admin/page.module.css";
 
 const navigation: { label: string; views: AdminView[] }[] = [
-  { label: "Operação", views: ["stats", "moderation", "bookings", "offers", "reviews"] },
+  { label: "Operação", views: ["stats", "moderation", "messages", "bookings", "offers", "reviews"] },
   { label: "Contas", views: ["users", "agencies"] },
   { label: "Gestão", views: ["revenue", "communications", "logs"] },
 ];
 
-export function AdminShell({ view, name, children }: { view: AdminView; name: string; children: ReactNode }) {
+export function AdminShell({ view, name, badges = {}, children }: {
+  view: AdminView; name: string; badges?: Partial<Record<AdminView, number>>; children: ReactNode;
+}) {
   const { label, description } = adminViews[view];
   return (
     <div className={styles.shell}>
@@ -35,6 +37,9 @@ export function AdminShell({ view, name, children }: { view: AdminView; name: st
                   >
                     <Icon size={19} weight={view === key ? "bold" : "regular"} />
                     {label}
+                    {(badges[key] ?? 0) > 0 && (
+                      <span className={styles.navBadge} aria-label={`${badges[key]} pendentes`}>{badges[key]}</span>
+                    )}
                   </Link>
                 );
               })}

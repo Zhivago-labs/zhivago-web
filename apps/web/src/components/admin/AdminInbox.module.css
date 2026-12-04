@@ -1,0 +1,86 @@
+/* Encaixa a Central de Conversas (estilos do WhatsAppInbox) dentro do painel admin. */
+.frame {
+  height: max(560px, calc(100dvh - 230px));
+  border: 1px solid var(--admin-line, #e5e7eb);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #fff;
+}
+.frame > div { height: 100%; }
+
+.tagReport,
+.tagResolved {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+.tagReport { background: #fef3c7; color: #92400e; }
+.tagResolved { background: #e7f6ec; color: #166534; }
+
+.reports { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.report {
+  border: 1px solid #e9edef;
+  border-left: 3px solid #f59e0b;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.report[data-status="RESOLVED"] { border-left-color: #16a34a; }
+.report[data-status="DISMISSED"] { border-left-color: #9ca3af; }
+.reportTop { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+.reportStatus { font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: #fef3c7; color: #92400e; flex-shrink: 0; }
+.reportStatus[data-status="RESOLVED"] { background: #e7f6ec; color: #166534; }
+.reportStatus[data-status="DISMISSED"] { background: #f1f5f9; color: #475569; }
+.reportMeta { margin: 0; font-size: 12.5px; color: #667781; }
+.reportDetails { margin: 2px 0 0; font-size: 13.5px; color: #111b21; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.resolveForm { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.resolveForm label { font-size: 12.5px; color: #667781; }
+.resolveForm textarea {
+  font: inherit;
+  font-size: 13.5px;
+  border: 1px solid #d1d7db;
+  border-radius: 8px;
+  padding: 8px 10px;
+  resize: vertical;
+}
+.resolveForm textarea:focus { outline: none; border-color: #00a884; box-shadow: 0 0 0 1px #00a884; }
+.resolveActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+.resolveActions button {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid #d1d7db;
+  background: #fff;
+  color: #111b21;
+  cursor: pointer;
+}
+.resolveActions button:hover:not(:disabled) { background: #f5f6f6; }
+.resolveActions .primary { background: #00a884; border-color: #00a884; color: #fff; }
+.resolveActions .primary:hover:not(:disabled) { background: #008069; }
+.resolveActions button:disabled { opacity: .6; cursor: default; }
+.error { margin: 0; font-size: 12.5px; color: #b42318; }
+
+.person { align-items: flex-start !important; }
+.personText { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.personText strong { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.personText span { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: #667781; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.personLink {
+  flex-shrink: 0;
+  font-size: 12px !important;
+  font-weight: 600;
+  color: #008069 !important;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #d9fdd3;
+}
+
+@media (max-width: 760px) {
+  .frame { height: calc(100dvh - 160px); border-radius: 12px; }
+}

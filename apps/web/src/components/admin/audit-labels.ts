@@ -9,6 +9,8 @@ const actions: Record<string, string> = {
   LISTING_ORG_REJECTED: "Anúncio rejeitado pela imobiliária",
   MASS_NOTIFICATION: "Comunicado processado",
   ORG_VERIFY: "Verificação de organização alterada",
+  REPORT_DISMISS: "Denúncia de conversa descartada",
+  REPORT_RESOLVE: "Denúncia de conversa procedente",
   REVIEW_DELETE: "Avaliação excluída",
   USER_ROLE_CHANGE: "Permissão de usuário alterada",
   USER_STATUS_CHANGE: "Status de conta alterado",
@@ -22,6 +24,7 @@ export const auditTargets = [
   { value: "ORGANIZATION", label: "Organizações" },
   { value: "BOOKING", label: "Reservas" },
   { value: "REVIEW", label: "Avaliações" },
+  { value: "CONVERSATION", label: "Conversas" },
   { value: "BROADCAST", label: "Comunicados" },
 ] as const;
 

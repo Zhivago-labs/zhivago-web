@@ -26,6 +26,8 @@ export interface ConversationListItem {
   lead?: { id: string; status: string; userId: string } | null;
   propertyId: string;
   isReported: boolean;
+  /** Só para admin: denúncias abertas e no total (a conversa entra na Central de Conversas). */
+  reports?: { open: number; total: number };
   isClosed: boolean;
   createdAt: string;
   updatedAt: string;
@@ -62,6 +64,10 @@ export interface ConversationDetail {
   closedBy?: "ADMIN" | "LISTING" | null;
   canClose?: boolean;
   canReopen?: boolean;
+  // Denúncia: quem pode denunciar (participante ou equipe que atende) e se o viewer já tem uma
+  // denúncia aberta. `isReported` só vem true para admin e para quem denunciou.
+  canReport?: boolean;
+  reportedByMe?: boolean;
   // Bloqueio (vale nos dois sentidos): se há algum ativo e qual deles o viewer pode desfazer.
   canBlock?: boolean;
   block?: { active: boolean; removableId: string | null };
