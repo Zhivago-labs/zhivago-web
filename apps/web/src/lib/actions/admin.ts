@@ -252,3 +252,47 @@ export async function broadcastNotificationAction(
 
   revalidatePath("/admin");
 }
+
+export async function updateUserStatusAction(
+  _prevState: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  const token = await getToken();
+  const id = String(formData.get("id") ?? "");
+  const status = String(formData.get("status") ?? "");
+  if (!token || !id || !["ACTIVE", "SUSPENDED", "BANNED"].includes(status)) return { error: "Ação inválida." };
+
+  const res = await fetch(`${getApiUrl()}/admin/users/${id}/status`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ status }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    return { error: extractErrorMessage(data, "Não foi possível alterar o status da conta.") };
+  }
+
+  revalidatePath("/admin");
+}
+
+export async function updateUserRoleAction(
+  _prevState: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  const token = await getToken();
+  const id = String(formData.get("id") ?? "");
+  const role = String(formData.get("role") ?? "");
+  if (!token || !id || !["USER", "ADMIN"].includes(role)) return { error: "Ação inválida." };
+
+  const res = await fetch(`${getApiUrl()}/admin/users/${id}/role`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ role }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    return { error: extractErrorMessage(data, "Não foi possível alterar o acesso da conta.") };
+  }
+
+  revalidatePath("/admin");
+}

@@ -41,6 +41,12 @@ const STATUS_CONFIG: Record<string, { label: string; bg: string; color: string; 
     color: "#b91c1c",
     dot: "#ef4444",
   },
+  REMOVED: {
+    label: "Removido pela moderação",
+    bg: "rgba(156, 163, 175, 0.15)",
+    color: "#4b5563",
+    dot: "#9ca3af",
+  },
 };
 
 function formatCreatedDate(dateStr: string) {
@@ -217,7 +223,7 @@ export function AdminListingCard({ listing }: { listing: AdminListing }) {
             <input type="hidden" name="id" value={listing.id} />
             <ConfirmSubmitButton
               className={styles.deleteBtn}
-              confirmMessage={`Remover "${listing.name}" definitivamente? Esta ação não pode ser desfeita.`}
+              confirmMessage={`Remover "${listing.name}"? Se o imóvel tiver reservas, propostas, conversas ou leads, ele sai do catálogo e o histórico é preservado; senão, é apagado definitivamente.`}
             >
               <Trash2 size={13} />
               <span>Excluir</span>

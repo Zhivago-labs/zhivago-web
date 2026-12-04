@@ -271,3 +271,42 @@ export async function getAdminRevenue(token: string): Promise<AdminRevenue> {
   if (!res.ok) throw new Error(`Falha ao buscar receita (${res.status})`);
   return res.json();
 }
+
+// ─── USUÁRIOS (gestão de status e papel) ─────────────────────────────────────
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: "USER" | "ADMIN";
+  status: "ACTIVE" | "SUSPENDED" | "BANNED";
+  accountType: string;
+  companyName: string | null;
+  verified: boolean;
+  createdAt: string;
+}
+
+export interface AdminUsersPage {
+  users: AdminUser[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+export async function getAdminUsers(
+  token: string,
+  filters: { role?: string; status?: string; search?: string; page: number }
+): Promise<AdminUsersPage> {
+  const params = new URLSearchParams({ page: String(filters.page) });
+  if (filters.role) params.set("role", filters.role);
+  if (filters.status) params.set("status", filters.status);
+  if (filters.search) params.set("search", filters.search);
+
+  const res = await fetch(`${getApiUrl()}/admin/users?${params}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Falha ao buscar usuários (${res.status})`);
+  return res.json();
+}

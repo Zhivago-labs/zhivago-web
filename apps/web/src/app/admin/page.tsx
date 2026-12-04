@@ -20,6 +20,7 @@ import { OffersView } from "@/components/admin/OffersView";
 import { ReviewsView } from "@/components/admin/ReviewsView";
 import { LogsView } from "@/components/admin/LogsView";
 import { RevenueView } from "@/components/admin/RevenueView";
+import { UsersView } from "@/components/admin/UsersView";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = { title: "Painel Admin" };
@@ -49,11 +50,12 @@ type Props = {
     status?: string;
     verified?: string;
     q?: string;
+    role?: string;
     page?: string;
   }>;
 };
 
-const VIEWS = ["moderation", "stats", "agencies", "bookings", "offers", "reviews", "logs", "revenue"] as const;
+const VIEWS = ["moderation", "stats", "users", "agencies", "bookings", "offers", "reviews", "logs", "revenue"] as const;
 type View = (typeof VIEWS)[number];
 
 export default async function AdminPage({ searchParams }: Props) {
@@ -64,6 +66,7 @@ export default async function AdminPage({ searchParams }: Props) {
     status: statusParam,
     verified: verifiedParam,
     q: searchParam,
+    role: roleParam,
     page: pageParam,
   } = await searchParams;
 
@@ -98,6 +101,9 @@ export default async function AdminPage({ searchParams }: Props) {
         <Link href="/admin?view=stats" className={`${styles.viewTab} ${view === "stats" ? styles.viewTabActive : ""}`}>
           Estatísticas
         </Link>
+        <Link href="/admin?view=users" className={`${styles.viewTab} ${view === "users" ? styles.viewTabActive : ""}`}>
+          Usuários
+        </Link>
         <Link
           href="/admin?view=agencies"
           className={`${styles.viewTab} ${view === "agencies" ? styles.viewTabActive : ""}`}
@@ -129,6 +135,15 @@ export default async function AdminPage({ searchParams }: Props) {
 
       {view === "stats" ? (
         <StatsView token={token} />
+      ) : view === "users" ? (
+        <UsersView
+          token={token}
+          selfId={user.id}
+          status={["ACTIVE", "SUSPENDED", "BANNED"].includes(statusParam ?? "") ? statusParam! : ""}
+          role={roleParam === "ADMIN" || roleParam === "USER" ? roleParam : ""}
+          search={search}
+          page={page}
+        />
       ) : view === "agencies" ? (
         <AgencyVerificationView
           token={token}
