@@ -6,7 +6,7 @@ import { MessageCircle } from "@/components/icons";
 import { useChatSocket } from "./ChatSocketProvider";
 import styles from "./FloatingChatButton.module.css";
 
-const HIDDEN_ROUTES = ["/", "/para-imobiliarias", "/login", "/cadastro", "/esqueci-senha", "/redefinir-senha", "/anuncios/novo"];
+const HIDDEN_ROUTES = ["/", "/para-imobiliarias", "/login", "/cadastro", "/esqueci-senha", "/redefinir-senha", "/anuncios/novo", "/admin"];
 
 export function FloatingChatButton() {
   const pathname = usePathname();

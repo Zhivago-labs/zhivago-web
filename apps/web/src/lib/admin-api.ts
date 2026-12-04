@@ -27,6 +27,7 @@ export interface AdminListing {
   images: ListingImage[];
   status: string;
   owner: { id: string; name: string; email: string } | null;
+  organization?: { id: string; name: string } | null;
   createdAt: string;
 }
 
@@ -40,10 +41,13 @@ export interface AdminListingsPage {
 export async function getAdminListings(
   token: string,
   status: string,
-  page: number
+  page: number,
+  filters: { search?: string; sort?: string } = {}
 ): Promise<AdminListingsPage> {
   const params = new URLSearchParams({ page: String(page) });
   if (status !== "ALL") params.set("status", status);
+  if (filters.search) params.set("search", filters.search);
+  if (filters.sort) params.set("sort", filters.sort);
 
   const res = await fetch(`${getApiUrl()}/admin/listings?${params}`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -111,10 +115,12 @@ export interface AdminOrganizationsPage {
 export async function getAdminOrganizations(
   token: string,
   verified: "true" | "false" | "ALL",
-  page: number
+  page: number,
+  search?: string
 ): Promise<AdminOrganizationsPage> {
   const params = new URLSearchParams({ page: String(page) });
   if (verified !== "ALL") params.set("verified", verified);
+  if (search) params.set("search", search);
 
   const res = await fetch(`${getApiUrl()}/admin/organizations?${params}`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -146,10 +152,12 @@ export interface AdminBookingsPage {
 export async function getAdminBookings(
   token: string,
   status: string,
-  page: number
+  page: number,
+  listingId?: string
 ): Promise<AdminBookingsPage> {
   const params = new URLSearchParams({ page: String(page) });
   if (status !== "ALL") params.set("status", status);
+  if (listingId) params.set("listingId", listingId);
 
   const res = await fetch(`${getApiUrl()}/admin/bookings?${params}`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -164,7 +172,7 @@ export async function getAdminBookings(
 export interface AdminOffer {
   id: string;
   value: number;
-  paymentMethod: string;
+  paymentMethod: string | null;
   status: string;
   createdAt: string;
   listing: { id: string; name: string };
@@ -181,10 +189,12 @@ export interface AdminOffersPage {
 export async function getAdminOffers(
   token: string,
   status: string,
-  page: number
+  page: number,
+  listingId?: string
 ): Promise<AdminOffersPage> {
   const params = new URLSearchParams({ page: String(page) });
   if (status !== "ALL") params.set("status", status);
+  if (listingId) params.set("listingId", listingId);
 
   const res = await fetch(`${getApiUrl()}/admin/offers?${params}`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -212,8 +222,9 @@ export interface AdminReviewsPage {
   totalPages: number;
 }
 
-export async function getAdminReviews(token: string, page: number): Promise<AdminReviewsPage> {
+export async function getAdminReviews(token: string, page: number, listingId?: string): Promise<AdminReviewsPage> {
   const params = new URLSearchParams({ page: String(page) });
+  if (listingId) params.set("listingId", listingId);
 
   const res = await fetch(`${getApiUrl()}/admin/reviews?${params}`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -243,8 +254,9 @@ export interface AdminActionLogsPage {
   totalPages: number;
 }
 
-export async function getAdminLogs(token: string, page: number): Promise<AdminActionLogsPage> {
+export async function getAdminLogs(token: string, page: number, targetType?: string): Promise<AdminActionLogsPage> {
   const params = new URLSearchParams({ page: String(page) });
+  if (targetType) params.set("targetType", targetType);
 
   const res = await fetch(`${getApiUrl()}/admin/logs?${params}`, {
     headers: { Authorization: `Bearer ${token}` },

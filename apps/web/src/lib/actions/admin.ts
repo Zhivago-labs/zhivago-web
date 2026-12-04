@@ -5,6 +5,7 @@ import { getApiUrl } from "@/lib/api";
 import { getToken } from "@/lib/session";
 
 export type AdminActionState = { error: string } | undefined;
+export type BroadcastState = AdminActionState | { recipientCount: number; failedCount: number };
 
 function extractErrorMessage(data: unknown, fallback: string): string {
   if (data && typeof data === "object" && "error" in data) {
@@ -230,9 +231,9 @@ export async function adminDeleteReviewAction(
 }
 
 export async function broadcastNotificationAction(
-  _prevState: AdminActionState,
+  _prevState: BroadcastState,
   formData: FormData
-): Promise<AdminActionState> {
+): Promise<BroadcastState> {
   const token = await getToken();
   const title = String(formData.get("title") ?? "").trim();
   const message = String(formData.get("message") ?? "").trim();
@@ -250,7 +251,9 @@ export async function broadcastNotificationAction(
     return { error: extractErrorMessage(data, "Não foi possível enviar a notificação.") };
   }
 
+  const result: { recipientCount: number; failedCount?: number } = await res.json();
   revalidatePath("/admin");
+  return { recipientCount: result.recipientCount, failedCount: result.failedCount ?? 0 };
 }
 
 export async function updateUserStatusAction(
