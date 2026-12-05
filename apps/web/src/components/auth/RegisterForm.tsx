@@ -14,6 +14,13 @@ export function RegisterForm({ next, initialType = "INDIVIDUAL" }: { next?: stri
   const [accountType, setAccountType] = useState<"INDIVIDUAL" | "AGENCY">(initialType);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  // Validação junto ao campo, enquanto digita (o servidor continua conferindo no envio).
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordTouched, setPasswordTouched] = useState(false);
+  const passwordShort = password.length > 0 && password.length < 6;
+  const showPasswordError = passwordShort && passwordTouched;
+  const confirmMismatch = confirmPassword.length > 0 && confirmPassword !== password && (confirmPassword.length >= password.length || passwordTouched);
 
   return (
     <form action={formAction} className={styles.form}>
@@ -137,18 +144,26 @@ export function RegisterForm({ next, initialType = "INDIVIDUAL" }: { next?: stri
               autoComplete="new-password"
               placeholder="Mínimo 6 caracteres"
               required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              onBlur={() => setPasswordTouched(true)}
+              aria-invalid={showPasswordError || undefined}
+              aria-describedby="password-hint"
               className={styles.airbnbInput}
             />
             <button
               type="button"
               className={styles.togglePasswordBtn}
               onClick={() => setShowPassword(!showPassword)}
-              tabIndex={-1}
               aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
             >
               {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
           </div>
+          <p id="password-hint" className={showPasswordError ? styles.fieldError : styles.fieldHint} aria-live="polite">
+            {showPasswordError ? `Senha curta: faltam ${6 - password.length} caractere${6 - password.length === 1 ? "" : "s"}.` : "Mínimo de 6 caracteres."}
+          </p>
         </div>
 
         <div className={styles.airbnbInputField}>
@@ -161,18 +176,22 @@ export function RegisterForm({ next, initialType = "INDIVIDUAL" }: { next?: stri
               autoComplete="new-password"
               placeholder="Digite a senha novamente"
               required
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              aria-invalid={confirmMismatch || undefined}
+              aria-describedby={confirmMismatch ? "confirm-hint" : undefined}
               className={styles.airbnbInput}
             />
             <button
               type="button"
               className={styles.togglePasswordBtn}
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              tabIndex={-1}
               aria-label={showConfirmPassword ? "Ocultar senha" : "Mostrar senha"}
             >
               {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
             </button>
           </div>
+          {confirmMismatch && <p id="confirm-hint" className={styles.fieldError} aria-live="polite">As senhas não conferem.</p>}
         </div>
       </div>
 

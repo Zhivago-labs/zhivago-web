@@ -13,13 +13,17 @@ import type { Listing } from "@zhivago/shared";
 import styles from "./page.module.css";
 
 export default function FavoritesPage() {
-  const { favorites } = useFavorites();
+  const { favorites, ready } = useFavorites();
+  // Sem favoritos salvos neste navegador não há o que consultar: mostra o vazio com orientação,
+  // sem depender da API (antes uma API fora do ar virava "favoritos não carregaram").
+  const hasFavorites = favorites.length > 0;
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (!ready || !hasFavorites) return;
     const controller = new AbortController();
     fetch(`${getPublicApiUrl()}/listings`, { signal: controller.signal })
       .then((res) => { if (!res.ok) throw new Error("Falha ao buscar favoritos"); return res.json(); })
@@ -29,7 +33,10 @@ export default function FavoritesPage() {
       })
       .catch(() => { if (!controller.signal.aborted) { setLoadError(true); setLoading(false); } });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, ready, hasFavorites]);
+
+  const isLoading = !ready || (hasFavorites && loading);
+  const isError = hasFavorites && loadError;
 
   const favoriteListings = listings.filter((l) => favorites.includes(l.id));
 
@@ -46,7 +53,7 @@ export default function FavoritesPage() {
               <Heart size={28} weight="fill" className={styles.titleIcon} />
               Meus Favoritos
             </h1>
-            {!loading && !loadError && <span className={styles.countBadge}>
+            {!isLoading && !isError && <span className={styles.countBadge}>
               {favoriteListings.length} {favoriteListings.length === 1 ? "imóvel" : "imóveis"}
             </span>}
           </div>
@@ -55,9 +62,9 @@ export default function FavoritesPage() {
           </p>
         </div>
 
-        {loading ? (
+        {isLoading ? (
           <LoadingState variant="cards" title="Carregando seus favoritos…" description="Reunindo os imóveis que você salvou." />
-        ) : loadError ? (
+        ) : isError ? (
           <ErrorState title="Seus favoritos não carregaram" message="Não conseguimos buscar os imóveis agora. Tente novamente para ver sua lista." onRetry={() => { setLoadError(false); setLoading(true); setAttempt(value => value + 1); }} />
         ) : favoriteListings.length === 0 ? (
           <PageState kind="favorites" title="Seus próximos favoritos começam aqui" message="Toque no coração de um anúncio para salvá-lo e comparar os imóveis depois." href="/imoveis" />

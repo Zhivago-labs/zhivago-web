@@ -4,6 +4,8 @@ import { createContext, useContext, useEffect, useState, useCallback } from "rea
 
 interface FavoritesContextType {
   favorites: string[];
+  /** true depois de ler a lista salva neste navegador (antes disso `favorites` ainda é []). */
+  ready: boolean;
   isFavorite: (id: string) => boolean;
   toggleFavorite: (id: string) => void;
 }
@@ -53,7 +55,7 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <FavoritesContext.Provider value={{ favorites: mounted ? favorites : [], isFavorite, toggleFavorite }}>
+    <FavoritesContext.Provider value={{ favorites: mounted ? favorites : [], ready: mounted, isFavorite, toggleFavorite }}>
       {children}
     </FavoritesContext.Provider>
   );

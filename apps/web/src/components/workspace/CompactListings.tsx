@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { MoreHoriz, EditPencil, Search, Building } from "@/components/icons";
@@ -9,14 +10,22 @@ import { ConfirmSubmitButton } from "@/components/dashboard/ConfirmSubmitButton"
 import { DiscountModal } from "@/components/dashboard/DiscountModal";
 import { RejectListingButton } from "@/components/admin/RejectListingButton";
 import { deleteListingAction, publishListingAction, unpublishListingAction, duplicateListingAction, approveOrgListingAction, relistListingAction, rejectOrgListingAction } from "@/lib/actions/listings";
-import { avatarTone, initials, LISTING_STATUS_TONES } from "./workspace-ui";
+import { avatarTone, initials, LISTING_STATUS_TONES, LISTING_STATUS_LABELS as statusLabels } from "./workspace-ui";
 import styles from "./Workspace.module.css";
-const statusLabels: Record<string, string> = { DRAFT: "Rascunho", PENDING: "Em análise", APPROVED: "Publicado", REJECTED: "Rejeitado", SOLD: "Vendido", RENTED: "Alugado" };
 const operations: Record<string, string> = { SALE: "Venda", MONTHLY_RENT: "Aluguel", DAILY_RENT: "Temporada" };
 export function CompactListings({ listings, role, userId, initialStatus = "" }: { listings: OwnedListing[]; role: string; userId: string; initialStatus?: string }) {
   const [query, setQuery] = useState("");
   const [operation, setOperation] = useState("");
-  const [status, setStatus] = useState(initialStatus);
+  // O status vive no endereço (?status=): abas, endereço e lista descrevem sempre o mesmo conjunto.
+  const router = useRouter();
+  const pathname = usePathname();
+  const [status, setStatusState] = useState(initialStatus);
+  const [syncedStatus, setSyncedStatus] = useState(initialStatus);
+  if (initialStatus !== syncedStatus) { setSyncedStatus(initialStatus); setStatusState(initialStatus); }
+  const setStatus = (value: string) => {
+    setStatusState(value);
+    router.replace(value ? `${pathname}?status=${value}` : pathname, { scroll: false });
+  };
   const [agent, setAgent] = useState("");
   const [discount, setDiscount] = useState<OwnedListing | null>(null);
   const admin = ["OWNER", "ADMIN"].includes(role);

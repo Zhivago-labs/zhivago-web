@@ -587,3 +587,9 @@ a.metric:hover { border-color: #bcb0e9; background: #fefcff; }
   display: inline-grid;
   place-items: center;
 }
+
+/* Contagem indisponível (falha ao consultar): cinza, para não parecer zero nem alarme. */
+.navBadge[data-unknown] {
+  background: #64748b;
+  color: #fff;
+}

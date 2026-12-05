@@ -64,7 +64,6 @@ export function LoginForm({ next }: { next?: string }) {
               type="button"
               className={styles.togglePasswordBtn}
               onClick={() => setShowPassword(!showPassword)}
-              tabIndex={-1}
               aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
             >
               {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}

@@ -83,7 +83,7 @@
 }
 
 .airbnbLabel {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--muted, #64748b);
   text-transform: uppercase;
@@ -450,4 +450,19 @@
   .usageOptions {
     grid-template-columns: 1fr;
   }
+}
+
+/* Instrução persistente do campo (não some ao digitar, como o exemplo) e erro junto ao campo. */
+.fieldHint, .fieldError {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.fieldHint { color: var(--muted, #64748b); }
+.fieldError { color: #b91c1c; font-weight: 500; }
+
+.togglePasswordBtn:focus-visible {
+  outline: 2px solid var(--foreground, #0f172a);
+  outline-offset: 2px;
+  border-radius: 4px;
 }

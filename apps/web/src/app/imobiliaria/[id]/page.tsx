@@ -32,7 +32,13 @@ export default async function AgencyPage({ params }: Params) {
   const email = org ? org.email : user.publicEmail;
   const digits = whatsapp?.replace(/\D/g, "");
   const international = digits ? (digits.length <= 11 ? `55${digits}` : digits) : null;
-  const contact = international ? `https://wa.me/${international}?text=${encodeURIComponent(`Olá! Vi a vitrine de ${name} no Zhivago e gostaria de informações sobre os imóveis.`)}` : phone ? `tel:${phone.replace(/[^+\d]/g, "")}` : email ? `mailto:${email}` : profile.listings[0] ? `/imovel/${profile.listings[0].id}#anunciante` : null;
+  const contact = international ? `https://wa.me/${international}?text=${encodeURIComponent(`Olá! Vi a vitrine de ${name} no Zhivago e gostaria de informações sobre os imóveis.`)}` : phone ? `tel:${phone.replace(/[^+\d]/g, "")}` : email ? `mailto:${email}` : null;
+  // Só canal direto vira botão "Falar com…". Sem canal direto, a orientação diz a verdade: o contato
+  // é feito pelo anúncio (antes o botão levava, sem aviso, ao primeiro imóvel da carteira).
+  const contactLabel = international ? "WhatsApp" : phone ? "Ligar" : "E-mail";
+  const contactHint = profile.listings.length
+    ? "Para conversar, abra um imóvel abaixo e use “Conversar com o anunciante”."
+    : `${business ? "Esta imobiliária" : "Este anunciante"} ainda não tem imóveis publicados nem contato direto.`;
   const canEdit = !!viewer && canEditShowcase(profile, viewer);
   const responsible = org?.members.find(member => member.role === "OWNER")?.user ?? user;
   const since = new Date(org?.createdAt || user.createdAt).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -54,7 +60,7 @@ export default async function AgencyPage({ params }: Params) {
           <p className={styles.since}>No Zhivago desde {since}</p>
         </div>
         <div className={styles.actions}>
-          {contact ? <a className={styles.primary} href={contact} target={international ? "_blank" : undefined} rel="noopener noreferrer"><MessageCircle size={18} />Falar com {business ? "a imobiliária" : "o anunciante"}</a> : <p className={styles.since}>Contato disponível nos anúncios.</p>}
+          {contact ? <a className={styles.primary} href={contact} target={international ? "_blank" : undefined} rel="noopener noreferrer"><MessageCircle size={18} />Falar com {business ? "a imobiliária" : "o anunciante"} · {contactLabel}</a> : <p className={styles.since}>{contactHint}</p>}
           <ShareButton title={name} />
           {canEdit && <Link className={styles.edit} href="/configuracoes/imobiliaria"><Pencil size={14} />Editar imobiliária</Link>}
         </div>
@@ -65,6 +71,6 @@ export default async function AgencyPage({ params }: Params) {
       </div>}
     </header>
     <ShowcaseTabs profile={profile} />
-    {contact && <div className={styles.mobileContact}><a href={contact} target={international ? "_blank" : undefined} rel="noopener noreferrer" className={styles.primary}><MessageCircle size={18} />Falar com {business ? "a imobiliária" : "o anunciante"}</a></div>}
+    {contact && <div className={styles.mobileContact}><a href={contact} target={international ? "_blank" : undefined} rel="noopener noreferrer" className={styles.primary}><MessageCircle size={18} />Falar com {business ? "a imobiliária" : "o anunciante"} · {contactLabel}</a></div>}
   </main>;
 }

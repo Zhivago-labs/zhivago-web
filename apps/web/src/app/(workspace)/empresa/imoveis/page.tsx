@@ -3,6 +3,7 @@ import { Upload, Plus, InfoCircle } from "@/components/icons";
 import { requireWorkspace } from "@/lib/workspace";
 import { getOrganizationListings, getMyAssignedListings } from "@/lib/organizations-api";
 import { CompactListings } from "@/components/workspace/CompactListings";
+import { LISTING_STATUS_LABELS } from "@/components/workspace/workspace-ui";
 import styles from "@/components/workspace/Workspace.module.css";
 export const metadata = { title: "Imóveis da imobiliária" };
 export default async function Properties({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
@@ -11,7 +12,8 @@ export default async function Properties({ searchParams }: { searchParams: Promi
   const canCreate = ["OWNER", "ADMIN", "BROKER"].includes(membership.role);
   const listings = orgWide ? await getOrganizationListings(token) : await getMyAssignedListings(token);
   const { status } = await searchParams;
-  const initialStatus = status === "SOLD" ? "SOLD" : "";
+  // Qualquer status válido vem do endereço; a aba "Vendidos" só fica marcada quando é ele o filtro.
+  const initialStatus = status && status in LISTING_STATUS_LABELS ? status : "";
   const soldCount = listings.filter((listing) => listing.status === "SOLD").length;
   return <main className={styles.page}>
     <div className={styles.header}>
@@ -23,6 +25,6 @@ export default async function Properties({ searchParams }: { searchParams: Promi
       <Link href="/empresa/imoveis?status=SOLD" aria-current={initialStatus === "SOLD" ? "page" : undefined}>Vendidos <span>{soldCount}</span></Link>
     </nav>
     <div className={styles.note}><InfoCircle width={18} height={18} aria-hidden="true" /><p><strong>Em análise</strong> e <strong>rejeitado</strong> indicam moderação; <strong>publicado</strong>, <strong>rascunho</strong>, <strong>vendido</strong> e <strong>alugado</strong> indicam disponibilidade.</p></div>
-    <CompactListings key={initialStatus} listings={listings} role={membership.role} userId={user.id} initialStatus={initialStatus} />
+    <CompactListings listings={listings} role={membership.role} userId={user.id} initialStatus={initialStatus} />
   </main>;
 }

@@ -82,8 +82,9 @@ export default async function AdminPage({ searchParams }: Props) {
     logs: <LogsView token={token} page={page} target={selected(read("target"), auditTargets)} />,
   };
 
-  // Contador no menu: denúncias de conversa ainda não analisadas.
-  const openReports = await getAdminStats(token).then((s) => s.openReports ?? 0).catch(() => 0);
+  // Contador no menu: denúncias de conversa ainda não analisadas. Falha na consulta = null
+  // ("indisponível"), nunca 0 — a equipe não pode achar que a fila está zerada quando não sabe.
+  const openReports = await getAdminStats(token).then((s) => s.openReports ?? 0).catch(() => null);
 
   return <AdminShell view={view} name={user.name} badges={{ messages: openReports }}>{pages[view]}</AdminShell>;
 }

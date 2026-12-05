@@ -11,7 +11,7 @@ const navigation: { label: string; views: AdminView[] }[] = [
 ];
 
 export function AdminShell({ view, name, badges = {}, children }: {
-  view: AdminView; name: string; badges?: Partial<Record<AdminView, number>>; children: ReactNode;
+  view: AdminView; name: string; badges?: Partial<Record<AdminView, number | null>>; children: ReactNode;
 }) {
   const { label, description } = adminViews[view];
   return (
@@ -37,7 +37,9 @@ export function AdminShell({ view, name, badges = {}, children }: {
                   >
                     <Icon size={19} weight={view === key ? "bold" : "regular"} />
                     {label}
-                    {(badges[key] ?? 0) > 0 && (
+                    {badges[key] === null ? (
+                      <span className={styles.navBadge} data-unknown="" title="Não foi possível contar agora — abra para conferir" aria-label="contagem indisponível">?</span>
+                    ) : (badges[key] ?? 0) > 0 && (
                       <span className={styles.navBadge} aria-label={`${badges[key]} pendentes`}>{badges[key]}</span>
                     )}
                   </Link>
