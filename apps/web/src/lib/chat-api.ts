@@ -59,6 +59,12 @@ export interface ConversationDetail {
   // de `property.ownerId`: imóvel de organização nunca tem `ownerId` preenchido, e quem responde
   // muda conforme o Lead é (re)atribuído no CRM.
   canManage: boolean;
+  // Como o viewer vê a conversa: participante; equipe que responde pelo atendimento (dono,
+  // administrador ou gerente da imobiliária — só leitura); ou moderação da plataforma.
+  viewerMode?: "participant" | "team" | "moderation";
+  // Cliente da conversa (lado do lead), para alinhar as mensagens quando quem vê não participa.
+  customerId?: string | null;
+  leadId?: string | null;
   // Encerramento: "ADMIN" (moderação, só a administração reabre) ou "LISTING" (a imobiliária
   // encerrou; o cliente pode reabrir pelo modal do chat). Permissões calculadas no backend.
   closedBy?: "ADMIN" | "LISTING" | null;

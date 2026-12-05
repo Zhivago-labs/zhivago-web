@@ -141,8 +141,10 @@ export function WhatsAppInbox({ initialConversationId, companyName }: { initialC
     return () => { ignore = true; setDetail(null); };
   }, [activeId, token]);
 
-  // Dados do CRM (só conversas corporativas trazem o vínculo com o lead).
-  const leadId = activeItem?.lead?.id ?? null;
+  // Dados do CRM (só conversas corporativas trazem o vínculo com o lead). Gestor que acompanha uma
+  // conversa sem participar dela não a tem na lista: o vínculo vem dos detalhes da conversa.
+  const detailConversation = detail && detail.id === activeId ? detail.conversation : null;
+  const leadId = activeItem?.lead?.id ?? detailConversation?.leadId ?? null;
   useEffect(() => {
     if (!leadId || !token) return;
     let ignore = false;
@@ -163,11 +165,16 @@ export function WhatsAppInbox({ initialConversationId, companyName }: { initialC
 
   const currentDetail = detail && detail.id === activeId ? detail : null;
   const currentLead = lead && lead.id === leadId ? lead.data : null;
-  const other = counterpart(currentDetail?.conversation?.participants ?? activeItem?.participants ?? [], activeItem, user?.id);
+  const participants = currentDetail?.conversation?.participants ?? activeItem?.participants ?? [];
+  const customerId = activeItem?.lead?.userId ?? currentDetail?.conversation?.customerId ?? null;
+  const other = (customerId ? participants.find((p) => p.id === customerId) : undefined) ?? counterpart(participants, activeItem, user?.id);
+  const isTeamView = currentDetail?.conversation?.viewerMode === "team";
   const title = other?.name ?? (activeItem ? "Aguardando atendimento" : "");
   const subtitle = activeItem
     ? `${activeItem.property.name}${activeItem.lead ? ` · ${STAGE_LABELS[activeItem.lead.status] ?? activeItem.lead.status}` : activeItem.inboxScope === "organization" ? "" : " · pessoal"}`
-    : "";
+    : currentDetail?.conversation
+      ? `${currentDetail.conversation.property.name}${isTeamView ? " · acompanhando (só leitura)" : ""}`
+      : "";
 
   return (
     <div className={styles.app} data-chat-open={activeId ? "" : undefined} data-info-open={activeId && showInfo ? "" : undefined} data-info-default={infoPref === null ? "" : undefined}>
@@ -266,8 +273,8 @@ export function WhatsAppInbox({ initialConversationId, companyName }: { initialC
                 </span>
               </button>
               <div className={styles.chatActions}>
-                {activeItem?.lead && (
-                  <Link href={`/imobiliaria/leads/${activeItem.lead.id}?back=${encodeURIComponent(`/empresa/mensagens?c=${activeId}`)}`} className={styles.headIcon} title="Abrir ficha da oportunidade" aria-label="Abrir ficha da oportunidade">
+                {leadId && (
+                  <Link href={`/imobiliaria/leads/${leadId}?back=${encodeURIComponent(`/empresa/mensagens?c=${activeId}`)}`} className={styles.headIcon} title="Abrir ficha da oportunidade" aria-label="Abrir ficha da oportunidade">
                     <ExternalLink width={19} height={19} />
                   </Link>
                 )}
@@ -289,7 +296,7 @@ export function WhatsAppInbox({ initialConversationId, companyName }: { initialC
                   token={token}
                   currentUser={{ id: user.id, role: user.role ?? "USER", name: user.name ?? "Usuário" }}
                   skin="whatsapp"
-                  counterpartId={activeItem?.lead?.userId ?? null}
+                  counterpartId={customerId}
                 />
               )}
             </div>

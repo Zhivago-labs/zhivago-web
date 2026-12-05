@@ -209,6 +209,10 @@ export function ChatConversation({ conversation: initialConversation, initialMes
   const isParticipant = conversation.participants.some((p) => p.id === currentUser.id);
   const isAdmin = currentUser.role === "ADMIN";
   const isAuditor = !isParticipant && isAdmin;
+  // Dono, administrador ou gerente da imobiliária acompanhando o atendimento (só leitura): quem
+  // responde é o corretor responsável. Mensagens da equipe ficam à direita; do cliente, à esquerda.
+  const isTeamViewer = !isParticipant && !isAdmin && conversation.viewerMode === "team";
+  const customerId = conversation.customerId ?? counterpartId ?? null;
   const other = (counterpartId ? conversation.participants.find((p) => p.id === counterpartId) : undefined)
     ?? conversation.participants.find((p) => p.id !== currentUser.id);
 
@@ -1098,7 +1102,9 @@ export function ChatConversation({ conversation: initialConversation, initialMes
             const next = messages[index + 1];
             const alignRight = isAuditor
               ? message.senderId === conversation.property.ownerId
-              : message.senderId === currentUser.id;
+              : isTeamViewer
+                ? !!customerId && message.senderId !== customerId
+                : message.senderId === currentUser.id;
             const newDay =
               !previous || new Date(previous.createdAt).toDateString() !== new Date(message.createdAt).toDateString();
             const isCard = CARD_TYPES.has(message.type);
@@ -1218,6 +1224,8 @@ export function ChatConversation({ conversation: initialConversation, initialMes
             </button>
           )}
         </div>
+      ) : isTeamViewer ? (
+        <p className={styles.closedNotice}>Você está acompanhando este atendimento como gestor (apenas leitura). Quem responde ao cliente é o corretor responsável.</p>
       ) : isAuditor ? (
         <p className={styles.closedNotice}>Você está visualizando no modo auditoria (apenas leitura).</p>
       ) : isParticipant ? (
