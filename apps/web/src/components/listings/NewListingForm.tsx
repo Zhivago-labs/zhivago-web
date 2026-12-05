@@ -1345,9 +1345,9 @@ export function NewListingForm({ myOrg, buildings, userId, listing, returnTo }: 
 
                 <Card icon={FileText} title="Política de cancelamento">
                   <div className={styles.choices}>
-                    <ChoiceCard active={cancellationPolicy === "FLEXIBLE"} onClick={() => setCancellationPolicy("FLEXIBLE")} title="Flexível" subtitle="Reembolso total até 48h antes do check-in." />
-                    <ChoiceCard active={cancellationPolicy === "MODERATE"} onClick={() => setCancellationPolicy("MODERATE")} title="Moderada" subtitle="Reembolso total até 5 dias antes do check-in." />
-                    <ChoiceCard active={cancellationPolicy === "STRICT"} onClick={() => setCancellationPolicy("STRICT")} title="Rigorosa" subtitle="50% de reembolso até 7 dias antes do check-in." />
+                    <ChoiceCard active={cancellationPolicy === "FLEXIBLE"} onClick={() => setCancellationPolicy("FLEXIBLE")} title="Flexível" subtitle="Você aceita cancelamento sem custo até 48h antes do check-in." />
+                    <ChoiceCard active={cancellationPolicy === "MODERATE"} onClick={() => setCancellationPolicy("MODERATE")} title="Moderada" subtitle="Você aceita cancelamento sem custo até 5 dias antes do check-in." />
+                    <ChoiceCard active={cancellationPolicy === "STRICT"} onClick={() => setCancellationPolicy("STRICT")} title="Rigorosa" subtitle="A menos de 7 dias do check-in pode não haver devolução. Pagamento e devolução são acertados entre você e o hóspede." />
                   </div>
                 </Card>
               </>

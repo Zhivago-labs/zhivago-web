@@ -172,11 +172,14 @@ export async function adminDeleteListingAction(
 ): Promise<AdminActionState> {
   const token = await getToken();
   const id = String(formData.get("id") ?? "");
+  const reason = String(formData.get("reason") ?? "").trim();
   if (!token || !id) return { error: "Anúncio inválido." };
+  if (reason.length < 5) return { error: "Informe o motivo da remoção (pelo menos 5 caracteres)." };
 
   const res = await fetch(`${getApiUrl()}/admin/listings/${id}`, {
     method: "DELETE",
-    headers: { Authorization: `Bearer ${token}` },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ reason }),
   });
   if (!res.ok) {
     const data = await res.json().catch(() => null);

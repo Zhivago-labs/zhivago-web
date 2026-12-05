@@ -270,11 +270,22 @@ export async function getAdminLogs(token: string, page: number, targetType?: str
 
 // ─── RECEITA (GMV — volume transacionado pela plataforma) ────────────────────
 
+/** Financeiro canônico (servidor: lib/commercial-metrics.ts) — tudo em centavos. */
+export interface AdminRevenueBucket {
+  dailyRentCents: number;
+  saleAgreedCents: number;
+  monthlyRentAgreedCents: number;
+  saleClosedCents: number;
+  monthlyRentClosedCents: number;
+}
+
 export interface AdminRevenue {
-  totalRentalRevenue: number;
-  totalSalesRevenue: number;
-  totalRevenue: number;
-  monthly: Record<string, { rental: number; sales: number }>;
+  unit: "BRL_CENTS";
+  from: string;
+  to: string;
+  totals: AdminRevenueBucket & { confirmedBookings: number; saleAgreements: number; monthlyAgreements: number; saleClosings: number; monthlyClosings: number };
+  monthly: Record<string, AdminRevenueBucket>;
+  legacy: { bookingsWithoutConfirmationDate: number; bookingsWithoutLockedTotal: number; agreementsWithoutDate: number };
 }
 
 export async function getAdminRevenue(token: string): Promise<AdminRevenue> {

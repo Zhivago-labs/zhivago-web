@@ -11,7 +11,7 @@ export const adminViews = {
   bookings: { label: "Reservas", icon: Calendar, description: "Consulte os períodos de hospedagem e acompanhe a situação das reservas." },
   offers: { label: "Propostas", icon: Handshake, description: "Acompanhe os valores e o andamento das propostas enviadas." },
   reviews: { label: "Avaliações", icon: Star, description: "Consulte as notas e modere as avaliações publicadas." },
-  revenue: { label: "Financeiro", icon: Wallet, description: "Acompanhe o volume de reservas confirmadas e propostas de venda aceitas nos últimos seis meses." },
+  revenue: { label: "Financeiro", icon: Wallet, description: "Valores acordados e fechamentos registrados nos últimos seis meses — não é receita da plataforma." },
   communications: { label: "Comunicados", icon: Bell, description: "Escreva e envie notificações para as contas da plataforma." },
   logs: { label: "Auditoria", icon: FileClock, description: "Consulte o histórico de ações administrativas e suas justificativas." },
 } as const;

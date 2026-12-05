@@ -75,9 +75,9 @@ const GUARANTEE_LABELS: Record<string, string> = {
 };
 
 const CANCELLATION_LABELS: Record<string, string> = {
-  FLEXIBLE: "Flexível — reembolso total até 48h antes do check-in",
-  MODERATE: "Moderada — reembolso total até 5 dias antes do check-in",
-  STRICT: "Rigorosa — 50% de reembolso até 7 dias antes do check-in",
+  FLEXIBLE: "Flexível — cancelamento sem custo até 48h antes do check-in (combinado com o anfitrião)",
+  MODERATE: "Moderada — cancelamento sem custo até 5 dias antes do check-in (combinado com o anfitrião)",
+  STRICT: "Rigorosa — a menos de 7 dias do check-in pode não haver devolução (combinado com o anfitrião)",
 };
 
 function brl(value: number): string {
@@ -303,7 +303,7 @@ export default async function ListingPage({ params, searchParams }: Params & { s
   // Vendido/alugado: some das listas públicas, mas o link direto ainda abre com o selo.
   const closedLabel = listing.status === "SOLD" ? "Vendido" : listing.status === "RENTED" ? "Alugado" : null;
   const isDaily = listing.operationType === "DAILY_RENT";
-  const bookingTerms = { id: listing.id, price: listing.price, minimumNights: listing.minimumNights, cleaningFee: listing.cleaningFee };
+  const bookingTerms = { id: listing.id, price: listing.price, minimumNights: listing.minimumNights, cleaningFee: listing.cleaningFee, customMaxGuests: listing.customMaxGuests };
 
   const place = listing.cidade ? [listing.cidade, listing.uf].filter(Boolean).join(", ") : listing.location;
   const area = listing.privateArea ?? listing.totalArea;

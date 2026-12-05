@@ -55,7 +55,7 @@ const STATUS: Record<string, { label: string; hint: string; tone: Tone }> = {
   REJECTED: { label: "Rejeitado", hint: "Precisa de ajustes", tone: "red" },
   SOLD: { label: "Vendido", hint: "Negócio fechado", tone: "indigo" },
   RENTED: { label: "Alugado", hint: "Ocupado por inquilino", tone: "sky" },
-  REMOVED: { label: "Removido", hint: "Retirado pela moderação", tone: "slate" },
+  REMOVED: { label: "Arquivado", hint: "Fora da busca; histórico preservado", tone: "slate" },
 };
 const statusOf = (status: string) => STATUS[status] ?? { label: status, hint: "", tone: "slate" as Tone };
 
@@ -302,16 +302,16 @@ function ListingActions({ listing, notify, onDiscount, compact }: { listing: Own
           listingId={listing.id}
           role="menuitem"
           className={`${styles.menuItem} ${styles.menuDanger}`}
-          pendingLabel="Excluindo…"
-          successText={`“${listing.name}” foi excluído.`}
+          pendingLabel="Arquivando…"
+          successText={`“${listing.name}” foi arquivado.`}
           notify={notify}
           confirm={{
-            title: "Excluir anúncio?",
-            confirmLabel: "Excluir anúncio",
-            body: <p>“<strong>{listing.name}</strong>” será removido junto com fotos e estatísticas. Esta ação não pode ser desfeita.</p>,
+            title: "Arquivar anúncio?",
+            confirmLabel: "Arquivar anúncio",
+            body: <p>“<strong>{listing.name}</strong>” sai da busca e não recebe novos contatos, reservas ou propostas. Reservas, conversas e propostas já existentes continuam disponíveis para você e para os clientes. Rascunho sem nenhum contato é excluído.</p>,
           }}
         >
-          <Trash2 size={16} aria-hidden="true" />Excluir
+          <Trash2 size={16} aria-hidden="true" />Arquivar
         </ActionButton>
       </MoreMenu>
     </div>

@@ -45,8 +45,8 @@ function ListingActions({ listing }: { listing: Pick<AdminListing, "id" | "name"
       {listing.status !== "PENDING" && <AdminActionButton action={pendingListingAction} fields={fields}
         label="Voltar à fila" description={`Alterar “${listing.name}” para pendente e devolver o anúncio à fila de revisão?`} />}
       {listing.status !== "REMOVED" && <AdminActionButton action={adminDeleteListingAction} fields={fields}
-        label="Remover" confirmLabel="Remover anúncio" danger
-        description={`Retirar “${listing.name}” do catálogo? Anúncios sem vínculos são excluídos definitivamente. Nos demais casos, o histórico é preservado.`} />}
+        label="Arquivar" confirmLabel="Arquivar anúncio" reason danger
+        description={`Retirar “${listing.name}” do catálogo? O anúncio é arquivado: reservas, conversas, propostas e denúncias continuam disponíveis para as partes. O motivo é registrado e enviado ao anunciante.`} />}
     </div>
   );
 }

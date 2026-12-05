@@ -37,13 +37,33 @@ export type OfferStatus =
   | 'CANCELLED';
 
 // Negociação de valor no chat (apps/server/src/lib/negotiations.ts).
-export type NegotiationStatus = 'OPEN' | 'AGREED' | 'CLOSED' | 'EXPIRED';
+// AGREED = valor acordado (o anúncio segue disponível); DEAL_CLOSED = fechamento registrado (só
+// aqui o imóvel sai da oferta). Acordo/fechamento desfeito vira CLOSED com evento UNDONE.
+export type NegotiationStatus = 'OPEN' | 'AGREED' | 'DEAL_CLOSED' | 'CLOSED' | 'EXPIRED';
+
+export interface NegotiationEvent {
+  type: 'AGREED' | 'DEAL_CLOSED' | 'UNDONE';
+  value: number | null;
+  reason: string | null;
+  actorId: string | null;
+  createdAt: string;
+}
 export type NegotiationSide = 'CUSTOMER' | 'LISTING';
+
+/** Item de "Propostas e acordos" (venda e locação mensal) do cliente. */
+export type DealStage = 'AGREED' | 'DEAL_CLOSED' | 'UNDONE' | 'LEGACY';
 
 export interface PurchasedProperty {
   id: string;
   conversationId: string | null;
+  operationType?: ListingOperationType;
+  stage?: DealStage;
+  /** Data do acordo (nome mantido por compatibilidade). */
   confirmedAt: string;
+  agreedAt?: string;
+  dealClosedAt?: string | null;
+  undoneAt?: string | null;
+  undoneReason?: string | null;
   value: number;
   paymentMethod: string | null;
   listing: {
@@ -82,6 +102,11 @@ export interface Negotiation {
   status: NegotiationStatus;
   referencePrice: number;
   agreedValue: number | null;
+  agreedAt?: string | null;
+  dealClosedAt?: string | null;
+  /** Acordo anterior à separação aceite × fechamento (sem data): legado a revisar. */
+  legacy?: boolean;
+  events?: NegotiationEvent[];
   createdAt: string;
   rounds: NegotiationRound[];
 }

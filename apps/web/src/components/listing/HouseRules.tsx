@@ -191,21 +191,13 @@ export function HouseRules({ listing, maxGuests: legacyMaxGuests }: Props) {
             </span>
           </p>
           <p className={styles.itemDescription}>
-            {cancellationPolicy === "FLEXIBLE" && (
-              <>
-                Cancelamento grátis até 48 horas antes do check-in. Após este período, receba reembolso de 50% de todas as noites restantes.
-              </>
-            )}
-            {cancellationPolicy === "MODERATE" && (
-              <>
-                Cancelamento grátis até 5 dias antes do check-in. Reembolso de 50% caso o cancelamento ocorra a menos de 5 dias do início da estadia.
-              </>
-            )}
-            {cancellationPolicy === "STRICT" && (
-              <>
-                Reembolso de 50% para cancelamentos feitos até 7 dias antes do check-in. Não há reembolso para cancelamentos feitos após esse prazo.
-              </>
-            )}
+            {cancellationPolicy === "FLEXIBLE" && <>O anfitrião aceita cancelamento sem custo até 48 horas antes do check-in.</>}
+            {cancellationPolicy === "MODERATE" && <>O anfitrião aceita cancelamento sem custo até 5 dias antes do check-in.</>}
+            {cancellationPolicy === "STRICT" && <>Cancelamentos a menos de 7 dias do check-in podem não ter devolução, conforme o combinado com o anfitrião.</>}
+          </p>
+          {/* O Zhivago não intermedia pagamento: nenhum reembolso é calculado ou executado pela plataforma. */}
+          <p className={styles.itemDescription}>
+            O Zhivago não processa pagamentos nem reembolsos. Valores, sinal e eventuais devoluções são acertados diretamente entre você e o anfitrião.
           </p>
         </div>
       </div>

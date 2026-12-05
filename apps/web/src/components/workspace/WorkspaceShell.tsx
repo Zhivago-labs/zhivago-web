@@ -91,7 +91,7 @@ export function WorkspaceShell({ membership, user, hasSeason, initialCollapsed =
         </div>
       ))}</nav>
       <Link href="/imoveis" className={styles.publicLink} title={tip("Voltar ao site público")} aria-label={collapsed ? "Voltar ao site público" : undefined}><ArrowLeft width={18} height={18} aria-hidden="true" /><span className={styles.label}>Voltar ao site público</span></Link>
-      <details className={styles.personal}><summary title={tip(user.name)}>{user.avatar ? <Image unoptimized src={user.avatar} alt="" width={32} height={32} /> : <User width={24} height={24} />}<span className={styles.label}>{user.name}<small>Conta pessoal</small></span></summary><Link href="/configuracoes" onClick={() => setOpen(false)}>Minha conta</Link><Link href="/imoveis-comprados" onClick={() => setOpen(false)}>Imóveis comprados</Link><form action={logoutAction}><button type="submit"><LogOut width={18} height={18} />Sair</button></form></details>
+      <details className={styles.personal}><summary title={tip(user.name)}>{user.avatar ? <Image unoptimized src={user.avatar} alt="" width={32} height={32} /> : <User width={24} height={24} />}<span className={styles.label}>{user.name}<small>Conta pessoal</small></span></summary><Link href="/configuracoes" onClick={() => setOpen(false)}>Minha conta</Link><Link href="/imoveis-comprados" onClick={() => setOpen(false)}>Propostas e acordos</Link><form action={logoutAction}><button type="submit"><LogOut width={18} height={18} />Sair</button></form></details>
     </aside>
     {open && <button className={styles.scrim} aria-label="Fechar navegação" onClick={() => setOpen(false)} />}
     <div className={styles.content}>{children}</div>

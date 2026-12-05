@@ -182,6 +182,8 @@ export function ChatConversation({ conversation: initialConversation, initialMes
   // Modal "reabrir conversa?" do cliente — abre sozinho quando a imobiliária encerra; "Agora não"
   // fecha e deixa o botão de reabrir na faixa de baixo.
   const [reopenPromptDismissed, setReopenPromptDismissed] = useState(false);
+  // Chave de idempotência da proposta em envio: repetir (duplo clique, rede instável) não duplica.
+  const roundKeyRef = useRef<string | null>(null);
   const [reportForm, setReportForm] = useState<{ reason: string; details: string; error: string | null; sending: boolean } | null>(null);
   const [busyAction, setBusyAction] = useState(false);
   const [negotiations, setNegotiations] = useState<Negotiation[]>([]);
@@ -229,6 +231,9 @@ export function ChatConversation({ conversation: initialConversation, initialMes
   const canCloseSale = canActOnNegotiation && isSale && conversation.property.status === "APPROVED";
   const canCounter = conversation.property.acceptsNegotiation || conversation.canManage;
   const openNegotiation = negotiations.find((n) => n.status === "OPEN");
+  // Com valor acordado ou fechamento registrado nesta conversa, não se abre outra negociação
+  // (o servidor recusa): o próximo passo é registrar o fechamento ou desfazer o acordo no card.
+  const hasAgreement = negotiations.some((n) => n.status === "AGREED" || n.status === "DEAL_CLOSED");
   const pendingRound = openNegotiation?.rounds.find((r) => r.status === "PENDING");
   const waitingOnOther = !!pendingRound && pendingRound.side === viewerSide;
 
@@ -682,18 +687,25 @@ export function ChatConversation({ conversation: initialConversation, initialMes
 
   /** Envia proposta ou contraproposta; devolve a mensagem de erro, ou null se deu certo. */
   const handleSubmitRound = async (value: number, paymentMethod: string | null): Promise<string | null> => {
+    roundKeyRef.current ??= createClientId();
     try {
       const res = await fetch(`${getPublicApiUrl()}/conversations/${conversationId}/negotiations/rounds`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders },
-        body: JSON.stringify({ value, paymentMethod }),
+        body: JSON.stringify({ value, paymentMethod, clientRequestId: roundKeyRef.current }),
       });
       const data = await res.json().catch(() => null);
-      if (!res.ok) return data?.error ?? "Não foi possível enviar a proposta.";
+      if (!res.ok) {
+        // Recusa definitiva (4xx): a próxima tentativa é outro envio. Falha de rede mantém a chave.
+        roundKeyRef.current = null;
+        return data?.error ?? "Não foi possível enviar a proposta.";
+      }
+      roundKeyRef.current = null;
       // A mensagem do card e o estado também chegam pelo socket — aplicados aqui caso ele esteja
       // desconectado (o merge por id evita duplicar).
       if (data?.negotiation) setNegotiations((prev) => upsertNegotiation(prev, data.negotiation));
       if (data?.message) setMessages((prev) => mergeMessages(prev, [data.message]));
+      if (data?.replayed) resync();
       setNegotiationModal(null);
       return null;
     } catch {
@@ -704,10 +716,11 @@ export function ChatConversation({ conversation: initialConversation, initialMes
   const handleRoundAction = async (roundId: string, action: "accept" | "reject" | "withdraw") => {
     if (action === "accept") {
       const round = negotiations.flatMap((n) => n.rounds).find((r) => r.id === roundId);
+      const operation = negotiations.find((n) => n.rounds.some((r) => r.id === roundId))?.operationType;
       const message =
-        isSale && round
-          ? `${viewerSide === "CUSTOMER" ? "Confirmar a compra" : "Aceitar a venda"} por ${formatBRL(round.value)}? O imóvel será marcado como vendido.`
-          : "Aceitar esta proposta? O valor passa a valer como acordado.";
+        operation === "DAILY_RENT"
+          ? `Aceitar ${round ? formatBRL(round.value) : "esta proposta"}? A reserva é confirmada com esse valor.`
+          : `Aceitar ${round ? formatBRL(round.value) : "esta proposta"} como valor acordado? O anúncio continua disponível até o fechamento ser registrado, e o acordo pode ser desfeito com motivo.`;
       if (!confirm(message)) return;
     }
     setActionError(null);
@@ -721,6 +734,38 @@ export function ChatConversation({ conversation: initialConversation, initialMes
       if (!res.ok) {
         setActionError(data?.error ?? "Não foi possível concluir a ação. Tente novamente.");
         // Provavelmente o estado mudou do outro lado — traz a versão atual.
+        resync();
+        return;
+      }
+      if (data?.id) setNegotiations((prev) => upsertNegotiation(prev, data as Negotiation));
+    } catch {
+      setActionError("Não foi possível conectar ao servidor.");
+    }
+  };
+
+  /** Registrar fechamento (lado do anúncio) ou desfazer acordo/fechamento (qualquer parte, com motivo). */
+  const handleDealAction = async (negotiationId: string, action: "close" | "undo") => {
+    let body: Record<string, string>;
+    if (action === "close") {
+      if (!confirm("Registrar o fechamento deste negócio? O imóvel sai da oferta (vendido/alugado) e as outras negociações são encerradas.")) return;
+      const note = prompt("Observação do fechamento (opcional — ex.: escritura assinada, contrato assinado):") ?? "";
+      body = note.trim() ? { note: note.trim() } : {};
+    } else {
+      const reason = prompt("Por que o negócio foi desfeito? (obrigatório — ex.: financiamento negado, vistoria reprovada)");
+      if (reason === null) return;
+      if (reason.trim().length < 5) { setActionError("Informe o motivo com pelo menos 5 caracteres."); return; }
+      body = { reason: reason.trim() };
+    }
+    setActionError(null);
+    try {
+      const res = await fetch(`${getPublicApiUrl()}/negotiations/${negotiationId}/${action}`, {
+        method: "POST",
+        headers: { ...authHeaders, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setActionError(data?.error ?? "Não foi possível concluir a ação. Tente novamente.");
         resync();
         return;
       }
@@ -777,6 +822,7 @@ export function ChatConversation({ conversation: initialConversation, initialMes
           canAct={canActOnNegotiation}
           canCounter={canCounter}
           onAction={handleRoundAction}
+          onDealAction={isParticipant && !isAuditor ? handleDealAction : undefined}
           onCounter={(negotiation, round) => setNegotiationModal({ counterTo: { negotiation, round } })}
         />
       );
@@ -964,7 +1010,7 @@ export function ChatConversation({ conversation: initialConversation, initialMes
         </div>
       </div>
 
-      {(canNegotiate || canCloseSale) && (
+      {(canNegotiate || canCloseSale) && !hasAgreement && (
         <div className={styles.negotiateBar}>
           <span className={styles.negotiateText}>
             {waitingOnOther

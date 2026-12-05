@@ -1,5 +1,6 @@
 const actions: Record<string, string> = {
   BOOKING_FORCE_CANCEL: "Reserva cancelada",
+  CONVERSATION_VIEW: "Conversa denunciada aberta pela moderação",
   LISTING_APPROVE: "Anúncio aprovado",
   LISTING_PENDING: "Anúncio devolvido à fila",
   LISTING_REJECT: "Anúncio rejeitado",

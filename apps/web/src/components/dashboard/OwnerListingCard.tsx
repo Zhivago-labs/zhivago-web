@@ -24,7 +24,7 @@ const STATUS_LABEL: Record<string, { label: string; color: string }> = {
   APPROVED: { label: "Aprovado", color: "#22c55e" },
   PENDING: { label: "Em análise", color: "#f59e0b" },
   REJECTED: { label: "Rejeitado", color: "#ef4444" },
-  REMOVED: { label: "Removido", color: "#9ca3af" },
+  REMOVED: { label: "Arquivado", color: "#9ca3af" },
   SOLD: { label: "Vendido", color: "#6366f1" },
   RENTED: { label: "Alugado", color: "#0ea5e9" },
 };
@@ -164,9 +164,9 @@ export function OwnerListingCard({
               <input type="hidden" name="id" value={listing.id} />
               <ConfirmSubmitButton
                 className={styles.deleteButton}
-                confirmMessage={`Remover "${listing.name}"? Esta ação não pode ser desfeita.`}
+                confirmMessage={`Arquivar "${listing.name}"? Ele sai da busca e não recebe novos contatos, reservas ou propostas. Reservas, conversas e propostas já existentes continuam disponíveis. (Rascunho sem nenhum contato é excluído.)`}
               >
-                Excluir
+                Arquivar
               </ConfirmSubmitButton>
             </ActionForm>
           </div>

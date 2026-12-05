@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CalendarRange, MessageCircle, Lock } from "@/components/icons";
 import { useChatSocket } from "@/components/chat/ChatSocketProvider";
 import { RentalBookingCalendar } from "./RentalBookingCalendar";
@@ -15,7 +15,7 @@ function formatDateBR(dateStr: string): string {
   return `${d}/${m}/${y}`;
 }
 
-export type BookingTerms = Pick<Listing, "id" | "price" | "cleaningFee" | "minimumNights">;
+export type BookingTerms = Pick<Listing, "id" | "price" | "cleaningFee" | "minimumNights" | "customMaxGuests">;
 const currency = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
 export function BookingRequestForm({ terms, onChatOpened }: { terms: BookingTerms; onChatOpened?: () => void }) {
@@ -29,6 +29,12 @@ export function BookingRequestForm({ terms, onChatOpened }: { terms: BookingTerm
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submittedChat, setSubmittedChat] = useState<string | null>(null);
+  const maxGuests = terms.customMaxGuests && terms.customMaxGuests > 0 ? terms.customMaxGuests : null;
+  const [guests, setGuests] = useState(1);
+  // Chave de idempotência do pedido: reenviar o MESMO pedido (rede instável, duplo clique) devolve
+  // a mesma reserva. Muda quando o pedido muda (datas ou hóspedes).
+  const requestKey = useRef<string | null>(null);
+  const newRequest = () => { requestKey.current = null; };
 
   const quote = stayQuote(startDate, endDate, price, cleaningFee);
   const isPeriodValid = quote !== null && quote.nights >= minimum;
@@ -37,6 +43,7 @@ export function BookingRequestForm({ terms, onChatOpened }: { terms: BookingTerm
     setStartDate(start);
     setEndDate(end);
     setError(null);
+    newRequest();
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -49,6 +56,7 @@ export function BookingRequestForm({ terms, onChatOpened }: { terms: BookingTerm
 
     setPending(true);
     setError(null);
+    requestKey.current ??= globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
     try {
       const res = await fetch(`${getPublicApiUrl()}/listings/${listingId}/bookings`, {
@@ -58,12 +66,16 @@ export function BookingRequestForm({ terms, onChatOpened }: { terms: BookingTerm
           startDate: new Date(startDate).toISOString(),
           endDate: new Date(endDate).toISOString(),
           estimatedTotal: quote.total,
+          guests,
+          clientRequestId: requestKey.current,
         }),
       });
 
       const data = await res.json().catch(() => null);
 
       if (!res.ok) {
+        // Recusa do servidor (4xx): corrigir e enviar de novo é outro pedido.
+        newRequest();
         setError(data?.error ?? data?.message ?? "Não foi possível solicitar a reserva.");
         return;
       }
@@ -113,7 +125,20 @@ export function BookingRequestForm({ terms, onChatOpened }: { terms: BookingTerm
           {!isPeriodValid && <span>Escolha um período que atenda à estadia mínima.</span>}
         </>}
       </div>
-      <small>O anunciante precisa confirmar a solicitação.</small>
+      <label className={styles.guests}>
+        <span>Hóspedes{maxGuests ? ` (até ${maxGuests})` : ""}</span>
+        <input
+          type="number"
+          min={1}
+          max={maxGuests ?? 30}
+          value={guests}
+          onChange={(e) => { setGuests(Math.max(1, Math.round(Number(e.target.value) || 1))); newRequest(); setError(null); }}
+        />
+      </label>
+      {maxGuests && guests > maxGuests && (
+        <p className={styles.error}>Este imóvel recebe até {maxGuests} {maxGuests === 1 ? "hóspede" : "hóspedes"}. Para um grupo maior, converse com o anfitrião antes de reservar.</p>
+      )}
+      <small>O anunciante precisa confirmar a solicitação. Pagamento e eventuais devoluções são combinados diretamente com ele.</small>
 
       {error && <p className={styles.error}>{error}</p>}
 
@@ -121,7 +146,7 @@ export function BookingRequestForm({ terms, onChatOpened }: { terms: BookingTerm
       <button
         type="submit"
         className={`${styles.button} ${!isPeriodValid ? styles.buttonDisabled : ""}`}
-        disabled={pending || !isPeriodValid}
+        disabled={pending || !isPeriodValid || (maxGuests !== null && guests > maxGuests)}
       >
         {!isPeriodValid ? (
           <>

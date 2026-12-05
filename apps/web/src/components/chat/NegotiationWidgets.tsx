@@ -98,6 +98,8 @@ interface RoundCardProps {
   canCounter?: boolean;
   onAction: (roundId: string, action: "accept" | "reject" | "withdraw") => Promise<void>;
   onCounter: (negotiation: Negotiation, round: NegotiationRound) => void;
+  /** Registrar fechamento / desfazer acordo (venda e locação mensal). Sem a função: só leitura. */
+  onDealAction?: (negotiationId: string, action: "close" | "undo") => void;
 }
 
 export function NegotiationRoundCard({
@@ -110,6 +112,7 @@ export function NegotiationRoundCard({
   canCounter = true,
   onAction,
   onCounter,
+  onDealAction,
 }: RoundCardProps) {
   const [busy, setBusy] = useState(false);
   const round = negotiation?.rounds.find((r) => r.id === roundId);
@@ -130,6 +133,7 @@ export function NegotiationRoundCard({
 
   const isLatest = negotiation.rounds.at(-1)?.id === round.id;
   const isPending = round.status === "PENDING";
+  const isDealOperation = negotiation.operationType === "SALE" || negotiation.operationType === "MONTHLY_RENT";
   const fromOtherSide = round.side !== viewerSide;
   const delta = deltaText(round.value, negotiation.referencePrice);
   const status = STATUS_LABEL[round.status];
@@ -168,7 +172,9 @@ export function NegotiationRoundCard({
           <Handshake size={15} />
         </span>
         <span className={styles.cardTitle}>{title}</span>
-        <span className={`${styles.pill} ${pillClass}`}>{isPending ? "Pendente" : status?.pill ?? round.status}</span>
+        <span className={`${styles.pill} ${pillClass}`}>
+          {isPending ? "Pendente" : round.status === "ACCEPTED" && isDealOperation ? "Valor acordado" : status?.pill ?? round.status}
+        </span>
       </div>
       <p className={styles.cardValue}>
         {formatBRL(round.value)}
@@ -216,6 +222,10 @@ export function NegotiationRoundCard({
         </div>
       )}
 
+      {round.status === "ACCEPTED" && isDealOperation && (
+        <DealPanel negotiation={negotiation} viewerSide={viewerSide} onDealAction={onDealAction} />
+      )}
+
       {isLatest && negotiation.rounds.length > 1 && (
         <details className={styles.negotiationHistory}>
           <summary>Histórico ({negotiation.rounds.length} rodadas)</summary>
@@ -229,6 +239,57 @@ export function NegotiationRoundCard({
             ))}
           </ol>
         </details>
+      )}
+    </div>
+  );
+}
+
+const fullDate = (value: string) => new Date(value).toLocaleDateString("pt-BR");
+
+/**
+ * Estado comercial depois do aceite (venda e locação mensal): valor acordado → fechamento
+ * registrado, ou negócio desfeito. Aceitar NÃO é vender/alugar: o anúncio continua disponível
+ * até o lado do anúncio registrar o fechamento.
+ */
+function DealPanel({ negotiation, viewerSide, onDealAction }: {
+  negotiation: Negotiation;
+  viewerSide: NegotiationSide;
+  onDealAction?: (negotiationId: string, action: "close" | "undo") => void;
+}) {
+  const undone = negotiation.status === "CLOSED" ? negotiation.events?.findLast((e) => e.type === "UNDONE") : undefined;
+  const what = negotiation.operationType === "SALE" ? "venda" : "locação";
+
+  if (negotiation.status === "DEAL_CLOSED") {
+    return (
+      <div className={styles.cardHint}>
+        <p><strong>🤝 Fechamento registrado</strong>{negotiation.dealClosedAt ? ` em ${fullDate(negotiation.dealClosedAt)}` : ""}.</p>
+        {onDealAction && (
+          <div className={styles.cardActions}>
+            <button type="button" className={styles.counterButton} onClick={() => onDealAction(negotiation.id, "undo")}>Desfazer fechamento</button>
+          </div>
+        )}
+      </div>
+    );
+  }
+  if (undone) {
+    return <p className={styles.cardHint}><strong>↩ Negócio desfeito</strong> em {fullDate(undone.createdAt)}{undone.reason ? ` — ${undone.reason}` : ""}.</p>;
+  }
+  if (negotiation.status !== "AGREED") return null;
+  return (
+    <div className={styles.cardHint}>
+      <p>
+        <strong>{negotiation.legacy ? "Legado a revisar" : "Valor acordado"}</strong>
+        {negotiation.legacy
+          ? ` — acordo anterior à separação entre aceite e fechamento. Confirme o fechamento da ${what} ou desfaça o acordo.`
+          : ` — o anúncio continua disponível até o fechamento da ${what} ser registrado.`}
+      </p>
+      {onDealAction && (
+        <div className={styles.cardActions}>
+          {viewerSide === "LISTING" && (
+            <button type="button" className={styles.approveButton} onClick={() => onDealAction(negotiation.id, "close")}>Registrar fechamento</button>
+          )}
+          <button type="button" className={styles.counterButton} onClick={() => onDealAction(negotiation.id, "undo")}>Desfazer acordo</button>
+        </div>
       )}
     </div>
   );

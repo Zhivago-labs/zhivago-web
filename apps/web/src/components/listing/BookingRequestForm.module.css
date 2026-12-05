@@ -112,3 +112,6 @@
   opacity: 1 !important;
   gap: 0.4rem;
 }
+
+.guests { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
+.guests input { width: 84px; padding: 8px 10px; border: 1px solid var(--border, #e5e7eb); border-radius: 8px; font: inherit; }

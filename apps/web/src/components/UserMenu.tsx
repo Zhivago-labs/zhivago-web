@@ -108,7 +108,7 @@ export function UserMenu({ user }: UserMenuProps) {
             )}
 
             <Link href="/imoveis-comprados" className={styles.dropdownLink} onClick={() => setIsOpen(false)}>
-              <Building2 size={16} /><span>Imóveis comprados</span>
+              <Building2 size={16} /><span>Propostas e acordos</span>
             </Link>
 
             {user.accountType !== "AGENCY" && user.role !== "ADMIN" && (

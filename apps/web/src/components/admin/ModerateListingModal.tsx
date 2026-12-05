@@ -97,11 +97,12 @@ export function ModerateListingTrigger({ listingId, listingName, status }: { lis
 
               <ActionForm action={adminDeleteListingAction}>
                 <input type="hidden" name="id" value={listingId} />
+                <input type="text" name="reason" required minLength={5} maxLength={500} placeholder="Motivo da remoção (enviado ao anunciante)" aria-label="Motivo da remoção" />
                 <ConfirmSubmitButton
                   className={styles.deleteButton}
-                  confirmMessage={`Remover "${listingName}" definitivamente? Esta ação não pode ser desfeita.`}
+                  confirmMessage={`Arquivar "${listingName}"? Ele sai do catálogo; o histórico (reservas, conversas, propostas) é preservado.`}
                 >
-                  Excluir
+                  Arquivar
                 </ConfirmSubmitButton>
               </ActionForm>
             </div>
