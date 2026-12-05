@@ -141,8 +141,8 @@ export function WhatsAppInbox({ initialConversationId, companyName }: { initialC
     return () => { ignore = true; setDetail(null); };
   }, [activeId, token]);
 
-  // Dados do CRM (só conversas corporativas trazem o vínculo com o lead). Gestor que acompanha uma
-  // conversa sem participar dela não a tem na lista: o vínculo vem dos detalhes da conversa.
+  // Dados do CRM (só conversas corporativas trazem o vínculo com o lead). Se a conversa ainda não
+  // está na lista (link direto), o vínculo vem dos detalhes da conversa.
   const detailConversation = detail && detail.id === activeId ? detail.conversation : null;
   const leadId = activeItem?.lead?.id ?? detailConversation?.leadId ?? null;
   useEffect(() => {
@@ -168,10 +168,10 @@ export function WhatsAppInbox({ initialConversationId, companyName }: { initialC
   const participants = currentDetail?.conversation?.participants ?? activeItem?.participants ?? [];
   const customerId = activeItem?.lead?.userId ?? currentDetail?.conversation?.customerId ?? null;
   const other = (customerId ? participants.find((p) => p.id === customerId) : undefined) ?? counterpart(participants, activeItem, user?.id);
-  const isTeamView = currentDetail?.conversation?.viewerMode === "team";
+  const isTeamView = currentDetail?.conversation?.viewerMode === "team" || activeItem?.viewerMode === "team";
   const title = other?.name ?? (activeItem ? "Aguardando atendimento" : "");
   const subtitle = activeItem
-    ? `${activeItem.property.name}${activeItem.lead ? ` · ${STAGE_LABELS[activeItem.lead.status] ?? activeItem.lead.status}` : activeItem.inboxScope === "organization" ? "" : " · pessoal"}`
+    ? `${activeItem.property.name}${activeItem.lead ? ` · ${STAGE_LABELS[activeItem.lead.status] ?? activeItem.lead.status}` : activeItem.inboxScope === "organization" ? "" : " · pessoal"}${isTeamView ? " · acompanhando (só leitura)" : ""}`
     : currentDetail?.conversation
       ? `${currentDetail.conversation.property.name}${isTeamView ? " · acompanhando (só leitura)" : ""}`
       : "";
@@ -239,6 +239,11 @@ export function WhatsAppInbox({ initialConversationId, companyName }: { initialC
                           <span className={styles.tagProperty}>{c.property.name}</span>
                           {c.lead && <span className={styles.tagStage} data-tone={STAGE_TONES[c.lead.status] ?? "slate"}>{STAGE_LABELS[c.lead.status] ?? c.lead.status}</span>}
                           {c.inboxScope !== "organization" && <span className={styles.tagPersonal}>Pessoal</span>}
+                          {c.viewerMode === "team" && (
+                            <span className={styles.tagTeam} title={`Atendimento da equipe — responsável: ${c.responsibleName ?? "ninguém ainda"}. Você acompanha sem responder.`}>
+                              Equipe · {c.responsibleName ?? "sem responsável"}
+                            </span>
+                          )}
                           {c.isClosed && <span className={styles.tagClosed}>Encerrada</span>}
                         </span>
                       </span>

@@ -152,7 +152,7 @@ export function ChatSidebar() {
     if (!searchQuery.trim()) return scoped;
     const q = searchQuery.toLowerCase();
     return scoped.filter((c) => {
-      const other = c.participants.find((p) => p.id !== user?.id);
+      const other = c.participants.find((p) => p.id === c.lead?.userId) ?? c.participants.find((p) => p.id !== user?.id);
       const nameMatch = other?.name?.toLowerCase().includes(q);
       const propMatch = c.property?.name?.toLowerCase().includes(q);
       return nameMatch || propMatch;
@@ -318,7 +318,7 @@ export function ChatSidebar() {
                   ) : (
                     <div className={styles.list}>
                       {filteredConversations.map((c) => {
-                        const other = c.participants.find((p) => p.id !== user?.id);
+                        const other = c.participants.find((p) => p.id === c.lead?.userId) ?? c.participants.find((p) => p.id !== user?.id);
                         const lastMessage = c.messages[0];
                         const unread = c._count?.messages ?? 0;
 

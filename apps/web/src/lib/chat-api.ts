@@ -24,6 +24,10 @@ export interface ConversationListItem {
   inboxScope?: "organization" | "personal" | "other";
   /** Oportunidade do CRM ligada à conversa — só vem para a equipe (conversa corporativa). */
   lead?: { id: string; status: string; userId: string } | null;
+  /** "team": atendimento da equipe que o gestor acompanha sem participar (só leitura). */
+  viewerMode?: "team";
+  /** Corretor responsável pelo atendimento — só nos itens "team". */
+  responsibleName?: string | null;
   propertyId: string;
   isReported: boolean;
   /** Só para admin: denúncias abertas e no total (a conversa entra na Central de Conversas). */

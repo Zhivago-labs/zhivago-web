@@ -64,6 +64,7 @@
 .tagStage { flex-shrink: 0; background: var(--tone-bg, #f1f5f9); color: var(--tone, #475569); font-weight: 600; }
 .tagPersonal { flex-shrink: 0; background: #e7f0ff; color: #1d4ed8; }
 .tagClosed { flex-shrink: 0; background: #fde8e8; color: #b42318; }
+.tagTeam { min-width: 0; background: #f3e8ff; color: #6b21a8; }
 
 .skeletonRow { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
 .skeletonRow i { width: 49px; height: 49px; border-radius: 50%; background: var(--wa-panel); }
