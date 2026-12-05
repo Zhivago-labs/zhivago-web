@@ -109,7 +109,7 @@ export function UnassignedQueueView({
         active="unassigned"
         counts={{ ...counts, unassigned: summary?.total }}
         showUnassigned
-        hrefFor={(tab) => (tab === "unassigned" ? `${pathname}?view=unassigned` : tab === "opportunities" ? `${pathname}?view=opportunities` : pathname)}
+        hrefFor={(tab) => (tab === "unassigned" || tab === "external" || tab === "opportunities" ? `${pathname}?view=${tab}` : pathname)}
         actions={canRegister ? registerSlot : undefined}
       />
 

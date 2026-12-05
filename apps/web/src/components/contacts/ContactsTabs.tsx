@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { Group, Sparks, UserXmark } from "@/components/icons";
+import { Group, Phone, Sparks, UserXmark } from "@/components/icons";
 import styles from "./Contacts.module.css";
 
-export type ContactsTab = "people" | "opportunities" | "unassigned";
+export type ContactsTab = "people" | "opportunities" | "unassigned" | "external";
 
 /**
- * Cabeçalho comum de Contatos: título, ação principal e as três abas — Pessoas, Oportunidades e
- * Sem responsável (a antiga página "Fila" agora mora aqui). Contagens chegam prontas do servidor.
+ * Cabeçalho comum de Contatos: título, ação principal e as abas — Pessoas, Oportunidades, Sem
+ * responsável (a antiga página "Fila") e Fora do site (quem chegou sem conta/imóvel). Contagens
+ * chegam prontas do servidor; a de "Fora do site" só aparece quando já foi carregada.
  */
 export function ContactsTabs({
   active,
@@ -16,7 +17,7 @@ export function ContactsTabs({
   hrefFor,
 }: {
   active: ContactsTab;
-  counts: { people?: number; opportunities?: number; unassigned?: number };
+  counts: { people?: number; opportunities?: number; unassigned?: number; external?: number };
   showUnassigned: boolean;
   actions?: React.ReactNode;
   /** Link de cada aba (Pessoas/Oportunidades preservam busca e filtros válidos). */
@@ -26,6 +27,7 @@ export function ContactsTabs({
     { key: "people", label: "Pessoas", icon: Group, count: counts.people },
     { key: "opportunities", label: "Oportunidades", icon: Sparks, count: counts.opportunities },
     ...(showUnassigned ? [{ key: "unassigned" as const, label: "Sem responsável", icon: UserXmark, count: counts.unassigned }] : []),
+    { key: "external", label: "Fora do site", icon: Phone, count: counts.external },
   ];
   return (
     <>

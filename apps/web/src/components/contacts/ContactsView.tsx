@@ -456,7 +456,7 @@ export function ContactsView({ data, kind, userId, organizationId, isManager, br
         active={kind}
         counts={{ people: data?.peopleTotal, opportunities: data?.opportunityTotal, unassigned: unassignedCount ?? undefined }}
         showUnassigned={unassignedCount !== null}
-        hrefFor={(tab) => (tab === "unassigned" ? `${pathname}?view=unassigned` : `${pathname}${switchTableHref(params, tab)}`)}
+        hrefFor={(tab) => (tab === "unassigned" || tab === "external" ? `${pathname}?view=${tab}` : `${pathname}${switchTableHref(params, tab)}`)}
         actions={canRegister ? <RegisterLeadForm listings={listings} canChooseSelf={broad} buttonClassName={styles.primaryBtn} /> : undefined}
       />
 

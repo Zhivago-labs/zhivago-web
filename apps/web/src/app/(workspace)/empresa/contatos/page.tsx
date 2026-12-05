@@ -6,6 +6,8 @@ import { getLeadAssignees, SOURCE_LABELS } from "@/lib/leads-api";
 import { ContactsView } from "@/components/contacts/ContactsView";
 import { UnassignedQueueView } from "@/components/contacts/UnassignedQueueView";
 import { RegisterLeadForm } from "@/components/dashboard/RegisterLeadForm";
+import { ExternalContactsView } from "@/components/contacts/ExternalContactsView";
+import type { ExternalContactsPage, ExternalStatus } from "@/lib/external-contacts";
 import contactStyles from "@/components/contacts/Contacts.module.css";
 
 export const metadata = { title: "Contatos da imobiliária" };
@@ -54,6 +56,32 @@ export default async function Contacts({ searchParams }: { searchParams: Promise
   const listingsPromise = (broad ? getOrganizationListings(token) : getMyAssignedListings(token)).catch(() => []);
   const register = (listings: { id: string; name: string }[]) =>
     <RegisterLeadForm listings={listings} canChooseSelf={broad} buttonClassName={contactStyles.primaryBtn} />;
+
+  // Fora do site: quem chegou por telefone/WhatsApp/plantão sem conta nem imóvel definido.
+  if (params.view === "external") {
+    const status: ExternalStatus = params.status === "LINKED" || params.status === "ARCHIVED" ? params.status : "OPEN";
+    const search = params.search?.slice(0, 120) ?? "";
+    const externalQuery = new URLSearchParams({ status, page: String(Math.max(1, Math.floor(Number(params.page) || 1))) });
+    if (search) externalQuery.set("search", search);
+    const [external, totals, queue, listings, assignees] = await Promise.all([
+      workspaceFetch<ExternalContactsPage>(token, `/external-contacts?${externalQuery}`).catch(() => null),
+      workspaceFetch<WorkspaceContacts>(token, "/organizations/contacts?view=people&page=1&stage=ALL&sort=activity").catch(() => null),
+      queuePromise,
+      listingsPromise,
+      isManager ? getLeadAssignees(token).catch(() => []) : Promise.resolve([]),
+    ]);
+    return (
+      <ExternalContactsView
+        data={external}
+        status={status}
+        search={search}
+        counts={{ people: totals?.peopleTotal, opportunities: totals?.opportunityTotal, unassigned: seesQueue ? queue?.summary?.total : undefined }}
+        showUnassigned={seesQueue}
+        listings={listings.map((l) => ({ id: l.id, name: l.name }))}
+        responsibles={assignees.map((a) => ({ memberId: a.memberId, name: a.name }))}
+      />
+    );
+  }
 
   if (seesQueue && params.view === "unassigned") {
     const [queue, assignees, totals, listings] = await Promise.all([

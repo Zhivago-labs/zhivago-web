@@ -41,7 +41,8 @@ export function RegisterLeadForm({ listings, canChooseSelf, buttonClassName }: {
           <p className={styles.hint}>
             Para interesses que chegaram por telefone, WhatsApp, plantão ou indicação. <strong>Requisitos:</strong> o cliente
             já precisa ter conta no Zhivago (informe o e-mail ou telefone dessa conta) e o interesse fica ligado a um imóvel
-            da imobiliária. Sem conta, peça o cadastro antes.
+            da imobiliária. Cliente sem conta ou sem imóvel definido? Registre na aba{" "}
+            <a href="/empresa/contatos?view=external">Fora do site</a> e vincule depois.
           </p>
           <label className={styles.field}>Imóvel de interesse (obrigatório)
             <select name="listingId" required defaultValue="" className={styles.select}>

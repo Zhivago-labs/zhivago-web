@@ -1,0 +1,16 @@
+/* Fora do site: no celular cada contato vira um cartão (nome, contato, próximo passo e ações);
+   a regra geral de Contatos esconde as colunas sem data-col com 5 :not() de especificidade — daí o
+   !important só no display das células. */
+.table .overdue { color:#b91c1c; font-weight:600; }
+
+@media (max-width:760px) {
+  .table.table thead { display:none; }
+  .table.table tr { display:block; padding:12px; border-bottom:1px solid var(--border); }
+  .table.table tbody tr:last-child { border-bottom:0; }
+  .table.table td { display:block !important; max-width:none; padding:2px 0; border:0; }
+  /* (classes de Contacts.module.css têm outro nome aqui: mira os <span> das células) */
+  .table.table td > span { display:block !important; white-space:normal; }
+  .table.table td[data-label] { padding-top:6px; }
+  .table.table td[data-label]::before { content:attr(data-label); display:block; color:var(--muted); font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; }
+  .table.table td[data-col="actions"] { width:auto; padding-top:8px; }
+}
