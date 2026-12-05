@@ -7,6 +7,7 @@ import { useChatSocket } from "./ChatSocketProvider";
 import { ChatConversation } from "./ChatConversation";
 import { avatarUrl, messagePreview } from "./chat-utils";
 import { getPublicApiUrl } from "@/lib/public-api";
+import { fetchMessagePage, type MessagePage } from "@/lib/chat-messages";
 import type { ConversationDetail, ChatMessage } from "@/lib/chat-api";
 import { inboxItems, inboxLabels, unreadMessages, type InboxFilter } from "@/lib/chat-inbox";
 import styles from "./ChatSidebar.module.css";
@@ -78,7 +79,7 @@ function DetailSkeleton() {
  * errada) mesmo depois de os dados novos chegarem.
  */
 type LoadedDetail =
-  | { id: string; conversation: ConversationDetail; messages: ChatMessage[]; error?: undefined }
+  | { id: string; conversation: ConversationDetail; messages: ChatMessage[]; hasMore: boolean; error?: undefined }
   | { id: string; error: string; conversation?: undefined; messages?: undefined };
 
 export function ChatSidebar() {
@@ -114,16 +115,14 @@ export function ChatSidebar() {
       fetch(`${getPublicApiUrl()}/conversations/${activeConversationId}`, { headers }).then((res) =>
         res.ok ? res.json() : null
       ),
-      fetch(`${getPublicApiUrl()}/conversations/${activeConversationId}/messages`, { headers }).then((res) =>
-        res.ok ? res.json() : null
-      ),
+      fetchMessagePage(getPublicApiUrl(), token, activeConversationId),
     ])
-      .then(([conversation, messages]: [ConversationDetail | null, ChatMessage[] | null]) => {
+      .then(([conversation, page]: [ConversationDetail | null, MessagePage | null]) => {
         if (ignore) return;
-        if (!conversation || !messages) {
+        if (!conversation || !page) {
           setDetail({ id: activeConversationId, error: "Conversa não encontrada." });
         } else {
-          setDetail({ id: activeConversationId, conversation, messages });
+          setDetail({ id: activeConversationId, conversation, messages: page.messages, hasMore: page.hasMore });
         }
       })
       .catch(() => {
@@ -250,6 +249,7 @@ export function ChatSidebar() {
                       key={currentDetail.id}
                       conversation={currentDetail.conversation}
                       initialMessages={currentDetail.messages}
+                      initialHasMore={currentDetail.hasMore}
                       token={token}
                       currentUser={{ id: user.id, role: user.role ?? "USER", name: user.name ?? "Usuário" }}
                     />

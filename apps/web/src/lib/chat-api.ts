@@ -117,14 +117,6 @@ export async function getConversation(token: string, id: string): Promise<Conver
   return res.json();
 }
 
-export async function getMessages(token: string, id: string): Promise<ChatMessage[]> {
-  const res = await fetch(`${getApiUrl()}/conversations/${id}/messages`, {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  });
-  if (!res.ok) throw new Error(`Falha ao buscar mensagens (${res.status})`);
-  return res.json();
-}
 
 export interface ChatBlockItem {
   id: string;

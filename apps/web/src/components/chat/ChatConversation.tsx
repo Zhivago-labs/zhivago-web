@@ -25,6 +25,7 @@ import {
   type LocalChatMessage,
 } from "./chat-utils";
 import { getPublicApiUrl } from "@/lib/public-api";
+import { fetchMessagePage } from "@/lib/chat-messages";
 import { isCheckInOver, isStayOver } from "@/lib/booking-phase";
 import type { ChatCommand, ChatMessage, ConversationDetail } from "@/lib/chat-api";
 import baseStyles from "./ChatConversation.module.css";
@@ -55,6 +56,8 @@ function Receipt({ isRead, skin, className }: { isRead: boolean; skin: "default"
 interface ChatConversationProps {
   conversation: ConversationDetail;
   initialMessages: ChatMessage[];
+  /** Há mensagens mais antigas que as iniciais no servidor (histórico vem em páginas de 50). */
+  initialHasMore?: boolean;
   token: string;
   currentUser: { id: string; role: string; name: string };
   /** "whatsapp" = visual da central de conversas da imobiliária; o padrão é o chat de sempre. */
@@ -167,13 +170,19 @@ async function patchRequest(
   }
 }
 
-export function ChatConversation({ conversation: initialConversation, initialMessages, token, currentUser, skin = "default", counterpartId = null }: ChatConversationProps) {
+export function ChatConversation({ conversation: initialConversation, initialMessages, initialHasMore = false, token, currentUser, skin = "default", counterpartId = null }: ChatConversationProps) {
   const styles = useMemo(() => skinStyles(skin), [skin]);
   const { socket, isConnected, refreshUnreadCount } = useChatSocket();
   // A conversa (permissões, comandos disponíveis) é recarregada a cada ressincronização — o que o
   // viewer pode fazer muda conforme reservas/propostas são respondidas.
   const [conversation, setConversation] = useState(initialConversation);
   const [messages, setMessages] = useState<LocalChatMessage[]>(initialMessages);
+  // Histórico em páginas: as 50 mais recentes chegam prontas; as anteriores, sob demanda.
+  const [hasOlder, setHasOlder] = useState(initialHasMore);
+  const [olderState, setOlderState] = useState<"idle" | "loading" | "error">("idle");
+  const loadedOlderRef = useRef(false);
+  // Altura/rolagem antes de inserir mensagens antigas no topo — para a tela não pular.
+  const prependAnchorRef = useRef<{ height: number; top: number } | null>(null);
   const [input, setInput] = useState("");
   const [sendError, setSendError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -348,19 +357,18 @@ export function ChatConversation({ conversation: initialConversation, initialMes
   const resync = useCallback(async () => {
     const seq = ++resyncSeqRef.current;
     try {
-      const [msgRes] = await Promise.all([
-        fetch(`${getPublicApiUrl()}/conversations/${conversationId}/messages`, {
-          headers: { Authorization: `Bearer ${token}` },
-        }),
+      const [page] = await Promise.all([
+        fetchMessagePage(getPublicApiUrl(), token, conversationId),
         loadDetail(),
         loadNegotiations(),
       ]);
-      if (!msgRes.ok || seq !== resyncSeqRef.current) return;
-      const server: ChatMessage[] = (await msgRes.json() as ChatMessage[]).map((message) => ({
+      if (!page || seq !== resyncSeqRef.current) return;
+      const server: ChatMessage[] = page.messages.map((message) => ({
         ...message, isRead: message.isRead || readMessageIdsRef.current.has(message.id),
       }));
-      if (seq !== resyncSeqRef.current) return;
-      setMessages((prev) => replaceServerMessages(prev, server));
+      // Só a página mais recente volta do servidor: o que já foi carregado de antes fica.
+      setMessages((prev) => replaceServerMessages(prev, server, { partial: true }));
+      if (!loadedOlderRef.current) setHasOlder(page.hasMore);
       markAsRead();
     } catch {
       // Sem rede — a próxima reconexão tenta de novo.
@@ -457,6 +465,13 @@ export function ChatConversation({ conversation: initialConversation, initialMes
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
+    const anchor = prependAnchorRef.current;
+    if (anchor) {
+      // Mensagens antigas entraram no topo: mantém na tela o que a pessoa estava lendo.
+      prependAnchorRef.current = null;
+      el.scrollTop = el.scrollHeight - anchor.height + anchor.top;
+      return;
+    }
     if (firstScrollRef.current || nearBottomRef.current || lastMessageSender === currentUser.id) {
       el.scrollTo({ top: el.scrollHeight, behavior: firstScrollRef.current ? "auto" : "smooth" });
       firstScrollRef.current = false;
@@ -472,6 +487,20 @@ export function ChatConversation({ conversation: initialConversation, initialMes
     nearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
     if (nearBottomRef.current) setShowJumpToLatest(false);
     markAsRead();
+  };
+
+  const loadOlder = async () => {
+    const oldest = messages.find((m) => !m.localStatus);
+    if (!oldest || olderState === "loading") return;
+    setOlderState("loading");
+    const page = await fetchMessagePage(getPublicApiUrl(), token, conversationId, oldest.id).catch(() => null);
+    if (!page) { setOlderState("error"); return; }
+    const el = scrollRef.current;
+    if (el && page.messages.length) prependAnchorRef.current = { height: el.scrollHeight, top: el.scrollTop };
+    loadedOlderRef.current = true;
+    setHasOlder(page.hasMore);
+    setOlderState("idle");
+    setMessages((prev) => mergeMessages(prev, page.messages));
   };
 
   const jumpToLatest = () => {
@@ -1086,6 +1115,14 @@ export function ChatConversation({ conversation: initialConversation, initialMes
 
       <div className={styles.messagesArea}>
         <div className={styles.messages} ref={scrollRef} onScroll={handleScroll}>
+          {hasOlder && messages.length > 0 && (
+            <div className={styles.loadOlder}>
+              <button type="button" onClick={loadOlder} disabled={olderState === "loading"}>
+                {olderState === "loading" ? "Carregando…" : "Carregar mensagens anteriores"}
+              </button>
+              {olderState === "error" && <span role="alert">Não foi possível carregar. Tente de novo.</span>}
+            </div>
+          )}
           {messages.length === 0 && (
             <div className={styles.emptyConversation}>
               <p className={styles.emptyTitle}>Comece a conversa</p>

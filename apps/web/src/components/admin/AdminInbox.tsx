@@ -7,6 +7,7 @@ import { useChatSocket } from "@/components/chat/ChatSocketProvider";
 import { ChatConversation } from "@/components/chat/ChatConversation";
 import { avatarUrl, messagePreview } from "@/components/chat/chat-utils";
 import { getPublicApiUrl } from "@/lib/public-api";
+import { fetchMessagePage, type MessagePage } from "@/lib/chat-messages";
 import type { ChatMessage, ConversationDetail, ConversationListItem } from "@/lib/chat-api";
 import inbox from "@/components/whatsapp/WhatsAppInbox.module.css";
 import styles from "./AdminInbox.module.css";
@@ -50,7 +51,7 @@ interface ReportsPanel {
 }
 
 type LoadedDetail =
-  | { id: string; conversation: ConversationDetail; messages: ChatMessage[]; error?: undefined }
+  | { id: string; conversation: ConversationDetail; messages: ChatMessage[]; hasMore: boolean; error?: undefined }
   | { id: string; error: string; conversation?: undefined; messages?: undefined };
 
 const isModerated = (c: ConversationListItem) => (c.reports?.total ?? 0) > 0 || c.isReported;
@@ -131,11 +132,11 @@ export function AdminInbox({ initialConversationId }: { initialConversationId: s
     const headers = { Authorization: `Bearer ${token}` };
     Promise.all([
       fetch(`${getPublicApiUrl()}/conversations/${activeId}`, { headers }).then((r) => (r.ok ? r.json() : null)),
-      fetch(`${getPublicApiUrl()}/conversations/${activeId}/messages`, { headers }).then((r) => (r.ok ? r.json() : null)),
+      fetchMessagePage(getPublicApiUrl(), token, activeId),
     ])
-      .then(([conversation, messages]: [ConversationDetail | null, ChatMessage[] | null]) => {
+      .then(([conversation, page]: [ConversationDetail | null, MessagePage | null]) => {
         if (ignore) return;
-        setDetail(conversation && messages ? { id: activeId, conversation, messages } : { id: activeId, error: "Conversa não encontrada." });
+        setDetail(conversation && page ? { id: activeId, conversation, messages: page.messages, hasMore: page.hasMore } : { id: activeId, error: "Conversa não encontrada." });
       })
       .catch(() => { if (!ignore) setDetail({ id: activeId, error: "Erro ao carregar a conversa." }); });
     return () => { ignore = true; setDetail(null); };
@@ -297,6 +298,7 @@ export function AdminInbox({ initialConversationId }: { initialConversationId: s
                     key={currentDetail.id}
                     conversation={currentDetail.conversation}
                     initialMessages={currentDetail.messages}
+                    initialHasMore={currentDetail.hasMore}
                     token={token}
                     currentUser={{ id: user.id, role: user.role ?? "ADMIN", name: user.name ?? "Administração" }}
                     skin="whatsapp"

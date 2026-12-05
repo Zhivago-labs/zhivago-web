@@ -1,0 +1,16 @@
+{
+  "version": 2,
+  "modalities": [
+    { "operationType": "SALE", "search": "venda", "label": "Venda", "priceUnit": "total", "bookable": false },
+    { "operationType": "MONTHLY_RENT", "search": "aluguel", "label": "Aluguel mensal", "priceUnit": "mês", "bookable": false },
+    { "operationType": "DAILY_RENT", "search": "temporada", "label": "Temporada", "priceUnit": "noite", "bookable": true }
+  ],
+  "price": { "requiresModality": true },
+  "stay": { "onlyFor": "DAILY_RENT", "dateFormat": "YYYY-MM-DD", "checkoutAfterCheckin": true, "checkoutDayIsFree": true, "searchMaxNights": 365 },
+  "session": { "scheme": "Bearer", "expiredStatus": 401 },
+  "uses": {
+    "catalogCard": ["id", "name", "price", "operationType", "priceUnit", "states", "location", "cidade", "uf", "bairro", "bedrooms", "bathrooms", "parking", "images", "organization", "owner"],
+    "catalogSearch": ["listings", "total", "page", "pageSize", "totalPages", "modality", "priceUnit", "stay", "ignored"],
+    "stayQuote": ["nights", "checkIn", "checkOut", "subtotal", "cleaningFee", "total"]
+  }
+}

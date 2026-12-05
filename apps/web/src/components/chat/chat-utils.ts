@@ -27,7 +27,7 @@ export function mergeMessages(prev: LocalChatMessage[], incoming: ChatMessage[])
  * otimistas que ainda não foram confirmadas ou falharam — senão a ressincronização apagaria o que o
  * usuário acabou de digitar.
  */
-export function replaceServerMessages(prev: LocalChatMessage[], server: ChatMessage[]): LocalChatMessage[] {
+export function replaceServerMessages(prev: LocalChatMessage[], server: ChatMessage[], { partial = false } = {}): LocalChatMessage[] {
   // Uma "falha" pode ter sido gravada mesmo assim (a confirmação se perdeu no caminho): se o
   // servidor tem uma mensagem igual do mesmo remetente por volta do mesmo horário, a local sai.
   const local = prev.filter(
@@ -41,7 +41,13 @@ export function replaceServerMessages(prev: LocalChatMessage[], server: ChatMess
       )
   );
   const alreadyRead = new Set(prev.filter((m) => m.isRead).map((m) => m.id));
-  return [...server.map((m) => ({ ...m, isRead: m.isRead || alreadyRead.has(m.id) })), ...local].sort(byCreatedAt);
+  // `partial`: o servidor mandou só a página mais recente — o histórico mais antigo que a pessoa já
+  // carregou ("Carregar mensagens anteriores") continua na tela.
+  const serverIds = new Set(server.map((m) => m.id));
+  const older = partial && server.length > 0
+    ? prev.filter((m) => !m.localStatus && !serverIds.has(m.id) && byCreatedAt(m, server[0]!) < 0)
+    : [];
+  return [...older, ...server.map((m) => ({ ...m, isRead: m.isRead || alreadyRead.has(m.id) })), ...local].sort(byCreatedAt);
 }
 
 export function parseMetadata<T = Record<string, unknown>>(raw: string | null): T | null {

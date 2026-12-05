@@ -1130,3 +1130,25 @@
   font-weight: 500;
   opacity: 0.8;
 }
+
+/* Histórico em páginas: botão no topo para buscar as mensagens anteriores. */
+.loadOlder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+}
+
+.loadOlder button {
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  color: var(--muted);
+  border-radius: var(--radius-full);
+  padding: 6px 14px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.loadOlder button:disabled { opacity: 0.6; cursor: default; }
+.loadOlder span { font-size: 12px; color: var(--error); }
