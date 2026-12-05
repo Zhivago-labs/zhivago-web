@@ -36,6 +36,7 @@ function brasiliaIso(value: string): string | null {
 function revalidate() {
   revalidatePath("/empresa/contatos", "layout");
   revalidatePath("/empresa");
+  revalidatePath("/empresa/precisa-de-mim");
 }
 
 /** Criar (sem `id`) ou editar (com `id`) um contato de fora do site. */

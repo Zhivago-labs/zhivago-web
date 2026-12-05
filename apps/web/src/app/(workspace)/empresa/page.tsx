@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Sparks, Group, Clock, Building, InfoCircle, NavArrowRight, ArrowRight, Calendar, Eye, ChatBubble, GraphUp } from "@/components/icons";
 import { requireWorkspace, workspaceFetch } from "@/lib/workspace";
 import type { WorkspaceOverview } from "@/lib/workspace-types";
+import type { ActionQueue } from "@/lib/action-queue";
+import { AttendancePanel } from "@/components/workspace/AttendancePanel";
 import { avatarTone, initials, fmtAge, fmtDateTime } from "@/components/workspace/workspace-ui";
 import styles from "@/components/workspace/Workspace.module.css";
 export const metadata = { title: "Início da imobiliária" };
@@ -30,7 +32,10 @@ export default async function WorkspaceHome({ searchParams }: { searchParams: Pr
   const params = await searchParams;
   const days = ["7", "30", "90"].includes(params.days || "") ? params.days! : "30";
   const mine = params.mine === "true";
-  const data = await workspaceFetch<WorkspaceOverview>(token, `/organizations/workspace?days=${days}${mine ? "&mine=true" : ""}`);
+  const [data, actionQueue] = await Promise.all([
+    workspaceFetch<WorkspaceOverview>(token, `/organizations/workspace?days=${days}${mine ? "&mine=true" : ""}`),
+    workspaceFetch<ActionQueue>(token, "/organizations/action-queue").catch(() => null),
+  ]);
   const blocks = data.blocks;
   const metrics = [
     { value: data.newLeads, label: "Novas oportunidades no período", icon: Sparks, tone: "accent" },
@@ -49,6 +54,14 @@ export default async function WorkspaceHome({ searchParams }: { searchParams: Pr
       <div><h1>Visão geral</h1><p className={styles.muted}>{data.scope === "organization" ? "Operação de toda a imobiliária" : "Seus imóveis e oportunidades atribuídos"} · Dados reais de atendimento</p></div>
       <form className={styles.filters} style={{ margin: 0 }}>{mine && <input type="hidden" name="mine" value="true" />}<label htmlFor="period">Período</label><select id="period" name="days" defaultValue={days}><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select><button>Aplicar</button></form>
     </div>
+
+    {actionQueue && actionQueue.total > 0 && (
+      <Link href="/empresa/precisa-de-mim" className={styles.note} style={{ textDecoration: "none", background: "#fff7ed", borderColor: "#fed7aa" }}>
+        <Clock width={18} height={18} aria-hidden="true" style={{ color: "#c2410c" }} />
+        <div><p><strong>{actionQueue.total} {actionQueue.total === 1 ? "item precisa" : "itens precisam"} de você agora</strong>
+          {actionQueue.sections.waiting.count > 0 ? ` · ${actionQueue.sections.waiting.count} ${actionQueue.sections.waiting.count === 1 ? "cliente esperando" : "clientes esperando"} resposta` : ""}. Abrir a fila →</p></div>
+      </Link>
+    )}
 
     {data.canSwitchScope && (
       <nav className={styles.tabs} aria-label="Escopo">
@@ -76,8 +89,10 @@ export default async function WorkspaceHome({ searchParams }: { searchParams: Pr
       {metrics.map(({ value, label, icon: Icon, tone }) => <div className={styles.metric} data-tone={tone} key={label}><span className={styles.metricIcon}><Icon width={20} height={20} aria-hidden="true" /></span><div><strong>{value}</strong><span>{label}</span></div></div>)}
     </div>
 
+    {data.attendance && <AttendancePanel data={data.attendance} days={days} />}
+
     <div className={styles.note}><InfoCircle width={18} height={18} aria-hidden="true" /><div>
-      <p><strong>Oportunidade</strong> = um cliente interessado em um imóvel. <strong>Pendentes</strong> = oportunidades abertas novas ou sem responsável, em todo o histórico. <strong>Publicados</strong> = anúncios aprovados disponíveis.</p>
+      <p><strong>Oportunidade</strong> = um cliente interessado em um imóvel (clique no WhatsApp sem conversa não conta). <strong>Pendentes</strong> = oportunidades abertas novas ou sem responsável, em todo o histórico. <strong>Publicados</strong> = anúncios aprovados disponíveis.</p>
       <p>Primeiro atendimento registrado: <strong>{data.contactedRate === null ? "sem dados no período" : `${(data.contactedRate * 100).toFixed(1)}% das novas oportunidades`}</strong>. Esse indicador mede atendimento, não receita nem conversão de visualizações em contatos.</p>
     </div></div>
 

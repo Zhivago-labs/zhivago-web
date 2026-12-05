@@ -1,0 +1,19 @@
+/* Fila "Precisa de mim": linhas com ações à direita; atrasado com marca lateral vermelha. */
+.list { list-style:none; display:flex; flex-direction:column; gap:6px; }
+.item { display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--border); border-radius:12px; background:var(--card-bg); min-width:0; }
+.item[data-overdue] { box-shadow:inset 3px 0 0 #dc2626; }
+.text { display:flex; flex-direction:column; gap:2px; min-width:0; flex:1; }
+.text strong { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:650; }
+.tag { font-size:11px; font-weight:700; padding:1px 8px; border-radius:99px; background:var(--hover-bg); color:var(--muted); }
+.detail { font-size:13px; color:var(--foreground); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.meta { font-size:12px; color:var(--muted); }
+.item[data-overdue] .meta { color:#b91c1c; font-weight:600; }
+.actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px; flex-shrink:0; }
+.actions form { margin:0; }
+.allClear { display:flex; align-items:center; gap:14px; color:#15803d; }
+
+@media (max-width:760px) {
+  .item { flex-wrap:wrap; }
+  .actions { width:100%; justify-content:flex-start; padding-left:48px; }
+  .detail { white-space:normal; }
+}

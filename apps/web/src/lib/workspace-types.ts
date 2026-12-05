@@ -9,6 +9,8 @@
   visits: { id: string; scheduledAt: string; lead: { id: string; user: { name: string }; listing: { name: string } } }[];
   trend: Record<string, number>;
   canSwitchScope?: boolean;
+  /** Intenção × atendimento das oportunidades que entraram no período (clique sozinho fica de fora). */
+  attendance?: AttendanceMetrics;
   blocks?: {
     newNoResponse: { count: number; items: WorkspaceLeadCard[] };
     unassigned: { count: number; items: WorkspaceLeadCard[] };
@@ -63,3 +65,11 @@ export interface UnassignedQueue {
     listing: { id: string; name: string; operationType: string; building: { id: string; name: string } | null } }[];
 }
 export interface WorkspaceMessage { id: string; isClosed: boolean; property: { name: string }; lead: { id: string; status: string; slaStatus: import("@zhivago/shared").SlaStatus; user: { name: string } } | null; messages: { content: string; createdAt: string }[] }
+
+export interface AttendanceMetrics {
+  total: number; clicks: number; intentOnly: number; opportunities: number;
+  firstMessage: number; responded: number; externalConfirmed: number;
+  proposal: number; agreement: number; won: number; withoutResponse: number;
+  hoursFromEntry: { median: number | null; p90: number | null; samples: number };
+  hoursFromAssignment: { median: number | null; p90: number | null; samples: number };
+}

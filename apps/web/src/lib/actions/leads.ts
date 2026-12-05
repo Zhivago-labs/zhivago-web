@@ -31,6 +31,7 @@ async function call(path: string, method: string, body: unknown, fallback: strin
 function revalidateLead(leadId?: string) {
   revalidatePath("/imobiliaria");
   revalidatePath("/empresa");
+  revalidatePath("/empresa/precisa-de-mim");
   revalidatePath("/empresa/contatos", "layout");
   revalidatePath("/empresa/fila");
   if (leadId) revalidatePath(`/imobiliaria/leads/${leadId}`);
