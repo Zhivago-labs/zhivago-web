@@ -27,7 +27,7 @@ export async function savePushTokenAction(subscriptionJson: string): Promise<{ s
     }
 
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Erro de conexão." };
+  } catch (err) {
+    return { success: false, error: (err instanceof Error && err.message) || "Erro de conexão." };
   }
 }

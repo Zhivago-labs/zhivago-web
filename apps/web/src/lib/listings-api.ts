@@ -68,6 +68,8 @@ export interface ReceivedBooking {
   phase?: string;
   price: number;
   discountedPrice: number | null;
+  /** Proposta de alteração (datas/valor) aguardando resposta — só em reserva confirmada. */
+  pendingChange?: import("@/components/dashboard/BookingChangePanel").BookingChangeData | null;
   listing: { id: string; name: string; image: string; price: number };
   user: { name: string; avatar: string | null; email: string; phone: string | null };
 }

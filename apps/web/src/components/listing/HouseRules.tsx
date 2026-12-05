@@ -132,7 +132,7 @@ export function HouseRules({ listing, maxGuests: legacyMaxGuests }: Props) {
 
           {rulesObj.customNotes && (
             <p className={styles.itemCustomNote}>
-              <span>"{rulesObj.customNotes}"</span>
+              <span>“{rulesObj.customNotes}”</span>
             </p>
           )}
         </div>

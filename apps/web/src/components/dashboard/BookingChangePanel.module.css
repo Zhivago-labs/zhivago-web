@@ -1,0 +1,32 @@
+.panel { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; font-size: 14px; }
+
+.pending { border: 1px solid rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.07); border-radius: 10px; padding: 12px 14px; }
+.pendingTitle { margin: 0 0 6px; font-weight: 600; color: #92400e; }
+
+.summary { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; color: #334155; }
+.summary span { display: inline-block; min-width: 92px; color: #64748b; font-size: 13px; }
+.summary s { color: #94a3b8; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.primary, .secondary, .openButton {
+  font: inherit; font-size: 13px; font-weight: 600; border-radius: 8px; padding: 7px 14px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.primary { background: #16a34a; color: #fff; border: 1px solid #16a34a; }
+.secondary { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
+.openButton { align-self: flex-start; background: #fff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.primary:disabled, .secondary:disabled { opacity: 0.6; cursor: default; }
+
+.form { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; background: #f8fafc; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #475569; }
+.form input { font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; }
+.form input:disabled { background: #f1f5f9; color: #94a3b8; }
+.reason { margin-top: 10px; }
+
+.hint { margin: 0 0 8px; color: #64748b; font-size: 13px; }
+.error { margin: 0; color: #b91c1c; display: flex; align-items: center; gap: 6px; font-size: 13px; }
+
+.historyToggle { align-self: flex-start; background: none; border: none; padding: 0; color: #64748b; font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
+.history { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 10px; color: #334155; }
+.history p { margin: 0 0 4px; font-size: 13px; }

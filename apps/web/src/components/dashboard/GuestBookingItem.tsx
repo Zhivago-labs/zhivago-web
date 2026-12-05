@@ -7,6 +7,7 @@ import { bookingPhase } from "@/lib/booking-phase";
 import { useChatSocket } from "@/components/chat/ChatSocketProvider";
 import { getPublicApiUrl } from "@/lib/public-api";
 import { useRouter } from "next/navigation";
+import { BookingChangePanel, type BookingChangeData } from "./BookingChangePanel";
 import styles from "./GuestBookingItem.module.css";
 
 export interface GuestBookingData {
@@ -27,6 +28,8 @@ export interface GuestBookingData {
   nightlyRateSnapshot?: number | null;
   cleaningFeeSnapshot?: number | null;
   discountedPrice?: number | null;
+  /** Proposta de alteração (datas/valor) aguardando resposta — só em reserva confirmada. */
+  pendingChange?: BookingChangeData | null;
   listing: {
     id: string;
     name: string;
@@ -197,6 +200,15 @@ export function GuestBookingItem({ booking }: { booking: GuestBookingData }) {
             </span>
           </div>
         </div>
+
+        <BookingChangePanel
+          bookingId={booking.id}
+          side="GUEST"
+          phase={phase}
+          startDate={booking.startDate}
+          endDate={booking.endDate}
+          pendingChange={booking.pendingChange}
+        />
 
         {error && (
           <div className={styles.errorAlert}>

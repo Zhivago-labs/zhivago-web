@@ -7,6 +7,7 @@ import { cancelBookingAction, approveBookingAction, rejectBookingAction } from "
 import { ActionForm } from "@/components/ActionForm";
 import { ConfirmSubmitButton } from "./ConfirmSubmitButton";
 import { BookingDiscountModal } from "./BookingDiscountModal";
+import { BookingChangePanel } from "./BookingChangePanel";
 import { Calendar, Clock, CheckCircle2, XCircle, User, Building2, Tag } from "@/components/icons";
 import styles from "./ReceivedBookingItem.module.css";
 
@@ -42,7 +43,8 @@ export function ReceivedBookingItem({ booking, readOnly = false }: { booking: Re
   const info = statusInfo(phase);
   const canCancel = !readOnly && (phase === "PENDING" || phase === "CONFIRMED");
   const canRespond = !readOnly && (phase === "PENDING");
-  const canDiscount = !readOnly && (phase === "PENDING" || phase === "CONFIRMED");
+  // Desconto avulso só antes de confirmar; depois, por proposta de alteração (BookingChangePanel).
+  const canDiscount = !readOnly && phase === "PENDING";
   const hasActiveDiscount = booking.discountedPrice != null && booking.discountedPrice < booking.price;
   const durationText = getDurationLabel(booking.startDate, booking.endDate);
 
@@ -121,6 +123,16 @@ export function ReceivedBookingItem({ booking, readOnly = false }: { booking: Re
           onClose={() => setDiscountModalOpen(false)}
         />
       )}
+
+      <BookingChangePanel
+        bookingId={booking.id}
+        side="LISTING"
+        phase={phase}
+        startDate={booking.startDate}
+        endDate={booking.endDate}
+        pendingChange={booking.pendingChange}
+        readOnly={readOnly}
+      />
 
       {canRespond && (
         <div className={styles.responseRow}>

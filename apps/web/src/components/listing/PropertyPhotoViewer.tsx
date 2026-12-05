@@ -1,7 +1,7 @@
 "use client";
 import { listingHref, rememberCatalogCard } from "@/lib/catalog-navigation";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
@@ -38,6 +38,8 @@ interface PropertyPhotoViewerProps {
   returnTo?: string;
 }
 
+const subscribeNothing = () => () => {};
+
 export function PropertyPhotoViewer({
   isOpen,
   onClose,
@@ -49,7 +51,8 @@ export function PropertyPhotoViewer({
   listingId,
   returnTo,
 }: PropertyPhotoViewerProps) {
-  const [mounted, setMounted] = useState(false);
+  // Só no navegador (o portal precisa de document.body): false no servidor, true no cliente.
+  const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
   const [headerHeight, setHeaderHeight] = useState(64);
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [viewMode, setViewMode] = useState<"carousel" | "grid">("carousel");
@@ -61,10 +64,6 @@ export function PropertyPhotoViewer({
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const lastTapRef = useRef<number>(0);
   const thumbStripRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   // Mede dinamicamente a altura exata da navbar para posicionar a galeria logo abaixo dela
   useEffect(() => {
