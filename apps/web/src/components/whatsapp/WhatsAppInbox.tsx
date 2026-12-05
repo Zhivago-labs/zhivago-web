@@ -15,6 +15,7 @@ import { SlaBadge } from "@/components/dashboard/SlaBadge";
 import { OPERATION_LABELS } from "@/lib/leads-api";
 import { STAGE_LABELS, STAGE_TONES, fmtDateTime } from "@/components/workspace/workspace-ui";
 import styles from "./WhatsAppInbox.module.css";
+import { authFetch } from "@/lib/browser-token";
 
 type Filter = "all" | "unread" | "organization" | "personal";
 const FILTERS: { key: Filter; label: string }[] = [
@@ -131,7 +132,7 @@ export function WhatsAppInbox({ initialConversationId, companyName }: { initialC
     let ignore = false;
     const headers = { Authorization: `Bearer ${token}` };
     Promise.all([
-      fetch(`${getPublicApiUrl()}/conversations/${activeId}`, { headers }).then((r) => (r.ok ? r.json() : null)),
+      authFetch(`${getPublicApiUrl()}/conversations/${activeId}`, { headers }).then((r) => (r.ok ? r.json() : null)),
       fetchMessagePage(getPublicApiUrl(), token, activeId),
     ])
       .then(([conversation, page]: [ConversationDetail | null, MessagePage | null]) => {
@@ -149,7 +150,7 @@ export function WhatsAppInbox({ initialConversationId, companyName }: { initialC
   useEffect(() => {
     if (!leadId || !token) return;
     let ignore = false;
-    fetch(`${getPublicApiUrl()}/leads/${leadId}`, { headers: { Authorization: `Bearer ${token}` } })
+    authFetch(`${getPublicApiUrl()}/leads/${leadId}`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => (r.ok ? r.json() : null))
       .then((data: LeadDetail | null) => { if (!ignore) setLead({ id: leadId, data }); })
       .catch(() => { if (!ignore) setLead({ id: leadId, data: null }); });

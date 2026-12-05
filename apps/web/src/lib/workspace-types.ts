@@ -61,7 +61,7 @@ export interface UnassignedQueue {
   /** O que quem está vendo pode fazer — decidido no backend. */
   viewer: { memberId: string; canManage: boolean; canClaim: boolean; claimBlockedReason: string | null };
   items: { id: string; status: string; source: string; createdAt: string; queuedAt: string | null; queueReason: string | null; queueReasonLabel: string; ageHours: number; lastActivityAt: string;
-    user: { id: string; name: string; email: string; phone: string | null };
+    user: { id: string; name: string; email: string | null; phone: string | null }; // contato só para a gestão
     listing: { id: string; name: string; operationType: string; building: { id: string; name: string } | null } }[];
 }
 export interface WorkspaceMessage { id: string; isClosed: boolean; property: { name: string }; lead: { id: string; status: string; slaStatus: import("@zhivago/shared").SlaStatus; user: { name: string } } | null; messages: { content: string; createdAt: string }[] }

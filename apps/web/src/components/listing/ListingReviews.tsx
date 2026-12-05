@@ -7,6 +7,7 @@ import { useChatSocket } from "@/components/chat/ChatSocketProvider";
 import type { SessionUser } from "@/lib/session";
 import { InlineLoading } from "@/components/feedback/InlineLoading";
 import styles from "./ListingReviews.module.css";
+import { authFetch } from "@/lib/browser-token";
 
 interface ReviewUser {
   name: string;
@@ -75,7 +76,7 @@ export function ListingReviews({ listingId, isSeasonal, user }: ListingReviewsPr
   const [success, setSuccess] = useState<string | null>(null);
 
   const fetchReviews = useCallback(() => {
-    fetch(`${getPublicApiUrl()}/listings/${listingId}/reviews`)
+    authFetch(`${getPublicApiUrl()}/listings/${listingId}/reviews`)
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => {
         setReviews(data);
@@ -91,7 +92,7 @@ export function ListingReviews({ listingId, isSeasonal, user }: ListingReviewsPr
   useEffect(() => {
     if (!token || !user || !isSeasonal) return;
 
-    fetch(`${getPublicApiUrl()}/listings/${listingId}/reviews/eligibility`, {
+    authFetch(`${getPublicApiUrl()}/listings/${listingId}/reviews/eligibility`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => (res.ok ? res.json() : null))
@@ -117,7 +118,7 @@ export function ListingReviews({ listingId, isSeasonal, user }: ListingReviewsPr
     setSuccess(null);
 
     try {
-      const res = await fetch(`${getPublicApiUrl()}/listings/${listingId}/reviews`, {
+      const res = await authFetch(`${getPublicApiUrl()}/listings/${listingId}/reviews`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

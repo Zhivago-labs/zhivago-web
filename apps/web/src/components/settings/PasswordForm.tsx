@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Lock, CheckCircle2, AlertCircle, KeyRound } from "@/components/icons";
 import { getPublicApiUrl } from "@/lib/public-api";
 import styles from "./SettingsForms.module.css";
+import { authFetch } from "@/lib/browser-token";
 
 interface PasswordFormProps {
   token: string;
@@ -37,7 +38,7 @@ export function PasswordForm({ token }: PasswordFormProps) {
     setSuccess(null);
 
     try {
-      const res = await fetch(`${getPublicApiUrl()}/auth/password`, {
+      const res = await authFetch(`${getPublicApiUrl()}/auth/password`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getApiUrl } from "@/lib/api";
@@ -28,6 +29,28 @@ export async function getToken(): Promise<string | null> {
   const cookieStore = await cookies();
   return cookieStore.get(TOKEN_COOKIE)?.value ?? null;
 }
+
+/**
+ * Chave curta (30 min) para tudo que pode chegar à página: props de componentes do navegador, chat ao
+ * vivo e chamadas feitas no navegador. A sessão de 7 dias (cookie protegido) fica só no servidor do
+ * site. Uma por requisição (cache do React).
+ */
+export const getBrowserToken = cache(async (): Promise<string | null> => {
+  const session = await getToken();
+  if (!session) return null;
+  try {
+    const res = await fetch(`${getApiUrl()}/auth/browser-token`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${session}` },
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { token?: string };
+    return data.token ?? null;
+  } catch {
+    return null;
+  }
+});
 
 export async function getSessionUser(): Promise<SessionUser | null> {
   const token = await getToken();
@@ -62,5 +85,8 @@ export async function requireAuth(redirectTo: string): Promise<{ token: string; 
     redirect(`/boas-vindas?next=${encodeURIComponent(redirectTo)}`);
   }
 
-  return { token, user };
+  // Páginas passam este token a componentes do navegador: entrega a chave curta, nunca a sessão.
+  const browserToken = await getBrowserToken();
+  if (!browserToken) redirect(`/login?next=${encodeURIComponent(redirectTo)}`);
+  return { token: browserToken, user };
 }

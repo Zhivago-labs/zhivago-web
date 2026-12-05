@@ -1,4 +1,5 @@
 import type { ChatMessage } from "./chat-api";
+import { authFetch } from "@/lib/browser-token";
 
 /** Histórico do chat em páginas (P1 · Resposta previsível com bases maiores). */
 export const MESSAGE_PAGE_SIZE = 50;
@@ -8,7 +9,7 @@ export interface MessagePage { messages: ChatMessage[]; hasMore: boolean; nextBe
 export async function fetchMessagePage(apiUrl: string, token: string, conversationId: string, before?: string): Promise<MessagePage | null> {
   const qs = new URLSearchParams({ limit: String(MESSAGE_PAGE_SIZE) });
   if (before) qs.set("before", before);
-  const res = await fetch(`${apiUrl}/conversations/${conversationId}/messages?${qs}`, {
+  const res = await authFetch(`${apiUrl}/conversations/${conversationId}/messages?${qs}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
   });

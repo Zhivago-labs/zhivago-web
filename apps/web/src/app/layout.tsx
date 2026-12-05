@@ -5,7 +5,7 @@ import { ConditionalHeader } from "@/components/ConditionalHeader";
 import { ChatSocketProvider } from "@/components/chat/ChatSocketProvider";
 import { ChatSidebar } from "@/components/chat/ChatSidebar";
 import { FloatingChatButton } from "@/components/chat/FloatingChatButton";
-import { getToken } from "@/lib/session";
+import { getBrowserToken } from "@/lib/session";
 import { FavoritesProvider } from "@/components/favorites/FavoritesContext";
 import "./globals.css";
 
@@ -32,7 +32,8 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const token = await getToken();
+  // Só a chave curta vai para a página (o chat ao vivo e as chamadas do navegador usam ela).
+  const token = await getBrowserToken();
 
   return (
     <html lang="pt-BR" className={`${geistSans.variable} ${geistMono.variable}`}>

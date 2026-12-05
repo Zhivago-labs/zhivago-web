@@ -194,7 +194,7 @@ export function UnassignedQueueView({
                           <strong>{item.user.name}</strong>
                           <span className={q.contact}>
                             {item.user.phone && <a href={`tel:${item.user.phone.replace(/[^+\d]/g, "")}`}><Phone width={13} height={13} aria-hidden="true" />{item.user.phone}</a>}
-                            <a href={`mailto:${item.user.email}`}><Mail width={13} height={13} aria-hidden="true" />{item.user.email}</a>
+                            {item.user.email && <a href={`mailto:${item.user.email}`}><Mail width={13} height={13} aria-hidden="true" />{item.user.email}</a>}
                           </span>
                         </div>
                         <div className={q.what}>

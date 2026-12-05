@@ -5,6 +5,7 @@ import { Ban, AlertCircle } from "@/components/icons";
 import { getPublicApiUrl } from "@/lib/public-api";
 import type { ChatBlockItem } from "@/lib/chat-api";
 import styles from "./SettingsForms.module.css";
+import { authFetch } from "@/lib/browser-token";
 
 interface BlockedListProps {
   token: string;
@@ -26,7 +27,7 @@ export function BlockedList({ token, initialItems }: BlockedListProps) {
     setBusyId(item.id);
     setError(null);
     try {
-      const res = await fetch(`${getPublicApiUrl()}/blocks/${item.id}`, {
+      const res = await authFetch(`${getPublicApiUrl()}/blocks/${item.id}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });

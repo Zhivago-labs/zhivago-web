@@ -6,6 +6,7 @@ import { MessageCircle } from "@/components/icons";
 import { useChatSocket } from "./ChatSocketProvider";
 import { getPublicApiUrl } from "@/lib/public-api";
 import styles from "./StartChatButton.module.css";
+import { authFetch } from "@/lib/browser-token";
 
 // Seção 133/134 da spec: evitar um CTA universal ("Chat" pra tudo) — venda/mensal usam
 // "Tenho interesse", só a diária (que tem reserva própria) mantém um rótulo genérico de chat.
@@ -25,7 +26,7 @@ export function StartChatButton({ listingId, label = "Chat" }: { listingId: stri
     setError(null);
 
     try {
-      const res = await fetch(`${getPublicApiUrl()}/conversations`, {
+      const res = await authFetch(`${getPublicApiUrl()}/conversations`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

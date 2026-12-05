@@ -6,6 +6,7 @@ import { Camera, MediaImagePlus as ImagePlus, Trash as Trash2, Building as Build
 import { getPublicApiUrl } from "@/lib/public-api";
 import forms from "@/components/settings/SettingsForms.module.css";
 import styles from "./ShowcaseForm.module.css";
+import { authFetch } from "@/lib/browser-token";
 
 type Values = {
   legalName?: string | null; address?: string | null; businessHours?: string | null; whatsapp?: string | null;
@@ -49,7 +50,7 @@ export function ShowcaseForm({ initial, token }: { initial: Values; token: strin
     try {
       const body = new FormData();
       body.append("file", file);
-      const response = await fetch(`${getPublicApiUrl()}/users/me/showcase/image?kind=${kind}`, {
+      const response = await authFetch(`${getPublicApiUrl()}/users/me/showcase/image?kind=${kind}`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         body,
@@ -70,7 +71,7 @@ export function ShowcaseForm({ initial, token }: { initial: Values; token: strin
     setError("");
     setSuccess("");
     try {
-      const response = await fetch(`${getPublicApiUrl()}/users/me/showcase`, {
+      const response = await authFetch(`${getPublicApiUrl()}/users/me/showcase`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(

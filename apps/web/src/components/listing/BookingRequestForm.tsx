@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import type { Listing } from "@zhivago/shared";
 import { stayQuote } from "@/lib/stay-period";
 import styles from "./BookingRequestForm.module.css";
+import { authFetch } from "@/lib/browser-token";
 
 function formatDateBR(dateStr: string): string {
   const [y, m, d] = dateStr.split("-");
@@ -59,7 +60,7 @@ export function BookingRequestForm({ terms, onChatOpened }: { terms: BookingTerm
     requestKey.current ??= globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
     try {
-      const res = await fetch(`${getPublicApiUrl()}/listings/${listingId}/bookings`, {
+      const res = await authFetch(`${getPublicApiUrl()}/listings/${listingId}/bookings`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({

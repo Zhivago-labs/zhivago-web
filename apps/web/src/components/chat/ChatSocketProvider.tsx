@@ -7,6 +7,7 @@ import { unreadMessages, type InboxFilter } from "@/lib/chat-inbox";
 import { io, type Socket } from "socket.io-client";
 import { getPublicApiUrl } from "@/lib/public-api";
 import type { SessionUser } from "@/lib/session";
+import { authFetch, freshToken } from "@/lib/browser-token";
 
 export interface AppNotification {
   id: string;
@@ -146,7 +147,7 @@ export function ChatSocketProvider({
     if (!token) return;
     const current = Symbol();
     latestInboxRequest.current = current;
-    fetch(`${getPublicApiUrl()}/conversations`, {
+    authFetch(`${getPublicApiUrl()}/conversations`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => {
@@ -167,7 +168,7 @@ export function ChatSocketProvider({
       setUnreadNotificationCount(0);
       return;
     }
-    fetch(`${getPublicApiUrl()}/notifications`, {
+    authFetch(`${getPublicApiUrl()}/notifications`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => (res.ok ? res.json() : []))
@@ -183,7 +184,7 @@ export function ChatSocketProvider({
       if (!token) return;
       setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
       setUnreadNotificationCount((prev) => Math.max(0, prev - 1));
-      fetch(`${getPublicApiUrl()}/notifications/${id}/read`, {
+      authFetch(`${getPublicApiUrl()}/notifications/${id}/read`, {
         method: "PUT",
         headers: { Authorization: `Bearer ${token}` },
       }).catch(() => {});
@@ -195,7 +196,7 @@ export function ChatSocketProvider({
     if (!token) return;
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
     setUnreadNotificationCount(0);
-    fetch(`${getPublicApiUrl()}/notifications/read-all`, {
+    authFetch(`${getPublicApiUrl()}/notifications/read-all`, {
       method: "PUT",
       headers: { Authorization: `Bearer ${token}` },
     }).catch(() => {});
@@ -210,19 +211,21 @@ export function ChatSocketProvider({
     });
 
     // Vínculo com imobiliária: decide entre a central de Conversas e a gaveta de chat.
-    fetch(`${getPublicApiUrl()}/organizations/me`, { headers: { Authorization: `Bearer ${token}` } })
+    authFetch(`${getPublicApiUrl()}/organizations/me`, { headers: { Authorization: `Bearer ${token}` } })
       .then(async (res) => setMembership({ token, member: res.ok && !!(await res.json().catch(() => null))?.organization }))
       .catch(() => setMembership({ token, member: false }));
 
     // Carrega perfil do usuário
-    fetch(`${getPublicApiUrl()}/auth/me`, {
+    authFetch(`${getPublicApiUrl()}/auth/me`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((userData) => setUser(userData))
       .catch(() => setUser(null));
 
-    const newSocket = io(getPublicApiUrl(), { auth: { token } });
+    // A chave é pedida a cada (re)conexão: depois de 30 minutos a reconexão usa uma renovada.
+    const seed = token;
+    const newSocket = io(getPublicApiUrl(), { auth: (cb) => { void freshToken(seed).then((t) => cb({ token: t })); } });
     newSocket.on("receiveMessage", () => refreshUnreadCount());
     newSocket.on("messagesRead", refreshUnreadCount);
     newSocket.on("conversationUpdated", refreshUnreadCount);

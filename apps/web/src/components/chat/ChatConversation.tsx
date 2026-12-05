@@ -30,6 +30,7 @@ import { isCheckInOver, isStayOver } from "@/lib/booking-phase";
 import type { ChatCommand, ChatMessage, ConversationDetail } from "@/lib/chat-api";
 import baseStyles from "./ChatConversation.module.css";
 import whatsappStyles from "./ChatConversationWhatsApp.module.css";
+import { authFetch } from "@/lib/browser-token";
 
 /**
  * Pele "whatsapp" (área da imobiliária): mesma lógica, outra aparência. As classes da pele são
@@ -114,7 +115,7 @@ const REPORT_REASONS = [
 /** Envia a denúncia — devolve a mensagem de erro, ou null se deu certo. */
 async function reportConversationRequest(token: string, id: string, reason: string, details: string): Promise<string | null> {
   try {
-    const res = await fetch(`${getPublicApiUrl()}/conversations/${id}/report`, {
+    const res = await authFetch(`${getPublicApiUrl()}/conversations/${id}/report`, {
       method: "PATCH",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ reason, ...(details.trim() ? { details: details.trim() } : {}) }),
@@ -134,7 +135,7 @@ async function conversationAction(
   path: string
 ): Promise<string | null> {
   try {
-    const res = await fetch(`${getPublicApiUrl()}${path}`, {
+    const res = await authFetch(`${getPublicApiUrl()}${path}`, {
       method,
       headers: { Authorization: `Bearer ${token}`, ...(method === "DELETE" ? {} : { "Content-Type": "application/json" }) },
       body: method === "DELETE" ? undefined : "{}",
@@ -157,7 +158,7 @@ async function patchRequest(
   action: "approve" | "reject"
 ): Promise<string | null> {
   try {
-    const res = await fetch(`${getPublicApiUrl()}/${kind}/${id}/${action}`, {
+    const res = await authFetch(`${getPublicApiUrl()}/${kind}/${id}/${action}`, {
       method: "PATCH",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: "{}",
@@ -310,7 +311,7 @@ export function ChatConversation({ conversation: initialConversation, initialMes
       .slice(0, 100);
     if (messageIds.length === 0) return;
     readRequestRef.current = true;
-    fetch(`${getPublicApiUrl()}/conversations/${conversationId}/read`, {
+    authFetch(`${getPublicApiUrl()}/conversations/${conversationId}/read`, {
       method: "PATCH",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ messageIds }),
@@ -330,7 +331,7 @@ export function ChatConversation({ conversation: initialConversation, initialMes
   }, [messages, markAsRead]);
 
   const loadDetail = useCallback(async () => {
-    const res = await fetch(`${getPublicApiUrl()}/conversations/${conversationId}`, {
+    const res = await authFetch(`${getPublicApiUrl()}/conversations/${conversationId}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) return;
@@ -341,7 +342,7 @@ export function ChatConversation({ conversation: initialConversation, initialMes
   }, [conversationId, token]);
 
   const loadNegotiations = useCallback(async () => {
-    const res = await fetch(`${getPublicApiUrl()}/conversations/${conversationId}/negotiations`, {
+    const res = await authFetch(`${getPublicApiUrl()}/conversations/${conversationId}/negotiations`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) return;
@@ -381,7 +382,7 @@ export function ChatConversation({ conversation: initialConversation, initialMes
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`${getPublicApiUrl()}/conversations/${conversationId}/negotiations`, {
+    authFetch(`${getPublicApiUrl()}/conversations/${conversationId}/negotiations`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => (res.ok ? res.json() : null))
@@ -722,7 +723,7 @@ export function ChatConversation({ conversation: initialConversation, initialMes
   const handleSubmitRound = async (value: number, paymentMethod: string | null): Promise<string | null> => {
     roundKeyRef.current ??= createClientId();
     try {
-      const res = await fetch(`${getPublicApiUrl()}/conversations/${conversationId}/negotiations/rounds`, {
+      const res = await authFetch(`${getPublicApiUrl()}/conversations/${conversationId}/negotiations/rounds`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...authHeaders },
         body: JSON.stringify({ value, paymentMethod, clientRequestId: roundKeyRef.current }),
@@ -758,7 +759,7 @@ export function ChatConversation({ conversation: initialConversation, initialMes
     }
     setActionError(null);
     try {
-      const res = await fetch(`${getPublicApiUrl()}/offers/${roundId}/${action}`, {
+      const res = await authFetch(`${getPublicApiUrl()}/offers/${roundId}/${action}`, {
         method: "PATCH",
         headers: { ...authHeaders, "Content-Type": "application/json" },
         body: "{}",
@@ -791,7 +792,7 @@ export function ChatConversation({ conversation: initialConversation, initialMes
     }
     setActionError(null);
     try {
-      const res = await fetch(`${getPublicApiUrl()}/negotiations/${negotiationId}/${action}`, {
+      const res = await authFetch(`${getPublicApiUrl()}/negotiations/${negotiationId}/${action}`, {
         method: "POST",
         headers: { ...authHeaders, "Content-Type": "application/json" },
         body: JSON.stringify(body),

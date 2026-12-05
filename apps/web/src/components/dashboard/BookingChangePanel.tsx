@@ -6,6 +6,7 @@ import { useChatSocket } from "@/components/chat/ChatSocketProvider";
 import { getPublicApiUrl } from "@/lib/public-api";
 import { Pencil, AlertCircle } from "@/components/icons";
 import styles from "./BookingChangePanel.module.css";
+import { authFetch } from "@/lib/browser-token";
 
 /** Proposta de alteração de reserva confirmada, como a API devolve (BookingChange). */
 export interface BookingChangeData {
@@ -91,7 +92,7 @@ export function BookingChangePanel({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`${getPublicApiUrl()}${path}`, {
+      const res = await authFetch(`${getPublicApiUrl()}${path}`, {
         method,
         headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
         body: body ? JSON.stringify(body) : undefined,
@@ -129,7 +130,7 @@ export function BookingChangePanel({
   async function toggleHistory() {
     if (history) { setHistory(null); return; }
     if (!token) return;
-    const res = await fetch(`${getPublicApiUrl()}/bookings/${bookingId}/changes`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
+    const res = await authFetch(`${getPublicApiUrl()}/bookings/${bookingId}/changes`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
     setHistory(res?.ok ? await res.json() : []);
   }
 

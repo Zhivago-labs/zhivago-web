@@ -9,6 +9,7 @@ import { getPublicApiUrl } from "@/lib/public-api";
 import { useRouter } from "next/navigation";
 import { BookingChangePanel, type BookingChangeData } from "./BookingChangePanel";
 import styles from "./GuestBookingItem.module.css";
+import { authFetch } from "@/lib/browser-token";
 
 export interface GuestBookingData {
   id: string;
@@ -75,7 +76,7 @@ export function GuestBookingItem({ booking }: { booking: GuestBookingData }) {
     setError(null);
 
     try {
-      const res = await fetch(`${getPublicApiUrl()}/bookings/${booking.id}/cancel`, {
+      const res = await authFetch(`${getPublicApiUrl()}/bookings/${booking.id}/cancel`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token}` },
       });

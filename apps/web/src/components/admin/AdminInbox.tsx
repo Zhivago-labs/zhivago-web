@@ -11,6 +11,7 @@ import { fetchMessagePage, type MessagePage } from "@/lib/chat-messages";
 import type { ChatMessage, ConversationDetail, ConversationListItem } from "@/lib/chat-api";
 import inbox from "@/components/whatsapp/WhatsAppInbox.module.css";
 import styles from "./AdminInbox.module.css";
+import { authFetch } from "@/lib/browser-token";
 
 type Filter = "open" | "resolved" | "mine" | "all";
 const FILTERS: { key: Filter; label: string }[] = [
@@ -131,7 +132,7 @@ export function AdminInbox({ initialConversationId }: { initialConversationId: s
     let ignore = false;
     const headers = { Authorization: `Bearer ${token}` };
     Promise.all([
-      fetch(`${getPublicApiUrl()}/conversations/${activeId}`, { headers }).then((r) => (r.ok ? r.json() : null)),
+      authFetch(`${getPublicApiUrl()}/conversations/${activeId}`, { headers }).then((r) => (r.ok ? r.json() : null)),
       fetchMessagePage(getPublicApiUrl(), token, activeId),
     ])
       .then(([conversation, page]: [ConversationDetail | null, MessagePage | null]) => {
@@ -146,7 +147,7 @@ export function AdminInbox({ initialConversationId }: { initialConversationId: s
   useEffect(() => {
     if (!activeId || !token) return;
     let ignore = false;
-    fetch(`${getPublicApiUrl()}/admin/conversations/${activeId}/reports`, { headers: { Authorization: `Bearer ${token}` } })
+    authFetch(`${getPublicApiUrl()}/admin/conversations/${activeId}/reports`, { headers: { Authorization: `Bearer ${token}` } })
       .then((r) => (r.ok ? r.json() : null))
       .then((data: ReportsPanel | null) => { if (!ignore) setPanel({ id: activeId, data }); })
       .catch(() => { if (!ignore) setPanel({ id: activeId, data: null }); });
@@ -167,7 +168,7 @@ export function AdminInbox({ initialConversationId }: { initialConversationId: s
     if (!resolving || !token || resolving.busy) return;
     setResolving({ ...resolving, busy: true, error: null });
     try {
-      const res = await fetch(`${getPublicApiUrl()}/admin/reports/${resolving.reportId}`, {
+      const res = await authFetch(`${getPublicApiUrl()}/admin/reports/${resolving.reportId}`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({ status: resolving.status, ...(resolving.note.trim() ? { note: resolving.note.trim() } : {}) }),

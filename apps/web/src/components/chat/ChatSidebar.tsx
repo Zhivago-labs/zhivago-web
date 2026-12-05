@@ -11,6 +11,7 @@ import { fetchMessagePage, type MessagePage } from "@/lib/chat-messages";
 import type { ConversationDetail, ChatMessage } from "@/lib/chat-api";
 import { inboxItems, inboxLabels, unreadMessages, type InboxFilter } from "@/lib/chat-inbox";
 import styles from "./ChatSidebar.module.css";
+import { authFetch } from "@/lib/browser-token";
 
 function formatTime(value: string): string {
   const date = new Date(value);
@@ -112,7 +113,7 @@ export function ChatSidebar() {
     let ignore = false;
     const headers = { Authorization: `Bearer ${token}` };
     Promise.all([
-      fetch(`${getPublicApiUrl()}/conversations/${activeConversationId}`, { headers }).then((res) =>
+      authFetch(`${getPublicApiUrl()}/conversations/${activeConversationId}`, { headers }).then((res) =>
         res.ok ? res.json() : null
       ),
       fetchMessagePage(getPublicApiUrl(), token, activeConversationId),

@@ -5,6 +5,7 @@ import { User, Phone, Building2, FileText, CheckCircle2, AlertCircle, Save, Came
 import { getPublicApiUrl } from "@/lib/public-api";
 import { useRouter } from "next/navigation";
 import styles from "./SettingsForms.module.css";
+import { authFetch } from "@/lib/browser-token";
 
 interface ProfileFormProps {
   initialName: string;
@@ -52,7 +53,7 @@ export function ProfileForm({
       const formData = new FormData();
       formData.append("avatar", file);
 
-      const res = await fetch(`${getPublicApiUrl()}/auth/me/avatar`, {
+      const res = await authFetch(`${getPublicApiUrl()}/auth/me/avatar`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token}` },
         body: formData,
@@ -87,7 +88,7 @@ export function ProfileForm({
     setSuccess(null);
 
     try {
-      const res = await fetch(`${getPublicApiUrl()}/auth/me`, {
+      const res = await authFetch(`${getPublicApiUrl()}/auth/me`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
