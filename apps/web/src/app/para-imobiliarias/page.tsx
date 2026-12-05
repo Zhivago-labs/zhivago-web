@@ -28,7 +28,7 @@ export default function ParaImobiliariasPage() {
               fechamento.
             </p>
             <div className={styles.ctas}>
-              <Link href="/cadastro" className={shared.btnPrimary}>
+              <Link href="/cadastro?tipo=imobiliaria" className={shared.btnPrimary}>
                 Criar conta de imobiliária
               </Link>
               <Link href="/login" className={shared.btnSecondary}>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { advertiserName } from "@/lib/advertiser";
 import Link from "next/link";
 import { BedDouble, Droplet, Car, Maximize2, BadgeCheck, ChevronLeft, ChevronRight, Images } from "@/components/icons";
 import type { Listing } from "@zhivago/shared";
@@ -127,9 +128,7 @@ export function ListingCard({
         : listing.operationType === "DAILY_RENT" && listing.cleaningFee
           ? `+ ${brl(listing.cleaningFee)} de taxa de limpeza`
           : null;
-  const advertiser =
-    listing.organization?.name ??
-    (listing.owner?.accountType === "AGENCY" ? listing.owner.companyName || listing.owner.name : "Direto com o proprietário");
+  const advertiser = advertiserName(listing);
   // Até 5 pontinhos, deslizando junto com a foto atual.
   const dotStart = Math.min(Math.max(0, activeImageIndex - 2), Math.max(0, images.length - 5));
   const dotWindow = Array.from({ length: Math.min(5, images.length) }, (_, i) => dotStart + i);

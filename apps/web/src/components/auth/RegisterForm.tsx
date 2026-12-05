@@ -9,9 +9,9 @@ import { GoogleSignInButton } from "./GoogleSignInButton";
 import { FeedbackNotice } from "@/components/feedback/FeedbackNotice";
 import styles from "./AuthForm.module.css";
 
-export function RegisterForm({ next }: { next?: string }) {
+export function RegisterForm({ next, initialType = "INDIVIDUAL" }: { next?: string; initialType?: "INDIVIDUAL" | "AGENCY" }) {
   const [state, formAction, pending] = useActionState(registerAction, undefined);
-  const [accountType, setAccountType] = useState<"INDIVIDUAL" | "AGENCY">("INDIVIDUAL");
+  const [accountType, setAccountType] = useState<"INDIVIDUAL" | "AGENCY">(initialType);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 

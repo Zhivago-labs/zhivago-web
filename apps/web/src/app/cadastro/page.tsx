@@ -10,10 +10,10 @@ export const metadata: Metadata = {
   title: "Criar conta | Zhivago",
 };
 
-type Props = { searchParams: Promise<{ next?: string }> };
+type Props = { searchParams: Promise<{ next?: string; tipo?: string }> };
 
 export default async function RegisterPage({ searchParams }: Props) {
-  const { next } = await searchParams;
+  const { next, tipo } = await searchParams;
 
   return (
     <main className={styles.main}>
@@ -26,7 +26,8 @@ export default async function RegisterPage({ searchParams }: Props) {
             </Link>
           </div>
           <div className={styles.cardBody}>
-            <RegisterForm next={next} />
+            {/* ?tipo=imobiliaria: quem escolheu "Criar conta de imobiliária" já começa no perfil certo. */}
+            <RegisterForm next={next} initialType={tipo === "imobiliaria" ? "AGENCY" : "INDIVIDUAL"} />
           </div>
         </div>
       </div>

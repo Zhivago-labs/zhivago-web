@@ -265,7 +265,8 @@ export default async function ListingPage({ params, searchParams }: Params & { s
 
   const whatsapp = whatsAppLink(listing);
   const user = await getSessionUser();
-  const isOwner = user?.id === listing.owner?.id || (!!listing.agentId && user?.id === listing.agentId);
+  // Só com sessão: sem login, user?.id e owner?.id (imóvel de imobiliária) seriam ambos undefined.
+  const isOwner = !!user && (user.id === listing.owner?.id || (!!listing.agentId && user.id === listing.agentId));
 
   // Imóvel de organização (B2B) não tem `owner` (fica null) — o "anunciante" público é a própria
   // organização, representada pelo corretor responsável (`agent`) como contato/link de perfil.
@@ -325,20 +326,23 @@ export default async function ListingPage({ params, searchParams }: Params & { s
   const neighborhood = listing.neighborhood?.trim();
   const iptu = listing.operationType === "SALE" ? listing.iptuAnnual : listing.iptuMonthly;
 
+  // O estado do imóvel decide primeiro: encerrado não convida ninguém (nem visitante) a negociar.
+  const closedButton = closedLabel && (
+    <span className={styles.disabledButton} title={`Este imóvel já foi ${closedLabel.toLowerCase()} — a negociação está encerrada`}>
+      <MessageCircle size={18} />
+      Imóvel {closedLabel.toLowerCase()}
+    </span>
+  );
+
   // CTA principal: diária reserva pelo formulário (que já abre o chat); venda e mensal abrem a conversa.
-  const contactCta = !user ? (
+  const contactCta = isOwner ? null : closedButton ? closedButton : !user ? (
     <Link href={`/login?next=/imovel/${id}`} className={styles.primaryButton}>
       {isDaily ? <CalendarRange size={18} /> : <MessageCircle size={18} />}
       {isDaily ? "Entrar para reservar" : "Entrar em contato"}
     </Link>
-  ) : isOwner ? null : user.role === "ADMIN" ? (
+  ) : user.role === "ADMIN" ? (
     <span className={styles.disabledButton} title="A administração modera a plataforma e não participa de negociações">
       Administradores não alugam nem compram
-    </span>
-  ) : closedLabel ? (
-    <span className={styles.disabledButton} title={`Este imóvel já foi ${closedLabel.toLowerCase()}`}>
-      <MessageCircle size={18} />
-      Imóvel {closedLabel.toLowerCase()}
     </span>
   ) : isDaily ? (
     listing.status === "APPROVED" && <BookingRequestForm terms={bookingTerms} />
@@ -349,7 +353,7 @@ export default async function ListingPage({ params, searchParams }: Params & { s
   );
 
   // Contato direto na aba Anunciante: só conversa (a reserva da diária fica no card de preço).
-  const advertiserContact = !user ? (
+  const advertiserContact = closedLabel ? null : !user ? (
     <Link href={`/login?next=/imovel/${id}`} className={styles.primaryButton}>
       <MessageCircle size={18} />
       Entrar para conversar
@@ -688,18 +692,18 @@ export default async function ListingPage({ params, searchParams }: Params & { s
           </p>
         </div>
         <div className={styles.footerActions}>
-          {whatsapp && (
+          {whatsapp && !closedLabel && (
             <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={styles.whatsappButton}>
               WhatsApp
             </a>
           )}
-          {!user ? (
+          {isOwner ? null : closedLabel ? (
+            <span className={styles.disabledButton}>Imóvel {closedLabel.toLowerCase()}</span>
+          ) : !user ? (
             <Link href={`/login?next=/imovel/${id}`} className={styles.footerButton}>
               {isDaily ? "Reservar" : "Contato"}
             </Link>
-          ) : isOwner || user.role === "ADMIN" ? null : closedLabel ? (
-            <span className={styles.disabledButton}>Imóvel {closedLabel.toLowerCase()}</span>
-          ) : isDaily ? (
+          ) : user.role === "ADMIN" ? null : isDaily ? (
             listing.status === "APPROVED" && <MobileRentTrigger terms={bookingTerms} />
           ) : (
             <StartChatButton listingId={listing.id} label="Contato" />

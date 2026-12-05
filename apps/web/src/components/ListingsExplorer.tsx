@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useId } from "react";
 import { catalogRegion } from "@/lib/catalog-region";
+import { isAgencyListing, searchText } from "@/lib/advertiser";
 import { catalogFilters, listingHref, rememberCatalogCard } from "@/lib/catalog-navigation";
 import Link from "next/link";
 import {
@@ -181,7 +182,7 @@ export function ListingsExplorer({
   const period = activeCategory === "aluguel" ? "/mês" : activeCategory === "temporada" ? "/noite" : "";
 
   const filtered = useMemo(() => {
-    const q = query.toLowerCase().trim();
+    const q = searchText(query);
     const minP = minPrice && !priceError ? Number(minPrice) : null;
     const maxP = maxPrice && !priceError ? Number(maxPrice) : null;
 
@@ -196,10 +197,10 @@ export function ListingsExplorer({
             : item.category === activeCategory);
       const matchesQuery =
         !q ||
-        item.name.toLowerCase().includes(q) ||
-        catalogRegion(item).toLowerCase().includes(q) ||
-        (item.cidade ?? "").toLowerCase().includes(q) ||
-        (item.bairro ?? "").toLowerCase().includes(q);
+        searchText(item.name).includes(q) ||
+        searchText(catalogRegion(item)).includes(q) ||
+        searchText(item.cidade).includes(q) ||
+        searchText(item.bairro).includes(q);
 
       const matchesBedrooms = minBedrooms === null || (item.bedrooms || 0) >= minBedrooms;
       const matchesBathrooms = minBathrooms === null || (item.bathrooms || 0) >= minBathrooms;
@@ -213,8 +214,9 @@ export function ListingsExplorer({
 
       const matchesOwner =
         ownerFilter === "todos" ||
-        (ownerFilter === "proprietario" && !item.organizationId) ||
-        (ownerFilter === "imobiliaria" && !!item.organizationId);
+        // Mesma regra do cartão (lib/advertiser.ts): imobiliária = organização vinculada ou conta de imobiliária.
+        (ownerFilter === "proprietario" && !isAgencyListing(item)) ||
+        (ownerFilter === "imobiliaria" && isAgencyListing(item));
 
       return (
         matchesType &&
@@ -369,11 +371,11 @@ export function ListingsExplorer({
   }, [listings, recentlyViewedIds]);
 
   const locationSuggestions = useMemo(() => {
-    const q = query.toLowerCase().trim();
+    const q = searchText(query);
     const seen = new Map<string, number>();
     for (const item of listings) {
       const region = catalogRegion(item);
-      if (!region || (q && !region.toLowerCase().includes(q))) continue;
+      if (!region || (q && !searchText(region).includes(q))) continue;
       seen.set(region, (seen.get(region) ?? 0) + 1);
     }
     return Array.from(seen.entries())

@@ -76,7 +76,7 @@ export function CrmSection() {
                 <p>Cadastre sua organização agora mesmo. Convide seus corretores e comece a operar hoje.</p>
               </div>
               <div className={styles.crmCtaBtns}>
-                <Link href="/cadastro" className={shared.btnPrimary}>
+                <Link href="/cadastro?tipo=imobiliaria" className={shared.btnPrimary}>
                   Criar conta imobiliária grátis
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
                     <path d="M5 12h14M13 6l6 6-6 6" />

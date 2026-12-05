@@ -4,24 +4,30 @@ import type { Metadata } from "next";
 import { requireAuth } from "@/lib/session";
 import { getApiUrl } from "@/lib/api";
 import { GuestBookingItem, type GuestBookingData } from "@/components/dashboard/GuestBookingItem";
-import { CalendarRange, ArrowLeft, Search, Building2 } from "@/components/icons";
+import { CalendarRange, ArrowLeft, Search, Building2, AlertTriangle, RefreshCw } from "@/components/icons";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
   title: "Minhas Reservas — Zhivago",
 };
 
-async function getMyBookings(token: string): Promise<GuestBookingData[]> {
+/**
+ * Falha de consulta NÃO é "nenhuma reserva": a tela não pode afirmar que a pessoa nunca reservou
+ * quando apenas não conseguiu perguntar ao servidor. `null` = não foi possível carregar.
+ */
+async function getMyBookings(token: string): Promise<GuestBookingData[] | null> {
+  let res: Response;
   try {
-    const res = await fetch(`${getApiUrl()}/users/me/bookings`, {
+    res = await fetch(`${getApiUrl()}/users/me/bookings`, {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
-    if (!res.ok) return [];
-    return await res.json();
   } catch {
-    return [];
+    return null;
   }
+  if (!res.ok) return null;
+  const data: unknown = await res.json().catch(() => null);
+  return Array.isArray(data) ? (data as GuestBookingData[]) : null;
 }
 
 export default async function MinhasReservasPage() {
@@ -49,16 +55,33 @@ export default async function MinhasReservasPage() {
               <CalendarRange size={28} className={styles.titleIcon} />
               Minhas Reservas & Estadias
             </h1>
-            <span className={styles.countBadge}>
-              {bookings.length} {bookings.length === 1 ? "reserva" : "reservas"}
-            </span>
+            {bookings && (
+              <span className={styles.countBadge}>
+                {bookings.length} {bookings.length === 1 ? "reserva" : "reservas"}
+              </span>
+            )}
           </div>
           <p className={styles.subtitle}>
             Acompanhe o status das suas solicitações de aluguel por temporada, estadias confirmadas e histórico completo.
           </p>
         </div>
 
-        {bookings.length === 0 ? (
+        {bookings === null ? (
+          <div className={styles.emptyCard} role="alert">
+            <div className={`${styles.emptyIconCircle} ${styles.errorIconCircle}`}>
+              <AlertTriangle size={36} />
+            </div>
+            <h2 className={styles.emptyTitle}>Não conseguimos carregar suas reservas agora</h2>
+            <p className={styles.emptyText}>
+              Suas reservas continuam registradas — o problema foi só ao consultá-las. Tente de novo em instantes antes de fazer um novo pedido.
+            </p>
+            {/* Link comum (não <Link>): recarrega a página e refaz a consulta no servidor. */}
+            <a href="/minhas-reservas" className={styles.exploreButton}>
+              <RefreshCw size={18} />
+              Tentar novamente
+            </a>
+          </div>
+        ) : bookings.length === 0 ? (
           <div className={styles.emptyCard}>
             <div className={styles.emptyIconCircle}>
               <Building2 size={36} />

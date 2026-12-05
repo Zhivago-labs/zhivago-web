@@ -138,3 +138,9 @@
   background: var(--accent-hover);
   transform: translateY(-1px);
 }
+
+/* Falha ao consultar: mesmo cartão do vazio, em tom de alerta (não é "nenhuma reserva"). */
+.errorIconCircle {
+  background: #fff7ed;
+  color: #c2410c;
+}
