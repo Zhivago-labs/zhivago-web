@@ -26,6 +26,7 @@ export interface AdminListing {
   price: number;
   category: string;
   billingCycle: string | null;
+  operationType: "SALE" | "MONTHLY_RENT" | "DAILY_RENT";
   images: ListingImage[];
   status: string;
   owner: { id: string; name: string; email: string } | null;

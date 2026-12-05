@@ -7,7 +7,7 @@ import { LoadingState } from "@/components/feedback/LoadingState";
 import { PageState } from "@/components/feedback/PageState";
 import { ErrorState } from "@/components/ErrorState";
 import { useFavorites } from "@/components/favorites/FavoritesContext";
-import { getPublicApiUrl } from "@/lib/public-api";
+import { fetchCatalogByIds } from "@/lib/catalog";
 import { ListingCard } from "@/components/ListingCard";
 import type { Listing } from "@zhivago/shared";
 import styles from "./page.module.css";
@@ -17,6 +17,7 @@ export default function FavoritesPage() {
   // Sem favoritos salvos neste navegador não há o que consultar: mostra o vazio com orientação,
   // sem depender da API (antes uma API fora do ar virava "favoritos não carregaram").
   const hasFavorites = favorites.length > 0;
+  const favoritesKey = favorites.join(",");
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -25,15 +26,15 @@ export default function FavoritesPage() {
   useEffect(() => {
     if (!ready || !hasFavorites) return;
     const controller = new AbortController();
-    fetch(`${getPublicApiUrl()}/listings`, { signal: controller.signal })
-      .then((res) => { if (!res.ok) throw new Error("Falha ao buscar favoritos"); return res.json(); })
+    // Só os favoritos, por id (antes baixava o catálogo inteiro para filtrar aqui).
+    fetchCatalogByIds(favoritesKey.split(","), controller.signal)
       .then((data: Listing[]) => {
         setListings(data);
         setLoading(false);
       })
       .catch(() => { if (!controller.signal.aborted) { setLoadError(true); setLoading(false); } });
     return () => controller.abort();
-  }, [attempt, ready, hasFavorites]);
+  }, [attempt, ready, hasFavorites, favoritesKey]);
 
   const isLoading = !ready || (hasFavorites && loading);
   const isError = hasFavorites && loadError;

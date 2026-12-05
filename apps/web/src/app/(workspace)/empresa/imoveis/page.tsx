@@ -24,7 +24,7 @@ export default async function Properties({ searchParams }: { searchParams: Promi
       <Link href="/empresa/imoveis" aria-current={!initialStatus ? "page" : undefined}>Todos os imóveis <span>{listings.length}</span></Link>
       <Link href="/empresa/imoveis?status=SOLD" aria-current={initialStatus === "SOLD" ? "page" : undefined}>Vendidos <span>{soldCount}</span></Link>
     </nav>
-    <div className={styles.note}><InfoCircle width={18} height={18} aria-hidden="true" /><p><strong>Em análise</strong> e <strong>rejeitado</strong> indicam moderação; <strong>publicado</strong>, <strong>rascunho</strong>, <strong>vendido</strong> e <strong>alugado</strong> indicam disponibilidade.</p></div>
+    <div className={styles.note}><InfoCircle width={18} height={18} aria-hidden="true" /><p><strong>Publicação</strong> diz se o anúncio está no ar (rascunho, aguardando aprovação da equipe, devolvido para ajustes, arquivado). <strong>Disponibilidade</strong> diz se ainda dá para negociar (disponível, vendido, alugado). A <strong>verificação da imobiliária</strong> é outra coisa: documentos conferidos pela Zhivago.</p></div>
     <CompactListings listings={listings} role={membership.role} userId={user.id} initialStatus={initialStatus} />
   </main>;
 }

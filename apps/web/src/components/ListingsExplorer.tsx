@@ -32,6 +32,8 @@ import {
   removeRecentSearch,
 } from "@/lib/recent-activity";
 import { thumbnailImgProps } from "@/lib/images";
+import { fetchCatalogByIds, type CatalogSearchResult } from "@/lib/catalog";
+import { useRouter } from "next/navigation";
 import { Pagination } from "./Pagination";
 import styles from "./ListingsExplorer.module.css";
 
@@ -90,8 +92,17 @@ export function ListingsExplorer({
   initialMaxPrice = "",
   showcase = false,
   loading = false,
+  server = null,
+  regions = null,
 }: {
   listings: Listing[];
+  /**
+   * Busca no servidor (/imoveis): `listings` já é a página filtrada e ordenada pela API, e mudar um
+   * filtro troca a URL (o servidor busca de novo). Sem isto (vitrine da imobiliária), filtra aqui.
+   */
+  server?: Omit<CatalogSearchResult, "listings"> | null;
+  /** Regiões com anúncios (sugestões da busca) quando o catálogo não está todo no navegador. */
+  regions?: { label: string; count: number }[] | null;
   isAdmin?: boolean;
   loadError?: boolean;
   // Preenchidos a partir da busca feita no hero da home (?q=&tipo=&categoria=), pra a busca
@@ -123,7 +134,22 @@ export function ListingsExplorer({
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
   const [ownerFilter, setOwnerFilter] = useState<OwnerFilter>("todos");
   const [sortOption, setSortOption] = useState<SortOption>("relevance");
+  const [checkIn, setCheckIn] = useState("");
+  const [checkOut, setCheckOut] = useState("");
   const [filtersModalOpen, setFiltersModalOpen] = useState(false);
+  const router = useRouter();
+  const serverMode = server !== null;
+  // Preço só se compara dentro de uma modalidade (venda, mês e noite não são a mesma unidade).
+  const priceEnabled = activeCategory !== "todos";
+  const setCategory = (next: Category) => {
+    setActiveCategory(next);
+    if (next === "todos") {
+      setMinPrice("");
+      setMaxPrice("");
+      setSortOption((sort) => (sort === "price_asc" || sort === "price_desc" ? "relevance" : sort));
+    }
+    if (next !== "temporada") { setCheckIn(""); setCheckOut(""); }
+  };
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -170,7 +196,8 @@ export function ListingsExplorer({
     (ownerFilter !== "todos" ? 1 : 0);
 
   const hasActiveFilters =
-    activeType !== null || activeCategory !== "todos" || activeAdvancedCount > 0 || query.trim() !== "";
+    activeType !== null || activeCategory !== "todos" || activeAdvancedCount > 0 || query.trim() !== "" || Boolean(checkIn || checkOut);
+  const dateError = checkIn && checkOut && checkOut <= checkIn ? "A saída precisa ser depois da entrada." : "";
 
   const priceError = (minPrice && !/^\d{1,10}$/.test(minPrice)) ||
     (maxPrice && !/^\d{1,10}$/.test(maxPrice))
@@ -182,19 +209,18 @@ export function ListingsExplorer({
   const period = activeCategory === "aluguel" ? "/mês" : activeCategory === "temporada" ? "/noite" : "";
 
   const filtered = useMemo(() => {
+    // Na busca do servidor a API já filtrou, ordenou e paginou.
+    if (serverMode) return listings;
     const q = searchText(query);
-    const minP = minPrice && !priceError ? Number(minPrice) : null;
-    const maxP = maxPrice && !priceError ? Number(maxPrice) : null;
+    const minP = priceEnabled && minPrice && !priceError ? Number(minPrice) : null;
+    const maxP = priceEnabled && maxPrice && !priceError ? Number(maxPrice) : null;
 
     const data = listings.filter((item) => {
       const matchesType = !activeType || item.type === activeType;
       const matchesCategory =
         activeCategory === "todos" ||
-        (activeCategory === "temporada"
-          ? item.operationType === "DAILY_RENT"
-          : activeCategory === "aluguel"
-            ? item.category === "aluguel" && item.operationType !== "DAILY_RENT"
-            : item.category === activeCategory);
+        // Modalidade pela fonte (operationType), como na busca do servidor.
+        item.operationType === ({ venda: "SALE", aluguel: "MONTHLY_RENT", temporada: "DAILY_RENT" } as const)[activeCategory];
       const matchesQuery =
         !q ||
         searchText(item.name).includes(q) ||
@@ -233,9 +259,9 @@ export function ListingsExplorer({
     });
 
     const sorted = [...data];
-    if (sortOption === "price_asc") {
+    if (sortOption === "price_asc" && priceEnabled) {
       sorted.sort((a, b) => a.price - b.price);
-    } else if (sortOption === "price_desc") {
+    } else if (sortOption === "price_desc" && priceEnabled) {
       sorted.sort((a, b) => b.price - a.price);
     } else if (sortOption === "newest") {
       sorted.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -250,6 +276,8 @@ export function ListingsExplorer({
 
     return sorted;
   }, [
+    serverMode,
+    priceEnabled,
     listings,
     query,
     activeType,
@@ -279,11 +307,17 @@ export function ListingsExplorer({
     selectedAmenities,
     ownerFilter,
     sortOption,
+    checkIn,
+    checkOut,
   ]);
   const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const page = (pageState.key === filterKey || pageState.key === "restore") ? Math.min(pageState.page, totalPages) : 1;
-  const pageListings = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const totalItems = serverMode ? server.total : filtered.length;
+  const pageSize = serverMode ? server.pageSize : PAGE_SIZE;
+  const totalPages = serverMode ? server.totalPages : Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const requestedPage = (pageState.key === filterKey || pageState.key === "restore") ? pageState.page : 1;
+  // No servidor a página pedida vai na URL; o total só se conhece depois da resposta.
+  const page = serverMode ? (loading ? requestedPage : Math.min(requestedPage, totalPages)) : Math.min(requestedPage, totalPages);
+  const pageListings = serverMode ? filtered : filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const resultsRef = useRef<HTMLDivElement>(null);
 
   // Restore all client filters before writing the URL or clamping the page to loaded results.
@@ -300,8 +334,10 @@ export function ListingsExplorer({
         setActiveType(type === "casa" || type === "apartamento" ? type : null);
         const category = params.get("categoria");
         setActiveCategory(category === "aluguel" || category === "venda" || category === "temporada" ? category : "todos");
-        setMinPrice(params.get("precoMin")?.match(/^\d{1,10}$/)?.[0] ?? "");
-        setMaxPrice(params.get("precoMax")?.match(/^\d{1,10}$/)?.[0] ?? "");
+        // Faixa e ordem por preço só com modalidade (links antigos com preço em "Todos" perdem só a faixa).
+        const modal = category === "aluguel" || category === "venda" || category === "temporada";
+        setMinPrice(modal ? params.get("precoMin")?.match(/^\d{1,10}$/)?.[0] ?? "" : "");
+        setMaxPrice(modal ? params.get("precoMax")?.match(/^\d{1,10}$/)?.[0] ?? "" : "");
         setMinBedrooms(minimum("quartos", 4));
         setMinBathrooms(minimum("banheiros", 3));
         setMinParking(minimum("vagas", 3));
@@ -309,7 +345,10 @@ export function ListingsExplorer({
         const owner = params.get("anunciante");
         setOwnerFilter(owner === "proprietario" || owner === "imobiliaria" ? owner : "todos");
         const sort = params.get("ordem");
-        setSortOption(sort && Object.prototype.hasOwnProperty.call(SORT_LABELS, sort) ? sort as SortOption : "relevance");
+        setSortOption(sort && Object.prototype.hasOwnProperty.call(SORT_LABELS, sort) && (modal || !sort.startsWith("price")) ? sort as SortOption : "relevance");
+        const day = (key: string) => params.get(key)?.match(/^\d{4}-\d{2}-\d{2}$/)?.[0] ?? "";
+        setCheckIn(category === "temporada" ? day("entrada") : "");
+        setCheckOut(category === "temporada" ? day("saida") : "");
         const restoredPage = Number(params.get("pagina"));
         setPageState({ key: "restore", page: Number.isSafeInteger(restoredPage) && restoredPage > 0 ? restoredPage : 1 });
         setUrlReady(true);
@@ -326,19 +365,29 @@ export function ListingsExplorer({
       banheiros: minBathrooms?.toString() ?? "", vagas: minParking?.toString() ?? "",
       comodidades: selectedAmenities.join(","), anunciante: ownerFilter === "todos" ? "" : ownerFilter,
       ordem: sortOption === "relevance" ? "" : sortOption, pagina: page > 1 ? String(page) : "",
+      entrada: checkIn && checkOut && !dateError ? checkIn : "", saida: checkIn && checkOut && !dateError ? checkOut : "",
   };
+  const requestedUrl = useRef("");
   const searchSnapshot = new URLSearchParams(Object.entries(values).filter(([, value]) => value)).toString();
   const catalogPath = "/imoveis" + (searchSnapshot ? "?" + searchSnapshot : "");
   useEffect(() => {
-    if (!urlReady || loading || loadError || priceError) return;
+    if (!urlReady || priceError) return;
+    if (!serverMode && (loading || loadError)) return;
     const url = new URL(window.location.href);
     const filters = new URLSearchParams(searchSnapshot);
     for (const key of catalogFilters) {
       const value = filters.get(key);
       if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
     }
-    if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
-  }, [urlReady, loading, loadError, priceError, searchSnapshot]);
+    if (url.href === window.location.href) { requestedUrl.current = ""; return; }
+    if (!serverMode) { window.history.replaceState(window.history.state, "", url); return; }
+    // Busca no servidor: a URL nova é a busca nova. Espera a digitação parar antes de buscar, e
+    // não repete o pedido enquanto o anterior (mesma URL) ainda está carregando.
+    const target = url.pathname + url.search + url.hash;
+    if (requestedUrl.current === target) return;
+    const timer = setTimeout(() => { requestedUrl.current = target; router.replace(target, { scroll: false }); }, 350);
+    return () => clearTimeout(timer);
+  }, [urlReady, serverMode, router, loading, loadError, priceError, searchSnapshot]);
 
   const restoredAnchor = useRef("");
   useEffect(() => {
@@ -364,16 +413,28 @@ export function ListingsExplorer({
     resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  // Na busca do servidor só a página atual está aqui: os vistos recentemente vêm da API por id.
+  const [recentFromApi, setRecentFromApi] = useState<Listing[]>([]);
+  const recentKey = recentlyViewedIds.join(",");
+  useEffect(() => {
+    if (!serverMode || !recentKey) return;
+    const controller = new AbortController();
+    fetchCatalogByIds(recentKey.split(","), controller.signal).then(setRecentFromApi, () => {});
+    return () => controller.abort();
+  }, [serverMode, recentKey]);
   const recentlyViewedListings = useMemo(() => {
     if (recentlyViewedIds.length === 0) return [];
+    if (serverMode) return recentFromApi;
     const byId = new Map(listings.map((l) => [l.id, l]));
     return recentlyViewedIds.map((id) => byId.get(id)).filter((l): l is Listing => Boolean(l));
-  }, [listings, recentlyViewedIds]);
+  }, [serverMode, recentFromApi, listings, recentlyViewedIds]);
 
   const locationSuggestions = useMemo(() => {
     const q = searchText(query);
     const seen = new Map<string, number>();
-    for (const item of listings) {
+    if (regions) {
+      for (const region of regions) if (!q || searchText(region.label).includes(q)) seen.set(region.label, region.count);
+    } else for (const item of listings) {
       const region = catalogRegion(item);
       if (!region || (q && !searchText(region).includes(q))) continue;
       seen.set(region, (seen.get(region) ?? 0) + 1);
@@ -382,7 +443,7 @@ export function ListingsExplorer({
       .sort((a, b) => b[1] - a[1])
       .slice(0, 5)
       .map(([location]) => location);
-  }, [listings, query]);
+  }, [regions, listings, query]);
 
   const clearFilters = () => {
     setActiveType(null);
@@ -394,6 +455,9 @@ export function ListingsExplorer({
     setMaxPrice("");
     setSelectedAmenities([]);
     setOwnerFilter("todos");
+    setCheckIn("");
+    setCheckOut("");
+    setSortOption((sort) => (sort === "price_asc" || sort === "price_desc" ? "relevance" : sort));
   };
 
   const toggleAmenity = (id: string) => {
@@ -426,14 +490,14 @@ export function ListingsExplorer({
   const modality = { todos: "", venda: " à venda", aluguel: " para alugar", temporada: " para temporada" }[activeCategory];
   const place = query.trim() ? ` em ${query.trim()}` : "";
   const resultsTitle = modality || place ? `${noun}${modality}${place}` : activeType ? noun : "Imóveis disponíveis";
-  const countLabel = `${filtered.length} ${filtered.length === 1 ? "imóvel" : "imóveis"}`;
+  const countLabel = `${totalItems} ${totalItems === 1 ? "imóvel" : "imóveis"}`;
 
   const categoryTabs = (
     <div className={styles.modeTabs} role="group" aria-label="Modalidade">
       {(([["todos", "Todos"], ["venda", "Comprar"], ["aluguel", "Alugar"], ["temporada", "Temporada"]]) as const).map(([value, label]) => (
         <button key={value} type="button" aria-pressed={activeCategory === value}
           className={`${styles.modeTab} ${activeCategory === value ? styles.modeTabActive : ""}`}
-          onClick={() => setActiveCategory(value)}>
+          onClick={() => setCategory(value)}>
           {label}
         </button>
       ))}
@@ -545,21 +609,21 @@ export function ListingsExplorer({
       </div>
 
         {showcase && <div className={styles.filterGroup}>
-          <FilterChip label="Todos" active={activeCategory === "todos"} onClick={() => setActiveCategory("todos")} />
+          <FilterChip label="Todos" active={activeCategory === "todos"} onClick={() => setCategory("todos")} />
           <FilterChip
             label="Alugar"
             active={activeCategory === "aluguel"}
-            onClick={() => setActiveCategory(activeCategory === "aluguel" ? "todos" : "aluguel")}
+            onClick={() => setCategory(activeCategory === "aluguel" ? "todos" : "aluguel")}
           />
           <FilterChip
             label="Comprar"
             active={activeCategory === "venda"}
-            onClick={() => setActiveCategory(activeCategory === "venda" ? "todos" : "venda")}
+            onClick={() => setCategory(activeCategory === "venda" ? "todos" : "venda")}
           />
           <FilterChip
             label="Temporada"
             active={activeCategory === "temporada"}
-            onClick={() => setActiveCategory(activeCategory === "temporada" ? "todos" : "temporada")}
+            onClick={() => setCategory(activeCategory === "temporada" ? "todos" : "temporada")}
           />
         </div>}
 
@@ -592,7 +656,13 @@ export function ListingsExplorer({
           />
         </div>
 
-        <button type="button" className={`${styles.advancedToggleBtn} ${styles.quickPrice}`} onClick={() => { setFiltersModalOpen(true); requestAnimationFrame(() => dialogRef.current?.querySelector<HTMLInputElement>('input[aria-label="Preço mínimo"]')?.focus()); }}>Preço{priceSummary ? `: ${priceSummary}${period}` : ""}</button>
+        {serverMode && activeCategory === "temporada" && (
+          <div className={styles.stayDates} role="group" aria-label="Datas da estadia">
+            <label>Entrada<input type="date" value={checkIn} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setCheckIn(e.target.value)} aria-invalid={Boolean(dateError)} /></label>
+            <label>Saída<input type="date" value={checkOut} min={checkIn || new Date().toISOString().slice(0, 10)} onChange={(e) => setCheckOut(e.target.value)} aria-invalid={Boolean(dateError)} /></label>
+          </div>
+        )}
+        <button type="button" className={`${styles.advancedToggleBtn} ${styles.quickPrice}`} onClick={() => { setFiltersModalOpen(true); requestAnimationFrame(() => dialogRef.current?.querySelector<HTMLElement>(priceEnabled ? 'input[aria-label="Preço mínimo"]' : '[data-price-modality] button')?.focus()); }}>Preço{priceSummary ? `: ${priceSummary}${period}` : ""}</button>
         <label className={styles.quickSelect}>Quartos
           <select aria-label="Quantidade mínima de quartos" value={minBedrooms ?? ""} onChange={event => setMinBedrooms(event.target.value ? Number(event.target.value) : null)}>
             <option value="">Qualquer</option>{[1, 2, 3, 4].map(n => <option key={n} value={n}>{n}+</option>)}
@@ -620,15 +690,18 @@ export function ListingsExplorer({
       {hasActiveFilters && <div className={styles.activeFilters} aria-label="Filtros ativos">
         {query.trim() && <button type="button" onClick={() => setQuery("")} aria-label="Remover localização">{query} <X size={14} /></button>}
         {activeType && <button type="button" onClick={() => setActiveType(null)} aria-label="Remover tipo de imóvel">{activeType === "casa" ? "Casa" : "Apartamento"} <X size={14} /></button>}
-        {activeCategory !== "todos" && <button type="button" onClick={() => setActiveCategory("todos")} aria-label="Remover modalidade">{activeCategory === "venda" ? "Comprar" : activeCategory === "aluguel" ? "Alugar" : "Temporada"} <X size={14} /></button>}
+        {activeCategory !== "todos" && <button type="button" onClick={() => setCategory("todos")} aria-label="Remover modalidade">{activeCategory === "venda" ? "Comprar" : activeCategory === "aluguel" ? "Alugar" : "Temporada"} <X size={14} /></button>}
         {(minPrice || maxPrice) && <button type="button" onClick={() => { setMinPrice(""); setMaxPrice(""); }} aria-label="Remover faixa de preço">{priceSummary}{period} <X size={14} /></button>}
         {minBedrooms !== null && <button type="button" onClick={() => setMinBedrooms(null)} aria-label="Remover filtro de quartos">{minBedrooms}+ quartos <X size={14} /></button>}
         {minBathrooms !== null && <button type="button" onClick={() => setMinBathrooms(null)} aria-label="Remover filtro de banheiros">{minBathrooms}+ banheiros <X size={14} /></button>}
         {minParking !== null && <button type="button" onClick={() => setMinParking(null)} aria-label="Remover filtro de vagas">{minParking}+ vagas <X size={14} /></button>}
         {selectedAmenities.map(id => <button type="button" key={id} onClick={() => toggleAmenity(id)} aria-label={`Remover ${AVAILABLE_AMENITIES.find(a => a.id === id)?.label}`}>{AVAILABLE_AMENITIES.find(a => a.id === id)?.label} <X size={14} /></button>)}
         {ownerFilter !== "todos" && <button type="button" onClick={() => setOwnerFilter("todos")} aria-label="Remover filtro de anunciante">{ownerFilter === "imobiliaria" ? "Imobiliária" : "Proprietário"} <X size={14} /></button>}
+        {checkIn && checkOut && !dateError && <button type="button" onClick={() => { setCheckIn(""); setCheckOut(""); }} aria-label="Remover datas">{new Date(checkIn + "T12:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })} – {new Date(checkOut + "T12:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })} <X size={14} /></button>}
       </div>}
       {priceError && <p className={styles.validationError} role="alert">{priceError}</p>}
+      {dateError && <p className={styles.validationError} role="alert">{dateError}</p>}
+      {serverMode && !loading && server.ignored.filter((i) => i.field !== "datas" || !dateError).map((i) => <p key={i.field} className={styles.filterHint} role="status">{i.reason}</p>)}
 
       {/* ── MODAL DE FILTROS AVANÇADOS (bottom sheet no mobile) ── */}
       {filtersModalOpen && (
@@ -664,9 +737,16 @@ export function ListingsExplorer({
               </section>
 
               <section className={styles.filterSection}>
-                <h3 className={styles.filterSectionTitle}>Preço (R$){period}</h3>
-                {activeCategory === "todos" && <p className={styles.filterHint}>Os resultados incluem valores de venda, aluguel mensal e diárias.</p>}
-                <div className={styles.priceRow}>
+                <h3 className={styles.filterSectionTitle}>Preço (R$){period || (activeCategory === "venda" ? " · valor total" : "")}</h3>
+                {!priceEnabled && <>
+                  <p className={styles.filterHint}>Venda, aluguel mensal e diária têm valores de natureza diferente. Escolha a modalidade para filtrar por preço:</p>
+                  <div className={styles.filterGroup} data-price-modality>
+                    <FilterChip label="Comprar" active={false} onClick={() => setCategory("venda")} />
+                    <FilterChip label="Alugar (mês)" active={false} onClick={() => setCategory("aluguel")} />
+                    <FilterChip label="Temporada (noite)" active={false} onClick={() => setCategory("temporada")} />
+                  </div>
+                </>}
+                {priceEnabled && <div className={styles.priceRow}>
                   <input
                     type="number"
                     min="0"
@@ -692,7 +772,7 @@ export function ListingsExplorer({
                     className={styles.priceInput}
                     aria-label="Preço máximo"
                   />
-                </div>
+                </div>}
                 {priceError && <p className={styles.validationError} role="alert">{priceError}</p>}
               </section>
 
@@ -808,11 +888,11 @@ export function ListingsExplorer({
               </button>
               <button
                 type="button"
-                disabled={Boolean(priceError) || loading}
+                disabled={Boolean(priceError) || (loading && !serverMode)}
                 className={styles.modalApplyBtn}
                 onClick={() => setFiltersModalOpen(false)}
               >
-                {loading ? "Carregando imóveis…" : `Ver ${filtered.length} ${filtered.length === 1 ? "imóvel" : "imóveis"}`}
+                {serverMode ? "Ver imóveis" : loading ? "Carregando imóveis…" : `Ver ${totalItems} ${totalItems === 1 ? "imóvel" : "imóveis"}`}
               </button>
             </div>
           </div>
@@ -824,13 +904,13 @@ export function ListingsExplorer({
         <div className={styles.resultsHeader} ref={resultsRef}>
           {showcase ? (
             <span className={styles.resultsCount} role="status" aria-live="polite">
-              {loading ? <span style={{ visibility: "hidden" }} aria-hidden="true">0 imóveis encontrados</span> : <>{filtered.length} {filtered.length === 1 ? "imóvel encontrado" : "imóveis encontrados"}</>}
+              {loading ? <span style={{ visibility: "hidden" }} aria-hidden="true">0 imóveis encontrados</span> : <>{totalItems} {totalItems === 1 ? "imóvel encontrado" : "imóveis encontrados"}</>}
             </span>
           ) : (
             <div className={styles.resultsHeading}>
               <h1 className={styles.resultsTitle}>{resultsTitle}</h1>
               <p className={styles.resultsCount} role="status" aria-live="polite">
-                {loading ? "Buscando imóveis…" : loadError ? "" : `${countLabel} ${filtered.length === 1 ? "encontrado" : "encontrados"}`}
+                {loading ? "Buscando imóveis…" : loadError ? "" : `${countLabel} ${totalItems === 1 ? "encontrado" : "encontrados"}`}
               </p>
             </div>
           )}
@@ -843,7 +923,7 @@ export function ListingsExplorer({
               onChange={(e) => setSortOption(e.target.value as SortOption)}
             >
               {(Object.keys(SORT_LABELS) as SortOption[]).map((option) => (
-                <option key={option} value={option}>
+                <option key={option} value={option} disabled={!priceEnabled && option.startsWith("price")}>
                   {SORT_LABELS[option]}
                 </option>
               ))}
@@ -856,7 +936,7 @@ export function ListingsExplorer({
         <ListingSkeletons explore={!showcase} />
       ) : loadError ? (
         <ErrorState message="Tente novamente em alguns instantes. Seus filtros continuam aplicados." />
-      ) : filtered.length === 0 ? (
+      ) : pageListings.length === 0 ? (
         <div className={styles.emptyStateContainer}>
           <Filter size={32} className={styles.emptyIcon} />
           <p className={styles.emptyTitle}>Nenhum imóvel encontrado</p>
@@ -878,9 +958,9 @@ export function ListingsExplorer({
           <Pagination
             page={page}
             totalPages={totalPages}
-            totalItems={filtered.length}
-            pageSize={PAGE_SIZE}
-            itemLabel={filtered.length === 1 ? "imóvel" : "imóveis"}
+            totalItems={totalItems}
+            pageSize={pageSize}
+            itemLabel={totalItems === 1 ? "imóvel" : "imóveis"}
             onPageChange={goToPage}
           />
         </>

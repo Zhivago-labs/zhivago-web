@@ -86,14 +86,21 @@ export async function getListing(id: string, token?: string): Promise<Listing | 
   return res.json();
 }
 
-export function formatPrice(listing: Listing): string {
+/** Unidade do valor pela modalidade: " / mês", " / noite" ou nada (venda = valor total). */
+export function priceUnitSuffix(operationType: string | null | undefined): string {
+  return operationType === "MONTHLY_RENT" ? " / mês" : operationType === "DAILY_RENT" ? " / noite" : "";
+}
+
+export const OPERATION_NAMES: Record<string, string> = { SALE: "Venda", MONTHLY_RENT: "Aluguel mensal", DAILY_RENT: "Temporada" };
+
+/** Valor com a unidade da modalidade (operationType é a fonte; venda = valor total). */
+export function formatPrice(listing: Pick<Listing, "price" | "operationType">): string {
   const value = listing.price.toLocaleString("pt-BR", {
     style: "currency",
     currency: "BRL",
     maximumFractionDigits: 0,
   });
-  if (listing.category === "aluguel") {
-    return `${value} / ${listing.billingCycle ?? "noite"}`;
-  }
+  if (listing.operationType === "MONTHLY_RENT") return `${value} / mês`;
+  if (listing.operationType === "DAILY_RENT") return `${value} / noite`;
   return value;
 }

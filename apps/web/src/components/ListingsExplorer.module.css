@@ -915,3 +915,14 @@
   .publicExplorer .sortLabelText { display: none; }
   .publicExplorer .sortSelect { max-width: 168px; }
 }
+
+/* Datas da temporada: total do período nos cartões. */
+.stayDates { display: inline-flex; flex-shrink: 0; gap: 6px; }
+.stayDates label { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-full); background: var(--card-bg); font-size: 13px; font-weight: 600; }
+.stayDates input { border: 0; background: transparent; color: var(--foreground); font: inherit; font-weight: 500; min-height: 34px; }
+.stayDates input[aria-invalid="true"] { color: var(--error); }
+@media (max-width: 640px) {
+  .stayDates { width: 100%; }
+  .stayDates label { flex: 1; min-width: 0; }
+  .stayDates input { min-width: 0; width: 100%; }
+}

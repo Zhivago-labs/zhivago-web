@@ -43,28 +43,25 @@ import {
 } from "@/lib/actions/listings";
 import { thumbnailImgProps } from "@/lib/images";
 import { DiscountModal } from "@/components/dashboard/DiscountModal";
+import { listingStatusLabel, type StateTone } from "@/lib/listing-states";
 import styles from "./MyListingsView.module.css";
 
 /* ───────────────────────── Regras de exibição ───────────────────────── */
 
 type Tone = "green" | "amber" | "slate" | "red" | "indigo" | "sky";
-const STATUS: Record<string, { label: string; hint: string; tone: Tone }> = {
-  APPROVED: { label: "Ativo", hint: "Visível na busca", tone: "green" },
-  PENDING: { label: "Em análise", hint: "Aguardando aprovação", tone: "amber" },
-  DRAFT: { label: "Rascunho", hint: "Não aparece na busca", tone: "slate" },
-  REJECTED: { label: "Rejeitado", hint: "Precisa de ajustes", tone: "red" },
-  SOLD: { label: "Vendido", hint: "Negócio fechado", tone: "indigo" },
-  RENTED: { label: "Alugado", hint: "Ocupado por inquilino", tone: "sky" },
-  REMOVED: { label: "Arquivado", hint: "Fora da busca; histórico preservado", tone: "slate" },
+// Publicação e disponibilidade com rótulos próprios (lib/listing-states.ts).
+const TONE: Record<StateTone, Tone> = { slate: "slate", amber: "amber", green: "green", red: "red", blue: "indigo", violet: "sky" };
+const statusOf = (status: string) => {
+  const info = listingStatusLabel(status);
+  return { ...info, tone: TONE[info.tone] };
 };
-const statusOf = (status: string) => STATUS[status] ?? { label: status, hint: "", tone: "slate" as Tone };
 
 const FILTERS = [
   { id: "all", label: "Todos", match: () => true },
-  { id: "active", label: "Ativos", match: (s: string) => s === "APPROVED" },
-  { id: "pending", label: "Em análise", match: (s: string) => s === "PENDING" },
+  { id: "active", label: "Disponíveis", match: (s: string) => s === "APPROVED" },
+  { id: "pending", label: "Aguardando aprovação", match: (s: string) => s === "PENDING" },
   { id: "draft", label: "Rascunhos", match: (s: string) => s === "DRAFT" },
-  { id: "rejected", label: "Rejeitados", match: (s: string) => s === "REJECTED" },
+  { id: "rejected", label: "Devolvidos", match: (s: string) => s === "REJECTED" },
   { id: "closed", label: "Encerrados", match: (s: string) => ["SOLD", "RENTED", "REMOVED"].includes(s) },
 ] as const;
 type FilterId = (typeof FILTERS)[number]["id"];

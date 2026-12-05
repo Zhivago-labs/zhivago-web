@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { ADVERTISER_VERIFIED_HINT } from "@/lib/listing-states";
 import {
   ArrowLeft,
   ArrowRight,
@@ -275,7 +276,8 @@ export default async function ListingPage({ params, searchParams }: Params & { s
         name: listing.owner.accountType === "AGENCY" ? listing.owner.companyName || "Imobiliária" : listing.owner.name,
         avatar: listing.owner.accountType === "AGENCY" ? listing.owner.logoUrl ?? null : listing.owner.avatar,
         isAgency: listing.owner.accountType === "AGENCY",
-        verified: listing.owner.verified ?? false,
+        // Verificação documental é da imobiliária (mesma regra do cartão); pessoa física não tem selo.
+        verified: listing.owner.accountType === "AGENCY" && (listing.owner.verified ?? false),
         profileHref: `/imobiliaria/${listing.owner.id}`,
         since: memberSince(listing.owner.createdAt),
         activeListings: listing.owner._count?.listings ?? null,
@@ -488,9 +490,9 @@ export default async function ListingPage({ params, searchParams }: Params & { s
               <span className={styles.advertiserTitle}>{advertiser.name}</span>
               <span className={styles.advertiserKind}>{advertiser.isAgency ? "Imobiliária" : "Anunciante particular"}</span>
               {advertiser.verified && (
-                <span className={styles.verifiedPill}>
+                <span className={styles.verifiedPill} title={ADVERTISER_VERIFIED_HINT}>
                   <ShieldCheck size={12} />
-                  {advertiser.isAgency ? "Imobiliária verificada" : "Conta verificada"}
+                  Imobiliária verificada
                 </span>
               )}
             </div>

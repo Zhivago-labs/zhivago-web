@@ -1,6 +1,6 @@
 import { safeRedirectTarget } from "./safe-redirect";
 
-export const catalogFilters = ["q", "tipo", "categoria", "precoMin", "precoMax", "quartos", "banheiros", "vagas", "comodidades", "anunciante", "ordem", "pagina"] as const;
+export const catalogFilters = ["q", "tipo", "categoria", "precoMin", "precoMax", "quartos", "banheiros", "vagas", "comodidades", "anunciante", "ordem", "pagina", "entrada", "saida"] as const;
 
 export function catalogReturn(value: unknown): string {
   const url = new URL(safeRedirectTarget(value, "/imoveis"), "https://zhivago.invalid");

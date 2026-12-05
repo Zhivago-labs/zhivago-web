@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ListingType } from "@zhivago/shared";
-import { getListings } from "@/lib/api";
 import { getSessionUser } from "@/lib/session";
+import { getCatalogRegions, searchCatalog, SEARCH_PARAMS } from "@/lib/catalog";
 import type { Category } from "@/components/ListingsExplorer";
 import { StreamingListingsExplorer } from "@/components/StreamingListingsExplorer";
 import styles from "./page.module.css";
@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Explorar imóveis" };
 const LISTING_TYPES: ListingType[] = ["casa", "apartamento"];
 
 type Props = {
-  searchParams: Promise<{ q?: string; tipo?: string; categoria?: string; precoMin?: string; precoMax?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 const CATEGORIES: Category[] = ["aluguel", "venda", "temporada"];
@@ -23,32 +23,38 @@ function parsePrice(value?: string): string {
 
 export default async function ImoveisPage({ searchParams }: Props) {
   const user = await getSessionUser();
+  const raw = await searchParams;
+  const params: Record<string, string | undefined> = {};
+  for (const key of SEARCH_PARAMS) {
+    const value = raw[key];
+    params[key] = Array.isArray(value) ? value[0] : value;
+  }
 
-  // Contas de imobiliária são "back-office": gerenciam o próprio inventário
-
-
-  // ?q=&tipo=&categoria=&precoMin=&precoMax= vêm da busca do hero da home — validados aqui e
-  // usados pra inicializar o filtro do ListingsExplorer, em vez de servir só de decoração.
-  const { q, tipo, categoria, precoMin, precoMax } = await searchParams;
+  // Os filtros da URL (inclusive os da busca da home) inicializam a tela; a busca em si é feita
+  // na API — filtros, ordem e paginação no banco, só a página atual vem para cá.
+  const { q, tipo, categoria, precoMin, precoMax } = params;
   const initialType = LISTING_TYPES.includes(tipo as ListingType) ? (tipo as ListingType) : null;
   const initialCategory = CATEGORIES.includes(categoria as Category) ? (categoria as Category) : "todos";
 
-  const result = getListings().then(
-    (listings) => ({ listings, loadError: false }),
+  const result = searchCatalog(params).then(
+    ({ listings, ...search }) => ({ listings, loadError: false, search }),
     () => ({ listings: [], loadError: true }),
   );
+  // Sugestões de localização (bairro, cidade - UF), sem baixar o catálogo.
+  const regions = await getCatalogRegions().then((r) => r.regions, () => []);
 
   return (
     <main className={styles.main}>
       {/* O título (h1) fica no topo dos resultados e descreve a busca atual. */}
       <StreamingListingsExplorer
         result={result}
+        regions={regions}
         isAdmin={user?.role === "ADMIN"}
         initialQuery={q ?? ""}
         initialType={initialType}
         initialCategory={initialCategory}
-        initialMinPrice={parsePrice(precoMin)}
-        initialMaxPrice={parsePrice(precoMax)}
+        initialMinPrice={initialCategory === "todos" ? "" : parsePrice(precoMin)}
+        initialMaxPrice={initialCategory === "todos" ? "" : parsePrice(precoMax)}
       />
     </main>
   );

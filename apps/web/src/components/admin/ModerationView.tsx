@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Camera, ExternalLink, House, MapPin } from "@/components/icons";
-import { getListing } from "@/lib/api";
+import { getListing, OPERATION_NAMES, priceUnitSuffix } from "@/lib/api";
 import { getAdminListings, type AdminListing } from "@/lib/admin-api";
 import { adminDeleteListingAction, approveListingAction, pendingListingAction, rejectListingAction } from "@/lib/actions/admin";
 import { AdminActionButton } from "./AdminActionButton";
@@ -9,9 +9,9 @@ import { adminHref } from "./admin-navigation";
 import styles from "@/app/admin/page.module.css";
 
 export const listingOptions = [
-  { value: "PENDING", label: "Pendentes" },
-  { value: "APPROVED", label: "Aprovados" },
-  { value: "REJECTED", label: "Rejeitados" },
+  { value: "PENDING", label: "Aguardando aprovação" },
+  { value: "APPROVED", label: "Disponíveis" },
+  { value: "REJECTED", label: "Devolvidos" },
   { value: "DRAFT", label: "Rascunhos" },
   { value: "SOLD", label: "Vendidos" },
   { value: "RENTED", label: "Alugados" },
@@ -20,9 +20,9 @@ export const listingOptions = [
 ] as const;
 
 const statuses: Record<string, { label: string; tone: Tone }> = {
-  PENDING: { label: "Em revisão", tone: "warning" },
-  APPROVED: { label: "Aprovado", tone: "positive" },
-  REJECTED: { label: "Rejeitado", tone: "danger" },
+  PENDING: { label: "Aguardando aprovação", tone: "warning" },
+  APPROVED: { label: "Publicado · disponível", tone: "positive" },
+  REJECTED: { label: "Devolvido para ajustes", tone: "danger" },
   DRAFT: { label: "Rascunho", tone: "neutral" },
   SOLD: { label: "Vendido", tone: "accent" },
   RENTED: { label: "Alugado", tone: "accent" },
@@ -68,7 +68,7 @@ function ListingCard({ listing, href }: { listing: AdminListing; href: string })
         <h3><Link href={href}>{listing.name}</Link></h3>
         <p><MapPin size={15} /> {listing.location}</p>
         <strong className={styles.listingPrice}>{currency.format(listing.price)}
-          {listing.billingCycle && <small> / {listing.billingCycle}</small>}
+          {priceUnitSuffix(listing.operationType) && <small>{priceUnitSuffix(listing.operationType)}</small>}
         </strong>
         <p>{listing.organization?.name ?? listing.owner?.name ?? "Anunciante indisponível"}</p>
         <div className={styles.listingFooter}>
@@ -106,8 +106,8 @@ async function ListingDetail({ token, id, back }: { token: string; id: string; b
             )}
             <div className={styles.detailContent}>
               <dl className={styles.facts}>
-                <div><dt>Valor</dt><dd>{currency.format(listing.price)}{listing.billingCycle && ` / ${listing.billingCycle}`}</dd></div>
-                <div><dt>Categoria</dt><dd className={styles.capitalize}>{listing.category}</dd></div>
+                <div><dt>Valor</dt><dd>{currency.format(listing.price)}{priceUnitSuffix(listing.operationType)}</dd></div>
+                <div><dt>Modalidade</dt><dd>{OPERATION_NAMES[listing.operationType] ?? listing.operationType}</dd></div>
                 <div><dt>Anunciante</dt><dd>{listing.organization?.name ?? listing.owner?.name ?? "—"}</dd></div>
                 <div><dt>Cadastro</dt><dd>{date.format(new Date(listing.createdAt))}</dd></div>
                 <div><dt>Quartos e banheiros</dt><dd>{listing.bedrooms} quarto(s), {listing.bathrooms} banheiro(s)</dd></div>

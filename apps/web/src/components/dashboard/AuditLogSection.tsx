@@ -7,6 +7,8 @@ const ACTION_LABELS: Record<string, string> = {
   BUILDING_BACKUP_CHANGED: "Backup do empreendimento alterado",
   LISTING_ORG_APPROVED: "Anúncio aprovado",
   LISTING_ORG_REJECTED: "Anúncio rejeitado",
+  MEMBER_REMOVED: "Integrante removido da equipe",
+  MEMBER_LEFT: "Integrante saiu da equipe",
 };
 
 /** Log de auditoria da organização (seção 125 da spec) — só OWNER/ADMIN veem esta seção. */

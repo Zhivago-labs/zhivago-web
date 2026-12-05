@@ -5,11 +5,13 @@ import { InviteMemberForm } from "./InviteMemberForm";
 import { CancelInviteButton } from "./CancelInviteButton";
 import { ReassignAgentSelect } from "./ReassignAgentSelect";
 import { RemoveMemberButton } from "./RemoveMemberButton";
+import { LeaveTeamButton } from "./LeaveTeamButton";
 import { LeadDistributionModeToggle } from "./LeadDistributionModeToggle";
 import { ReceiveLeadsToggle } from "./ReceiveLeadsToggle";
 import type { MyOrganization, OrganizationListing } from "@/lib/organizations-api";
 import type { OwnedListing } from "@/lib/listings-api";
 import type { OrganizationInvite } from "@zhivago/shared";
+import { listingStatusLabel } from "@/lib/listing-states";
 import styles from "./TeamSection.module.css";
 
 export const ROLE_LABELS: Record<string, string> = {
@@ -20,7 +22,7 @@ export const ROLE_LABELS: Record<string, string> = {
   ASSISTANT: "Assistente",
 };
 
-const STATUS_LABELS: Record<string, string> = { DRAFT: "Rascunho", PENDING: "Em análise", APPROVED: "Publicado", REJECTED: "Rejeitado", SOLD: "Vendido", RENTED: "Alugado" };
+
 const RECEIVES_LEADS_ROLES = ["OWNER", "MANAGER", "BROKER"]; // mesma regra de elegibilidade da API
 
 function initials(name: string) {
@@ -41,7 +43,7 @@ function ListingRow({ listing, children }: { listing: OwnedListing; children?: R
         <strong>{listing.name}</strong>
         <span>{listing.location}</span>
       </div>
-      <span className={styles.statusBadge} data-status={listing.status}>{STATUS_LABELS[listing.status] ?? listing.status}</span>
+      <span className={styles.statusBadge} data-status={listing.status}>{listingStatusLabel(listing.status).label}</span>
       {children}
     </li>
   );
@@ -115,6 +117,7 @@ export function TeamSection({
                   {canManageTeam && member.role !== "OWNER" && !isMe && (
                     <RemoveMemberButton userId={member.userId} name={name} />
                   )}
+                  {isMe && member.role !== "OWNER" && <LeaveTeamButton organizationName={organization.name} />}
                 </div>
               </li>
             );

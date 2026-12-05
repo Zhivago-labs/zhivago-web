@@ -1,4 +1,6 @@
 // Rótulos e cores compartilhados pelas telas da área da imobiliária.
+import { listingStatusLabel } from "@/lib/listing-states";
+
 export type Tone = "accent" | "blue" | "amber" | "green" | "violet" | "red" | "slate";
 
 const AVATAR_TONES: Tone[] = ["accent", "blue", "violet", "green", "amber"];
@@ -17,8 +19,12 @@ export function avatarTone(name: string): Tone {
 export const STAGE_LABELS: Record<string, string> = { NEW: "Novo", CONTACTED: "Contatado", QUALIFIED: "Qualificado", VISIT_SCHEDULED: "Visita agendada", PROPOSAL: "Proposta", NEGOTIATION: "Negociação", WON: "Ganho", LOST: "Perdido" };
 export const STAGE_TONES: Record<string, Tone> = { NEW: "accent", CONTACTED: "blue", QUALIFIED: "blue", VISIT_SCHEDULED: "amber", PROPOSAL: "amber", NEGOTIATION: "violet", WON: "green", LOST: "slate" };
 
-export const LISTING_STATUS_LABELS: Record<string, string> = { DRAFT: "Rascunho", PENDING: "Em análise", APPROVED: "Publicado", REJECTED: "Rejeitado", SOLD: "Vendido", RENTED: "Alugado" };
-export const LISTING_STATUS_TONES: Record<string, Tone> = { DRAFT: "slate", PENDING: "amber", APPROVED: "green", REJECTED: "red", SOLD: "blue", RENTED: "violet" };
+// Rótulo de um só status em listas compactas (lib/listing-states.ts): fora do ar diz a publicação
+// (rascunho, aguardando aprovação, devolvido, arquivado); no ar diz a disponibilidade.
+const LISTING_STATUSES = ["DRAFT", "PENDING", "APPROVED", "REJECTED", "SOLD", "RENTED", "REMOVED"] as const;
+export const LISTING_STATUS_LABELS: Record<string, string> = Object.fromEntries(LISTING_STATUSES.map((s) => [s, listingStatusLabel(s).label]));
+export const LISTING_STATUS_HINTS: Record<string, string> = Object.fromEntries(LISTING_STATUSES.map((s) => [s, listingStatusLabel(s).hint]));
+export const LISTING_STATUS_TONES: Record<string, Tone> = Object.fromEntries(LISTING_STATUSES.map((s) => [s, listingStatusLabel(s).tone]));
 
 // Fuso único da imobiliária para leitura de datas (o servidor da web roda em UTC).
 export const BUSINESS_TIME_ZONE = "America/Sao_Paulo";

@@ -315,3 +315,32 @@ export async function reassignListingAgentAction(
 
   revalidatePath("/equipe");
 }
+
+/**
+ * Sair da equipe por conta própria (quem não é o proprietário). A API transfere o atendimento
+ * (imóveis, clientes, tarefas) para a equipe e revoga o acesso; a conta segue com a pessoa, que
+ * pode entrar em outra imobiliária depois.
+ */
+export async function leaveOrganizationAction(
+  _prevState: OrgFormState,
+  _formData: FormData
+): Promise<OrgFormState> {
+  const token = await getToken();
+  if (!token) return { error: "Sessão expirada. Faça login novamente." };
+
+  try {
+    const res = await fetch(`${getApiUrl()}/organizations/leave`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) {
+      const data = await res.json().catch(() => null);
+      return { error: extractErrorMessage(data, "Não foi possível sair da equipe.") };
+    }
+  } catch {
+    return { error: "Não foi possível conectar ao servidor. Tente novamente." };
+  }
+
+  revalidatePath("/", "layout");
+  redirect("/dashboard");
+}

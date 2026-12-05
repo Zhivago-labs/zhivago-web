@@ -14,9 +14,9 @@ import { RejectListingButton } from "@/components/admin/RejectListingButton";
 import styles from "./ModerateListingModal.module.css";
 
 const STATUS_LABEL: Record<string, { label: string; color: string }> = {
-  APPROVED: { label: "Aprovado", color: "#22c55e" },
-  PENDING: { label: "Pendente", color: "#f59e0b" },
-  REJECTED: { label: "Rejeitado", color: "#ef4444" },
+  APPROVED: { label: "Publicado · disponível", color: "#22c55e" },
+  PENDING: { label: "Aguardando aprovação", color: "#f59e0b" },
+  REJECTED: { label: "Devolvido para ajustes", color: "#ef4444" },
   SOLD: { label: "Vendido", color: "#64748b" },
   RENTED: { label: "Alugado", color: "#64748b" },
 };

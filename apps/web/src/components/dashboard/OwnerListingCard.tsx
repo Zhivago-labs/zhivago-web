@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { priceUnitSuffix } from "@/lib/api";
 import Link from "next/link";
 import { Eye, MessageCircle, Tag, Edit3, Copy } from "@/components/icons";
 import type { OwnedListing } from "@/lib/listings-api";
@@ -17,17 +18,11 @@ import { ActionForm } from "@/components/ActionForm";
 import { ConfirmSubmitButton } from "./ConfirmSubmitButton";
 import { RejectListingButton } from "../admin/RejectListingButton";
 import { DiscountModal } from "./DiscountModal";
+import { listingStatusLabel, type StateTone } from "@/lib/listing-states";
 import styles from "./OwnerListingCard.module.css";
 
-const STATUS_LABEL: Record<string, { label: string; color: string }> = {
-  DRAFT: { label: "Rascunho", color: "#64748b" },
-  APPROVED: { label: "Aprovado", color: "#22c55e" },
-  PENDING: { label: "Em análise", color: "#f59e0b" },
-  REJECTED: { label: "Rejeitado", color: "#ef4444" },
-  REMOVED: { label: "Arquivado", color: "#9ca3af" },
-  SOLD: { label: "Vendido", color: "#6366f1" },
-  RENTED: { label: "Alugado", color: "#0ea5e9" },
-};
+// Publicação e disponibilidade com rótulos próprios (lib/listing-states.ts).
+const TONE_COLOR: Record<StateTone, string> = { slate: "#64748b", amber: "#f59e0b", green: "#22c55e", red: "#ef4444", blue: "#6366f1", violet: "#0ea5e9" };
 
 export function OwnerListingCard({
   listing,
@@ -38,7 +33,8 @@ export function OwnerListingCard({
 }) {
   const [discountModalOpen, setDiscountModalOpen] = useState(false);
 
-  const status = STATUS_LABEL[listing.status] ?? { label: listing.status, color: "#9ca3af" };
+  const statusInfo = listingStatusLabel(listing.status);
+  const status = { label: statusInfo.label, color: TONE_COLOR[statusInfo.tone] };
   const price = listing.price.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 
   const hasDiscount = Boolean(
@@ -77,7 +73,7 @@ export function OwnerListingCard({
             )}
             <span className={styles.price}>
               {price}
-              {listing.category === "aluguel" ? ` / ${listing.billingCycle ?? "noite"}` : ""}
+              {priceUnitSuffix(listing.operationType)}
             </span>
             {hasDiscount && <span className={styles.discountTag}>{discountPercent}% OFF</span>}
           </div>

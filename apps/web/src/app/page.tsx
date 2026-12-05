@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import type { Listing } from "@zhivago/shared";
-import { getListings } from "@/lib/api";
+import { getCatalogHome, type CatalogHome } from "@/lib/catalog";
 import { getSessionUser } from "@/lib/session";
 import { thumbnailUrl } from "@/lib/images";
 import { ModalitiesSection, type ModalityTile } from "@/components/landing/ModalitiesSection";
@@ -16,7 +16,6 @@ import { AgencyTeaserSection } from "@/components/landing/AgencyTeaserSection";
 import { FaqSection } from "@/components/landing/FaqSection";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { fraunces, inter } from "@/components/landing/fonts";
-import { byRelevance, citySummaries, eligiblePublicListings, locationSuggestions } from "@/components/landing/home-data";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -43,42 +42,35 @@ export default async function LandingPage() {
     redirect(isAgencyAccount ? "/dashboard" : "/imoveis");
   }
 
-  let listings: Listing[] = [];
+  // Resumo calculado na API (destaques com foto, contagens e fotos por modalidade e cidade,
+  // sugestões do "Onde") — a home não baixa mais o catálogo inteiro.
+  let home: CatalogHome = { featured: [], modalities: [], cities: [], suggestions: [], total: 0 };
   let loadError = false;
   try {
-    listings = eligiblePublicListings(await getListings());
+    home = await getCatalogHome();
   } catch {
     loadError = true;
   }
 
-  // Destaques só com foto — um card sem imagem não vende o imóvel na vitrine da home.
-  const featured = listings
-    .filter((listing) => listing.images.length > 0)
-    .sort(byRelevance)
-    .slice(0, FEATURED_LIMIT);
-
-  // Foto e contagem reais de cada modalidade e de cada cidade (sempre do imóvel mais relevante).
-  const withPhotos = listings.filter((listing) => listing.images.length > 0).sort(byRelevance);
-  const modalityTiles: ModalityTile[] = MODALITIES.map(({ operationType, ...tile }) => ({
-    ...tile,
-    count: listings.filter((listing) => listing.operationType === operationType).length,
-    image: withPhotos.find((listing) => listing.operationType === operationType)?.images[0]?.url ?? null,
-  }));
+  const featured = home.featured.slice(0, FEATURED_LIMIT);
+  const modalityTiles: ModalityTile[] = MODALITIES.map(({ operationType, ...tile }) => {
+    const summary = home.modalities.find((m) => m.operationType === operationType);
+    return { ...tile, count: summary?.count ?? 0, image: summary?.image ?? null };
+  });
   const cityImages: Record<string, string> = {};
-  for (const listing of withPhotos) {
-    const city = listing.cidade?.trim();
-    const thumb = thumbnailUrl(listing.images[0]?.url);
-    if (city && thumb && !cityImages[city]) cityImages[city] = thumb;
+  for (const city of home.cities) {
+    const thumb = thumbnailUrl(city.image ?? undefined);
+    if (thumb) cityImages[city.query] = thumb;
   }
 
   return (
     <div className={`${styles.landingRoot} ${fraunces.variable} ${inter.variable}`}>
       <LandingNav />
       <main>
-        <HomeHero suggestions={locationSuggestions(listings)} />
+        <HomeHero suggestions={home.suggestions} />
         <FeaturedListingsSection listings={featured} loadError={loadError} />
         <ModalitiesSection tiles={modalityTiles} />
-        <LocationsSection cities={citySummaries(listings)} images={cityImages} />
+        <LocationsSection cities={home.cities.map(({ label, query, count }) => ({ label, query, count }))} images={cityImages} />
         <WhyZhivagoSection />
         <ChatSection />
         <ListYourPropertySection />

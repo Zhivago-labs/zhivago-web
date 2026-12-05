@@ -5,6 +5,7 @@ import { advertiserName } from "@/lib/advertiser";
 import Link from "next/link";
 import { BedDouble, Droplet, Car, Maximize2, BadgeCheck, ChevronLeft, ChevronRight, Images } from "@/components/icons";
 import type { Listing } from "@zhivago/shared";
+import type { CatalogStay } from "@/lib/catalog";
 import { formatPrice } from "@/lib/api";
 import { catalogRegion } from "@/lib/catalog-region";
 import { listingHref, rememberCatalogCard } from "@/lib/catalog-navigation";
@@ -39,7 +40,7 @@ export function ListingCard({
   explore = false,
   returnTo,
 }: {
-  listing: Listing;
+  listing: Listing & { stay?: CatalogStay | undefined };
   isAdmin?: boolean;
   // Primeiros cards da tela: foto baixa na hora, com prioridade, em vez de esperar o lazy loading.
   priority?: boolean;
@@ -120,8 +121,11 @@ export function ListingCard({
   ].filter((feature): feature is string => Boolean(feature));
   // Custo real além do preço anunciado — o que os portais mostram logo abaixo do valor.
   const iptuMonthly = listing.iptuMonthly ?? (listing.iptuAnnual ? listing.iptuAnnual / 12 : null);
-  const costNote =
-    listing.operationType === "MONTHLY_RENT" && (listing.condoFee || iptuMonthly)
+  // Busca de temporada com datas: o total do período (noites × diária + limpeza) vem da API.
+  const stay = listing.operationType === "DAILY_RENT" ? listing.stay : undefined;
+  const costNote = stay
+    ? `Total ${brl(stay.total)} por ${stay.nights} ${stay.nights === 1 ? "noite" : "noites"}${stay.cleaningFee ? " com limpeza" : ""}`
+    : listing.operationType === "MONTHLY_RENT" && (listing.condoFee || iptuMonthly)
       ? `Total ${brl(listing.price + (listing.condoFee ?? 0) + (iptuMonthly ?? 0))}/mês com ${[listing.condoFee && "condomínio", iptuMonthly && "IPTU"].filter(Boolean).join(" e ")}`
       : listing.operationType === "SALE" && (listing.condoFee || listing.iptuAnnual)
         ? [listing.condoFee && `Condomínio ${brl(listing.condoFee)}`, listing.iptuAnnual && `IPTU ${brl(listing.iptuAnnual)}/ano`].filter(Boolean).join(" · ")
