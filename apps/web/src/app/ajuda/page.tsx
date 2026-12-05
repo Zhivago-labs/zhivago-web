@@ -11,13 +11,17 @@ export default function AjudaPage() {
     <LegalPageLayout title="Central de Ajuda">
       <p>
         Reunimos aqui as dúvidas mais comuns sobre a Zhivago. Se você não encontrar o que
-        procura, fale com a gente pelo chat da plataforma ou pelo e-mail de suporte.
+        procura, fale com a gente pelo e-mail de suporte.
       </p>
 
       <h2>Perguntas frequentes</h2>
       <HelpFaq />
 
       <h2>Ainda precisa de ajuda?</h2>
+      <p>
+        Dúvida sobre um imóvel (visita, valor, disponibilidade)? Abra o anúncio e use
+        “Conversar com o anunciante”: o chat do site liga você a quem anuncia.
+      </p>
       <p>
         Envie um e-mail para{" "}
         <a href="mailto:suporte@zhivago.com.br">suporte@zhivago.com.br</a> descrevendo sua

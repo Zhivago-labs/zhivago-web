@@ -1569,6 +1569,8 @@ export function NewListingForm({ myOrg, buildings, userId, listing, returnTo }: 
               <button type="button" className={styles.btnSecondary} disabled={pending || savingDraft} onClick={saveDraft} title="Salvar rascunho">
                 {savingDraft ? <LoaderCircle size={16} className={styles.spin} aria-hidden="true" /> : <Save size={16} aria-hidden="true" />}
                 <span className={styles.hideSm}>{savingDraft ? "Salvando…" : "Salvar rascunho"}</span>
+                {/* No celular, palavra curta em vez de só o ícone de disquete. */}
+                <span className={styles.showSm}>{savingDraft ? "Salvando…" : "Salvar"}</span>
               </button>
             )}
             {isEdit ? (

@@ -713,9 +713,10 @@
 @media (max-width: 600px) { .showcaseGrid { grid-template-columns: minmax(0, 1fr); } }
 .showcaseExplorer .modalOverlay { z-index:1100; }
 @media (max-width:600px) {
-  .showcaseExplorer .filtersBar { flex-wrap:nowrap; overflow-x:auto; padding:4px; }
+  /* Atalhos quebram linha (como no catálogo): nada cortado na borda da tela. */
+  .showcaseExplorer .filtersBar { flex-wrap:wrap; padding:4px; }
   .showcaseExplorer .filtersBar > * { flex-shrink:0; }
-  .showcaseExplorer .filterGroup { flex-wrap:nowrap; }
+  .showcaseExplorer .filterGroup { flex-wrap:wrap; }
 }
 
 /* ─── COMUM (vitrine da imobiliária e exploração) ─────────────────────────── */
@@ -887,12 +888,15 @@
     grid-column: 2;
     grid-row: 1;
     position: relative;
-    display: grid;
-    place-items: center;
-    width: 48px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     height: 48px;
+    padding: 0 16px;
     border: 1px solid var(--border);
-    border-radius: 50%;
+    border-radius: var(--radius-full);
+    font-size: 14px;
+    font-weight: 600;
     background: var(--card-bg);
     color: var(--foreground);
     cursor: pointer;
@@ -901,7 +905,9 @@
   .toolbar .modeTabs { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .modeTab { padding: 0 6px; font-size: 13.5px; }
   .toolbar .filtersBar .advancedToggleBtn:not(.quickPrice) { display: none; }
-  .toolbar .filtersBar { margin: -2px -16px; padding: 2px 16px; }
+  /* Atalhos quebram linha no celular: nada fica escondido além da borda (antes rolavam de lado sem indicação). */
+  .toolbar .filtersBar { flex-wrap: wrap; overflow-x: visible; }
+  .toolbar .filterGroup { flex-wrap: wrap; }
   .publicExplorer .grid { grid-template-columns: minmax(0, 1fr); row-gap: 32px; }
   .publicExplorer .resultsHeader { align-items: flex-end; flex-wrap: nowrap; padding-top: 4px; scroll-margin-top: 230px; }
   .resultsTitle { font-size: 20px; }

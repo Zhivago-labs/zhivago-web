@@ -32,12 +32,12 @@ Cada item marcado `[x]` diz onde ficou a correção. Publicação: push na `main
 
 ## 4. Prioridade baixa
 
-- [ ] **4.1 Filtros rápidos cortados no celular e botão de filtros só com ícone** (`ListingsExplorer.tsx` ~565).
-- [ ] **4.2 Capa vazia da vitrine ocupa muito espaço** (`app/imobiliaria/[id]/page.tsx` ~47): altura menor sem imagem.
-- [ ] **4.3 Início: preço desabilitado em "Todos" sem explicação visível** (`components/landing/HomeHero.tsx`).
-- [ ] **4.4 Código de 6 dígitos sem teclado numérico e sem checagem de dígitos** (`components/auth/ResetPasswordForm.tsx`).
-- [ ] **4.5 "Salvar rascunho" só com ícone no celular** (`components/listings/NewListingForm.tsx` ~1569).
-- [ ] **4.6 Ajuda cita chat mas só oferece e-mail** em "Ainda precisa de ajuda?" (`app/ajuda/page.tsx`).
+- [x] **4.1 Filtros rápidos cortados no celular e botão de filtros só com ícone** (`ListingsExplorer.tsx` ~565). _Feito em 05/12 (local):_ no celular os atalhos quebram linha (catálogo e vitrine), nada fica cortado na borda; o botão de filtros mostra a palavra "Filtros". Conferido em 390 px.
+- [x] **4.2 Capa vazia da vitrine ocupa muito espaço** (`app/imobiliaria/[id]/page.tsx` ~47): altura menor sem imagem. _Feito em 05/12 (local):_ sem imagem, a capa vira uma faixa de 72 px (56 px no celular) em vez de 160/112 px.
+- [x] **4.3 Início: preço desabilitado em "Todos" sem explicação visível** (`components/landing/HomeHero.tsx`). _Feito em 05/12 (local):_ com "Todos" o campo desabilitado mostra "Escolha a operação antes"; ao escolher a operação volta a "Qualquer valor" com as faixas.
+- [x] **4.4 Código de 6 dígitos sem teclado numérico e sem checagem de dígitos** (`components/auth/ResetPasswordForm.tsx`). _Feito em 05/12 (local):_ teclado numérico (`inputMode`), preenchimento automático do código, só aceita dígitos (colar "123 45-6" vira "123456") e o envio confere 6 dígitos.
+- [x] **4.5 "Salvar rascunho" só com ícone no celular** (`components/listings/NewListingForm.tsx` ~1569). _Feito em 05/12 (local):_ no celular o botão mostra "Salvar" ao lado do ícone (no computador continua "Salvar rascunho").
+- [x] **4.6 Ajuda cita chat mas só oferece e-mail** em "Ainda precisa de ajuda?" (`app/ajuda/page.tsx`). _Feito em 05/12 (local):_ o texto não promete mais chat com o suporte (não existe); orienta usar "Conversar com o anunciante" para dúvidas de imóvel e o e-mail para o resto.
 
 ---
 

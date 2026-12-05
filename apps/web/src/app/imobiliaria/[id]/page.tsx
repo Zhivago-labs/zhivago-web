@@ -48,7 +48,7 @@ export default async function AgencyPage({ params }: Params) {
       <Link href="/">Início</Link><span aria-hidden="true">/</span><Link href="/imoveis">Imóveis</Link><span aria-hidden="true">/</span><span aria-current="page">{name}</span>
     </nav>
     <header>
-      <div className={styles.cover}>
+      <div className={`${styles.cover} ${cover ? "" : styles.coverEmpty}`}>
         {cover && <Image unoptimized priority src={cover} alt={`Capa de ${name}`} width={1200} height={220} className={styles.coverImage} />}
       </div>
       <div className={styles.identity}>

@@ -21,7 +21,7 @@ export function ResetPasswordForm({ initialEmail }: { initialEmail?: string }) {
       setError("Preencha todos os campos.");
       return;
     }
-    if (token.trim().length !== 6) {
+    if (!/^\d{6}$/.test(token)) {
       setError("O código de verificação deve possuir exatamente 6 dígitos.");
       return;
     }
@@ -100,11 +100,14 @@ export function ResetPasswordForm({ initialEmail }: { initialEmail?: string }) {
             id="token"
             name="token"
             type="text"
-            maxLength={6}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            pattern="\d{6}"
             placeholder="000000"
             required
             value={token}
-            onChange={(e) => setToken(e.target.value)}
+            // Só dígitos: colar "123 456" ou "123-456" do e-mail vira "123456" (sem maxLength, que cortaria a colagem antes).
+            onChange={(e) => setToken(e.target.value.replace(/\D/g, "").slice(0, 6))}
             className={styles.airbnbInput}
           />
         </div>

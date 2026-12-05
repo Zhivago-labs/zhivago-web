@@ -567,6 +567,7 @@ export function ListingsExplorer({
           <button type="button" className={styles.mobileFiltersBtn} onClick={() => setFiltersModalOpen(true)}
             aria-label={activeAdvancedCount > 0 ? `Filtros, ${activeAdvancedCount} ativos` : "Filtros"}>
             <SlidersHorizontal size={18} aria-hidden="true" />
+            <span aria-hidden="true">Filtros</span>
             {activeAdvancedCount > 0 && <span className={styles.activeBadge}>{activeAdvancedCount}</span>}
           </button>
         )}

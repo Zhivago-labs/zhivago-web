@@ -138,7 +138,7 @@ export function HomeHero({ suggestions }: { suggestions: string[] }) {
                 disabled={!operation}
                 aria-describedby={!operation ? "home-preco-hint" : undefined}
               >
-                <option value="">Qualquer valor</option>
+                <option value="">{operation ? "Qualquer valor" : "Escolha a operação antes"}</option>
                 {operation &&
                   PRICE_RANGES[operation].map((range) => (
                     <option key={range.value} value={range.value}>
