@@ -116,7 +116,10 @@ export function ExternalContactsView({
                     const wa = c.phone ? whatsappHref(c.phone) : null;
                     return (
                       <tr key={c.id}>
-                        <td><strong>{c.name}</strong><span className={styles.sub}>Registrado em {when(c.createdAt)}{c.createdBy ? ` por ${c.createdBy.user.name}` : ""}</span></td>
+                        <td>
+                          <strong>{c.name}</strong>{c.interestForm && <Link className={ext.badge} href="/empresa/fichas?status=RECEIVED" title="O próprio cliente preencheu a ficha de interesse">via ficha</Link>}
+                          <span className={styles.sub}>{c.interestForm ? "Ficha enviada" : "Registrado"} em {when(c.createdAt)}{c.createdBy ? ` ${c.interestForm ? "· link de" : "por"} ${c.createdBy.user.name}` : ""}</span>
+                        </td>
                         <td>
                           {c.phone && <span className={styles.contactValue}><a href={`tel:${c.phone.replace(/[^+\d]/g, "")}`}>{c.phone}</a>{wa && <a className={styles.linkBtn} href={wa} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp de ${c.name}`}>WhatsApp</a>}</span>}
                           {c.email && <span className={styles.sub}><a href={`mailto:${c.email}`}>{c.email}</a></span>}

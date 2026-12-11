@@ -211,3 +211,18 @@ function toIsoFromLocal(value: string): string {
   const withSeconds = value.length === 16 ? `${value}:00` : value;
   return new Date(`${withSeconds}${BUSINESS_UTC_OFFSET}`).toISOString();
 }
+
+/**
+ * Cliente logado clicou no WhatsApp de um anúncio: registra a intenção (o servidor ignora imóvel de
+ * pessoa física, a própria equipe e visitante sem login). Silencioso: nunca atrapalha o clique.
+ */
+export async function recordWhatsAppIntentAction(listingId: string): Promise<void> {
+  if (typeof listingId !== "string" || !listingId || listingId.length > 64) return;
+  const token = await getToken();
+  if (!token) return;
+  await fetch(`${getApiUrl()}/leads/intent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ listingId, channel: "WHATSAPP" }),
+  }).catch(() => null);
+}

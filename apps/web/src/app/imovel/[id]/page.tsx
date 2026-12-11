@@ -46,6 +46,9 @@ import { catalogReturn, listingHref } from "@/lib/catalog-navigation";
 import { HouseRules } from "@/components/listing/HouseRules";
 import { RecordRecentView } from "@/components/listing/RecordRecentView";
 import { MapEmbed } from "@/components/listing/MapEmbed";
+import { WhatsAppContactLink } from "@/components/listing/WhatsAppContactLink";
+import { listingWhatsApp } from "@/lib/listing-whatsapp";
+import { headers } from "next/headers";
 import styles from "./page.module.css";
 
 type Params = { params: Promise<{ id: string }> };
@@ -239,11 +242,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   };
 }
 
-function whatsAppLink(listing: Listing): string | null {
-  if (!listing.owner?.phone) return null;
-  const phone = listing.owner.phone.replace(/\D/g, "");
-  const message = `Olá ${listing.owner.name}, tenho interesse no imóvel "${listing.name}"!`;
-  return `https://wa.me/55${phone}?text=${encodeURIComponent(message)}`;
+/** Endereço público desta página, para ir na mensagem do WhatsApp. */
+async function pageUrl(id: string): Promise<string | null> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  if (!host) return null;
+  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}/imovel/${id}`;
 }
 
 function memberSince(iso: string | undefined): string | null {
@@ -264,8 +269,10 @@ export default async function ListingPage({ params, searchParams }: Params & { s
   // faixa de preço, nunca sugere modalidade comercial incompatível.
   const similarListings = await getSimilarListings(listing.id);
 
-  const whatsapp = whatsAppLink(listing);
+  const whatsapp = listingWhatsApp(listing, await pageUrl(listing.id));
   const user = await getSessionUser();
+  // Só cliente logado gera registro de intenção (o servidor ainda ignora a própria equipe).
+  const trackWhatsApp = !!user && !!listing.organization;
   // Só com sessão: sem login, user?.id e owner?.id (imóvel de imobiliária) seriam ambos undefined.
   const isOwner = !!user && (user.id === listing.owner?.id || (!!listing.agentId && user.id === listing.agentId));
 
@@ -521,19 +528,21 @@ export default async function ListingPage({ params, searchParams }: Params & { s
             </Link>
           </div>
 
-          {listing.owner?.phone && (
+          {(listing.owner?.phone || whatsapp) && (
             <div className={styles.phoneList}>
-              <a href={`tel:+55${listing.owner.phone.replace(/\D/g, "")}`} className={styles.phoneRow}>
-                <Phone size={17} />
-                <span>{listing.owner.phone}</span>
-                <span className={styles.phoneAction}>Ligar</span>
-              </a>
-              {whatsapp && (
-                <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={styles.phoneRow}>
-                  <MessageCircle size={17} />
+              {listing.owner?.phone && (
+                <a href={`tel:+55${listing.owner.phone.replace(/\D/g, "")}`} className={styles.phoneRow}>
+                  <Phone size={17} />
                   <span>{listing.owner.phone}</span>
-                  <span className={styles.phoneAction}>WhatsApp</span>
+                  <span className={styles.phoneAction}>Ligar</span>
                 </a>
+              )}
+              {whatsapp && (
+                <WhatsAppContactLink href={whatsapp.href} listingId={listing.id} track={trackWhatsApp} className={styles.phoneRow}>
+                  <MessageCircle size={17} />
+                  <span>{whatsapp.display}</span>
+                  <span className={styles.phoneAction}>WhatsApp</span>
+                </WhatsAppContactLink>
               )}
             </div>
           )}
@@ -695,9 +704,9 @@ export default async function ListingPage({ params, searchParams }: Params & { s
         </div>
         <div className={styles.footerActions}>
           {whatsapp && !closedLabel && (
-            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={styles.whatsappButton}>
+            <WhatsAppContactLink href={whatsapp.href} listingId={listing.id} track={trackWhatsApp} className={styles.whatsappButton}>
               WhatsApp
-            </a>
+            </WhatsAppContactLink>
           )}
           {isOwner ? null : closedLabel ? (
             <span className={styles.disabledButton}>Imóvel {closedLabel.toLowerCase()}</span>

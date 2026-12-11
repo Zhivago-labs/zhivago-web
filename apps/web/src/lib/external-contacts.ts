@@ -38,6 +38,8 @@ export interface ExternalContact {
   linkedAt: string | null;
   archivedAt: string | null;
   createdAt: string;
+  /** Veio de uma ficha de interesse preenchida pelo próprio cliente. */
+  interestForm?: { id: string; submittedAt: string | null } | null;
   canEdit: boolean;
 }
 

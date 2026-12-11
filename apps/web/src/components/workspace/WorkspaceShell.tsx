@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bell, HomeSimple, Group, ViewColumns3, Building, ChatBubble, Calendar, Settings, Plus, Menu, Xmark, ArrowLeft, User, LogOut, NavArrowLeft, NavArrowRight, Users } from "@/components/icons";
+import { Bell, ClipboardCheck, HomeSimple, Group, ViewColumns3, Building, ChatBubble, Calendar, Settings, Plus, Menu, Xmark, ArrowLeft, User, LogOut, NavArrowLeft, NavArrowRight, Users } from "@/components/icons";
 import type { MyOrganization } from "@/lib/organizations-api";
 import type { SessionUser } from "@/lib/session";
 import { logoutAction } from "@/lib/actions/auth";
@@ -52,6 +52,7 @@ export function WorkspaceShell({ membership, user, hasSeason, initialCollapsed =
       { href: "/empresa", label: "Início", icon: HomeSimple },
       { href: "/empresa/precisa-de-mim", label: "Precisa de mim", icon: Bell },
       { href: "/empresa/contatos", label: "Contatos", icon: Group },
+      { href: "/empresa/fichas", label: "Fichas de interesse", icon: ClipboardCheck },
       { href: "/empresa/mensagens", label: "Conversas", icon: ChatBubble, badge: unreadCount },
       { href: "/imobiliaria", label: "Funil (Kanban)", icon: ViewColumns3 },
     ] },

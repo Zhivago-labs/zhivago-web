@@ -516,7 +516,8 @@ export interface Listing {
   agentId?: string | null;
   createdById?: string | null;
   buildingId?: string | null;
-  organization?: { id: string; name: string; logo: string | null; verified: boolean; createdAt?: string; _count?: { listings: number } } | null;
+  // `whatsapp`: WhatsApp comercial da vitrine — só vem no detalhe do anúncio (`GET /listings/:id`).
+  organization?: { id: string; name: string; logo: string | null; verified: boolean; whatsapp?: string | null; createdAt?: string; _count?: { listings: number } } | null;
   agent?: { id: string; name: string; avatar: string | null } | null;
   createdAt: string;
   updatedAt: string;
