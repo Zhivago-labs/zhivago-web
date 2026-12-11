@@ -96,6 +96,12 @@ body {
   margin: 0;
 }
 
+/* O reset acima zera a margem que o navegador usa para centralizar o <dialog> aberto com
+   showModal(): sem isto os modais ficavam grudados no canto superior esquerdo. */
+dialog {
+  margin: auto;
+}
+
 a {
   color: inherit;
   text-decoration: none;
