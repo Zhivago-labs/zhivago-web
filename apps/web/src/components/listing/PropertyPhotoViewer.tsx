@@ -17,6 +17,7 @@ import {
   ZoomOut,
 } from "@/components/icons";
 import { thumbnailImgProps } from "@/lib/images";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 import { useSmoothImage } from "@/lib/useSmoothImage";
 import { ImageLoadingIndicator } from "./ImageLoadingIndicator";
 import styles from "./PropertyPhotoViewer.module.css";
@@ -62,6 +63,8 @@ export function PropertyPhotoViewer({
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const modeButtonRef = useRef<HTMLButtonElement>(null);
   const lastTapRef = useRef<number>(0);
   const thumbStripRef = useRef<HTMLDivElement>(null);
 
@@ -179,41 +182,22 @@ export function PropertyPhotoViewer({
     setIsDragging(false);
   };
 
-  // Bloqueio do scroll da página, controle de elementos flutuantes e atalhos de teclado (Airbnb style)
-  useEffect(() => {
-    if (!isOpen) {
-      document.body.removeAttribute("data-photo-viewer-open");
-      window.dispatchEvent(new CustomEvent("zhivago:photo-viewer", { detail: { open: false } }));
-      return;
-    }
+  const visible = mounted && isOpen && Boolean(currentImage);
+  useDialogFocus(dialogRef, visible, onClose);
 
+  useEffect(() => {
+    if (!visible) return;
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     document.body.setAttribute("data-photo-viewer-open", "true");
     window.dispatchEvent(new CustomEvent("zhivago:photo-viewer", { detail: { open: true } }));
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-        return;
-      }
-      if (viewMode === "carousel") {
-        if (e.key === "ArrowLeft") goTo(currentIndex - 1);
-        if (e.key === "ArrowRight") goTo(currentIndex + 1);
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown, true);
-
     return () => {
       document.body.style.overflow = originalOverflow;
       document.body.removeAttribute("data-photo-viewer-open");
       window.dispatchEvent(new CustomEvent("zhivago:photo-viewer", { detail: { open: false } }));
-      window.removeEventListener("keydown", handleKeyDown, true);
     };
-  }, [isOpen, currentIndex, goTo, onClose, viewMode]);
+  }, [visible]);
 
   // Centraliza a miniatura ativa
   useEffect(() => {
@@ -245,6 +229,15 @@ export function PropertyPhotoViewer({
         top: `${headerHeight}px`,
         height: `calc(100dvh - ${headerHeight}px)`,
       }}
+      ref={dialogRef}
+      tabIndex={-1}
+      onKeyDown={(event) => {
+        if (viewMode !== "carousel" || !hasMultiple) return;
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+          event.preventDefault();
+          goTo(currentIndex + (event.key === "ArrowLeft" ? -1 : 1));
+        }
+      }}
       role="dialog"
       aria-modal="true"
       aria-label={`Galeria de fotos de ${title}`}
@@ -269,6 +262,7 @@ export function PropertyPhotoViewer({
           {hasMultiple && (
             <button
               type="button"
+              ref={modeButtonRef}
               className={`${styles.viewToggleBtn} ${viewMode === "grid" ? styles.viewToggleBtnActive : ""}`}
               onClick={() => setViewMode(viewMode === "carousel" ? "grid" : "carousel")}
               title={viewMode === "carousel" ? "Mostrar todas em grade" : "Ver carrossel"}
@@ -472,23 +466,23 @@ export function PropertyPhotoViewer({
 
             <div className={styles.photoGrid}>
               {images.map((img, i) => (
-                <div
+                <button
+                  type="button"
                   key={img.id ?? img.url ?? i}
                   className={`${styles.gridCard} ${i === 0 ? styles.gridCardFeatured : ""}`}
                   onClick={() => {
                     goTo(i);
                     setViewMode("carousel");
+                    modeButtonRef.current?.focus();
                   }}
-                  role="button"
-                  tabIndex={0}
                   aria-label={`Abrir foto ${i + 1}`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={img.url} alt={`${title} - Foto ${i + 1}`} className={styles.gridImg} loading="lazy" />
-                  <div className={styles.gridOverlay}>
+                  <span className={styles.gridOverlay}>
                     <span className={styles.gridIndex}>Foto {i + 1}</span>
-                  </div>
-                </div>
+                  </span>
+                </button>
               ))}
             </div>
           </div>

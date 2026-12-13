@@ -184,7 +184,7 @@
 
 .unreadBadge {
   margin-left: auto;
-  background: var(--accent, #ff385c);
+  background: var(--accent);
   color: #ffffff;
   font-size: 11px;
   font-weight: 800;

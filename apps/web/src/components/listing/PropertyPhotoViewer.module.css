@@ -481,6 +481,9 @@
 }
 
 .gridCard {
+  padding: 0;
+  border: 0;
+  font: inherit;
   position: relative;
   aspect-ratio: 3 / 2;
   border-radius: 12px;
@@ -529,7 +532,8 @@
   transition: opacity 0.2s ease;
 }
 
-.gridCard:hover .gridOverlay {
+.gridCard:hover .gridOverlay,
+.gridCard:focus-visible .gridOverlay {
   opacity: 1;
 }
 

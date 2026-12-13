@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { priceUnitSuffix } from "@/lib/api";
+import { priceUnitSuffix } from "@/lib/price";
 import Link from "next/link";
 import { Eye, MessageCircle, Tag, Edit3, Copy } from "@/components/icons";
 import type { OwnedListing } from "@/lib/listings-api";

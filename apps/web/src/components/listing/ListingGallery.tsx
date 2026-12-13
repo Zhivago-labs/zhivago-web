@@ -63,17 +63,13 @@ export function ListingGallery({
   return (
     <>
       <div className={`${styles.gallery} ${thumbs.length === 0 ? styles.galleryOnlyMain : ""}`}>
-        <div
-          className={styles.main}
-          onClick={() => openViewer(index)}
-          role="button"
-          tabIndex={0}
-          aria-label="Abrir fotos em tela cheia"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={shownSrc} alt={`${alt} - Foto ${index + 1}`} className={styles.img} />
+        <div className={styles.main}>
+          <button type="button" className={styles.openPhoto} onClick={() => openViewer(index)} aria-label="Abrir fotos em tela cheia">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={shownSrc} alt={`${alt} - Foto ${index + 1}`} className={styles.img} />
+            {children}
+          </button>
           <ImageLoadingIndicator visible={photoLoading} />
-          {children}
 
           {total > 1 && (
             <>
@@ -92,10 +88,7 @@ export function ListingGallery({
           <button
             type="button"
             className={styles.expand}
-            onClick={(e) => {
-              e.stopPropagation();
-              openViewer(index);
-            }}
+            onClick={() => openViewer(index)}
             aria-label="Ver fotos em tela cheia"
           >
             <Maximize2 size={16} />

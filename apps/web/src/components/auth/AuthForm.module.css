@@ -259,13 +259,14 @@
 /* ─── BOTÃO PRIMÁRIO ────────────────────────────────────────────────────── */
 
 .airbnbButton {
-  background: var(--foreground, #0f172a);
+  background: var(--button-primary-bg);
   color: #ffffff;
   border: none;
-  border-radius: var(--radius-sm, 6px);
-  padding: 11px 20px;
-  font-size: 14px;
-  font-weight: 600;
+  border-radius: var(--button-radius);
+  min-height: var(--button-height);
+  padding: 0 20px;
+  font-size: var(--button-font-size);
+  font-weight: var(--button-font-weight);
   cursor: pointer;
   transition: background 0.15s ease;
   width: 100%;
@@ -276,7 +277,7 @@
 }
 
 .airbnbButton:hover:not(:disabled) {
-  background: #1e293b;
+  background: var(--button-primary-hover);
 }
 
 .airbnbButton:active:not(:disabled) {
@@ -321,13 +322,13 @@
   justify-content: center;
   gap: 10px;
   width: 100%;
-  height: 40px;
-  border: 1px solid #cbd5e1;
-  border-radius: var(--radius-sm, 6px);
-  background: #ffffff;
+  height: var(--button-height);
+  border: 1px solid var(--button-secondary-border);
+  border-radius: var(--button-radius);
+  background: var(--button-secondary-bg);
   color: var(--foreground, #0f172a);
-  font-size: 13.5px;
-  font-weight: 500;
+  font-size: var(--button-font-size);
+  font-weight: var(--button-font-weight);
   font-family: inherit;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -335,7 +336,7 @@
 
 .socialButton:hover {
   background: #f8fafc;
-  border-color: #94a3b8;
+  border-color: var(--button-secondary-hover-border);
 }
 
 .socialIcon {

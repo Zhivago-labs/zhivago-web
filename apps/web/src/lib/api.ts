@@ -1,5 +1,5 @@
 import type { AccountType, Listing } from "@zhivago/shared";
-import { CONTRACT_MODALITIES, modalityOf } from "./contract";
+import { CONTRACT_MODALITIES } from "./contract";
 
 export function getApiUrl(): string {
   return process.env.API_URL ?? "http://localhost:3333";
@@ -87,22 +87,4 @@ export async function getListing(id: string, token?: string): Promise<Listing | 
   return res.json();
 }
 
-/** Unidade do valor pela modalidade (contrato): " / mês", " / noite" ou nada (venda = valor total). */
-export function priceUnitSuffix(operationType: string | null | undefined): string {
-  const unit = modalityOf(operationType)?.priceUnit;
-  return unit && unit !== "total" ? ` / ${unit}` : "";
-}
-
 export const OPERATION_NAMES: Record<string, string> = Object.fromEntries(CONTRACT_MODALITIES.map((m) => [m.operationType, m.label]));
-
-/** Valor com a unidade da modalidade (operationType é a fonte; venda = valor total). */
-export function formatPrice(listing: Pick<Listing, "price" | "operationType">): string {
-  const value = listing.price.toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-    maximumFractionDigits: 0,
-  });
-  if (listing.operationType === "MONTHLY_RENT") return `${value} / mês`;
-  if (listing.operationType === "DAILY_RENT") return `${value} / noite`;
-  return value;
-}

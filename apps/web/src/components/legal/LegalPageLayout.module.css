@@ -25,7 +25,7 @@
 }
 
 .backLink:hover {
-  color: #ff385c;
+  color: var(--brand-pink);
 }
 
 .header {
@@ -88,7 +88,7 @@
 }
 
 .card :global(a) {
-  color: #ff385c;
+  color: var(--brand-pink);
   text-decoration: underline;
 }
 

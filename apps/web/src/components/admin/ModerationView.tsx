@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Camera, ExternalLink, House, MapPin } from "@/components/icons";
-import { getListing, OPERATION_NAMES, priceUnitSuffix } from "@/lib/api";
+import { getListing, OPERATION_NAMES } from "@/lib/api";
+import { priceUnitSuffix } from "@/lib/price";
 import { getAdminListings, type AdminListing } from "@/lib/admin-api";
 import { adminDeleteListingAction, approveListingAction, pendingListingAction, rejectListingAction } from "@/lib/actions/admin";
 import { AdminActionButton } from "./AdminActionButton";

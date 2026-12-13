@@ -14,10 +14,11 @@
 .summary { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.6; margin:10px 0; font-size:14px; }
 .since { color:var(--muted, #64748b); font-size:12px; line-height:1.6; }
 .actions { display:flex; flex-direction:column; gap:10px; padding-top:52px; }
-.primary, .actionButton { display:flex; align-items:center; justify-content:center; gap:8px; padding:12px 18px; border-radius:8px; font:inherit; font-size:14px; font-weight:600; text-decoration:none; cursor:pointer; }
+.primary, .actionButton { display:flex; align-items:center; justify-content:center; gap:8px; min-height:var(--button-height); padding:0 18px; border-radius:var(--button-radius); font:inherit; font-size:var(--button-font-size); font-weight:var(--button-font-weight); text-decoration:none; cursor:pointer; }
 .primary { background:var(--accent); color:var(--accent-contrast, white); border:1px solid var(--accent); }
 .primary:hover { background:var(--accent-hover); }
-.actionButton { background:var(--background, white); color:var(--foreground); border:1px solid var(--border, #ddd); }
+.actionButton { background:var(--button-secondary-bg); color:var(--foreground); border:1px solid var(--button-secondary-border); }
+.actionButton:hover { border-color:var(--button-secondary-hover-border); }
 .edit { display:flex; align-items:center; justify-content:center; gap:6px; font-size:12px; color:var(--muted, #64748b); padding:5px; }
 .responsible { display:flex; align-items:center; gap:8px; font-size:12px; margin:12px 24px 24px 160px; color:var(--muted, #64748b); }
 .responsible img { border-radius:50%; object-fit:cover; }

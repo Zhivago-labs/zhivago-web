@@ -6,7 +6,7 @@ import Link from "next/link";
 import { BedDouble, Droplet, Car, Maximize2, BadgeCheck, ChevronLeft, ChevronRight, Images } from "@/components/icons";
 import type { Listing } from "@zhivago/shared";
 import type { CatalogStay } from "@/lib/catalog";
-import { formatPrice } from "@/lib/api";
+import { brl, formatPrice, IPTU_ESTIMATE_LABEL, monthlyIptu, priceUnit } from "@/lib/price";
 import { catalogRegion } from "@/lib/catalog-region";
 import { listingHref, rememberCatalogCard } from "@/lib/catalog-navigation";
 import { thumbnailImgProps, thumbnailUrl } from "@/lib/images";
@@ -28,10 +28,6 @@ const OPERATION_LABELS: Record<Listing["operationType"], string> = {
   MONTHLY_RENT: "Aluguel",
   DAILY_RENT: "Temporada",
 };
-
-function brl(value: number): string {
-  return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
-}
 
 export function ListingCard({
   listing,
@@ -109,7 +105,7 @@ export function ListingCard({
 
   // ── Dados do card de exploração ──
   const operationLabel = OPERATION_LABELS[listing.operationType] ?? (listing.category === "venda" ? "Venda" : "Aluguel");
-  const periodLabel = listing.operationType === "MONTHLY_RENT" ? "mês" : listing.operationType === "DAILY_RENT" ? "noite" : null;
+  const periodLabel = priceUnit(listing.operationType);
   const area = listing.privateArea ?? listing.totalArea;
   const kicker = [TYPE_LABELS[listing.type], area ? `${area.toLocaleString("pt-BR", { maximumFractionDigits: 0 })} m²` : null]
     .filter(Boolean)
@@ -120,13 +116,16 @@ export function ListingCard({
     parking > 0 ? `${parking} ${parking === 1 ? "vaga" : "vagas"}` : null,
   ].filter((feature): feature is string => Boolean(feature));
   // Custo real além do preço anunciado — o que os portais mostram logo abaixo do valor.
-  const iptuMonthly = listing.iptuMonthly ?? (listing.iptuAnnual ? listing.iptuAnnual / 12 : null);
+  // Só IPTU anual informado: entra no total como anual ÷ 12, avisando que é estimativa.
+  const iptu = monthlyIptu(listing);
+  const iptuMonthly = iptu && iptu.value > 0 ? iptu.value : null;
+  const iptuLabel = iptu?.estimated ? `IPTU (${IPTU_ESTIMATE_LABEL})` : "IPTU";
   // Busca de temporada com datas: o total do período (noites × diária + limpeza) vem da API.
   const stay = listing.operationType === "DAILY_RENT" ? listing.stay : undefined;
   const costNote = stay
     ? `Total ${brl(stay.total)} por ${stay.nights} ${stay.nights === 1 ? "noite" : "noites"}${stay.cleaningFee ? " com limpeza" : ""}`
     : listing.operationType === "MONTHLY_RENT" && (listing.condoFee || iptuMonthly)
-      ? `Total ${brl(listing.price + (listing.condoFee ?? 0) + (iptuMonthly ?? 0))}/mês com ${[listing.condoFee && "condomínio", iptuMonthly && "IPTU"].filter(Boolean).join(" e ")}`
+      ? `Total ${brl(listing.price + (listing.condoFee ?? 0) + (iptuMonthly ?? 0))}/mês com ${[listing.condoFee && "condomínio", iptuMonthly && iptuLabel].filter(Boolean).join(" e ")}`
       : listing.operationType === "SALE" && (listing.condoFee || listing.iptuAnnual)
         ? [listing.condoFee && `Condomínio ${brl(listing.condoFee)}`, listing.iptuAnnual && `IPTU ${brl(listing.iptuAnnual)}/ano`].filter(Boolean).join(" · ")
         : listing.operationType === "DAILY_RENT" && listing.cleaningFee
@@ -242,13 +241,7 @@ export function ListingCard({
   const priceContent = (
     <div className={styles.priceRow}>
             {hasDiscount && (
-              <span className={styles.oldPrice}>
-                {Number(listing.originalPrice).toLocaleString("pt-BR", {
-                  style: "currency",
-                  currency: "BRL",
-                  maximumFractionDigits: 0,
-                })}
-              </span>
+              <span className={styles.oldPrice}>{brl(Number(listing.originalPrice))}</span>
             )}
             <span className={styles.price}>{formatPrice(listing)}</span>
             {hasDiscount && <span className={styles.discountTag}>{discountPercent}% OFF</span>}

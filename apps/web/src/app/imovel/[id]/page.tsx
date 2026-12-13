@@ -32,11 +32,13 @@ import {
   Users,
 } from "@/components/icons";
 import type { Listing } from "@zhivago/shared";
-import { getListing, getSimilarListings, formatPrice } from "@/lib/api";
+import { getListing, getSimilarListings } from "@/lib/api";
+import { brl, formatPrice, IPTU_ESTIMATE_LABEL, monthlyIptu, priceUnit } from "@/lib/price";
 import { getSessionUser } from "@/lib/session";
 import { StartChatButton } from "@/components/chat/StartChatButton";
 import { BookingRequestForm } from "@/components/listing/BookingRequestForm";
 import { MobileRentTrigger } from "@/components/listing/MobileRentTrigger";
+import { ListingThumbnail } from "@/components/listing/ListingThumbnail";
 import { ListingGallery } from "@/components/listing/ListingGallery";
 import { ListingTabs, type ListingTab } from "@/components/listing/ListingTabs";
 import { ListingAbout, ListingDifferentials } from "@/components/listing/ListingOverview";
@@ -84,8 +86,18 @@ const CANCELLATION_LABELS: Record<string, string> = {
   STRICT: "Rigorosa — a menos de 7 dias do check-in pode não haver devolução (combinado com o anfitrião)",
 };
 
-function brl(value: number): string {
-  return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+/**
+ * IPTU como a ficha mostra: venda no valor anual; aluguel mensal por mês, com anual ÷ 12 marcado como
+ * estimativa quando só o anual foi informado (mesma regra do card do catálogo); temporada só se houver
+ * o mensal.
+ */
+function iptuText(listing: Listing): string | null {
+  if (listing.operationType === "SALE") return listing.iptuAnnual != null ? `${brl(listing.iptuAnnual)}/ano` : null;
+  const iptu = listing.operationType === "MONTHLY_RENT"
+    ? monthlyIptu(listing)
+    : listing.iptuMonthly != null ? { value: listing.iptuMonthly, estimated: false } : null;
+  if (!iptu) return null;
+  return `${brl(iptu.value)}/mês${iptu.estimated ? ` (${IPTU_ESTIMATE_LABEL})` : ""}`;
 }
 
 function plural(n: number, one: string, many: string): string {
@@ -108,11 +120,12 @@ function compact<T>(items: (T | false | null | undefined)[]): T[] {
 
 /** Condições comerciais — só o que existe de verdade no anúncio, por modalidade (seções 66/67). */
 function conditionRows(listing: Listing): Row[] {
+  const iptu = iptuText(listing);
   if (listing.operationType === "SALE") {
     return compact<Row>([
       { icon: Tag, label: "Valor do imóvel", value: brl(listing.price) },
       listing.condoFee != null && { icon: Building2, label: "Condomínio", value: `${brl(listing.condoFee)}/mês` },
-      listing.iptuAnnual != null && { icon: Receipt, label: "IPTU", value: `${brl(listing.iptuAnnual)}/ano` },
+      iptu != null && { icon: Receipt, label: "IPTU", value: iptu },
       listing.acceptsFinancing != null && {
         icon: Landmark,
         label: "Financiamento",
@@ -132,7 +145,7 @@ function conditionRows(listing: Listing): Row[] {
     return compact<Row>([
       { icon: Tag, label: "Aluguel", value: `${brl(listing.price)}/mês` },
       listing.condoFee != null && { icon: Building2, label: "Condomínio", value: `${brl(listing.condoFee)}/mês` },
-      listing.iptuMonthly != null && { icon: Receipt, label: "IPTU", value: `${brl(listing.iptuMonthly)}/mês` },
+      iptu != null && { icon: Receipt, label: "IPTU", value: iptu },
       !!listing.availableFrom && {
         icon: CalendarClock,
         label: "Disponível a partir de",
@@ -307,8 +320,8 @@ export default async function ListingPage({ params, searchParams }: Params & { s
   const discountPercent = hasDiscount
     ? Math.round(((Number(listing.originalPrice) - listing.price) / Number(listing.originalPrice)) * 100)
     : 0;
-  const priceSuffix =
-    listing.operationType === "MONTHLY_RENT" ? "/mês" : listing.operationType === "DAILY_RENT" ? "/noite" : "";
+  const unit = priceUnit(listing.operationType);
+  const priceSuffix = unit ? `/${unit}` : "";
 
   // Vendido/alugado: some das listas públicas, mas o link direto ainda abre com o selo.
   const closedLabel = listing.status === "SOLD" ? "Vendido" : listing.status === "RENTED" ? "Alugado" : null;
@@ -333,7 +346,7 @@ export default async function ListingPage({ params, searchParams }: Params & { s
   const [addressLine, cityLine] = addressLines(listing);
   const mapQuery = encodeURIComponent([addressLine, cityLine].filter(Boolean).join(", "));
   const neighborhood = listing.neighborhood?.trim();
-  const iptu = listing.operationType === "SALE" ? listing.iptuAnnual : listing.iptuMonthly;
+  const iptu = iptuText(listing);
 
   // O estado do imóvel decide primeiro: encerrado não convida ninguém (nem visitante) a negociar.
   const closedButton = closedLabel && (
@@ -625,7 +638,7 @@ export default async function ListingPage({ params, searchParams }: Params & { s
                 {iptu != null && (
                   <li>
                     <Receipt size={16} strokeWidth={1.6} />
-                    IPTU: {brl(iptu)}/{listing.operationType === "SALE" ? "ano" : "mês"}
+                    IPTU: {iptu}
                   </li>
                 )}
               </ul>
@@ -668,8 +681,7 @@ export default async function ListingPage({ params, searchParams }: Params & { s
                   const itemArea = item.privateArea ?? item.totalArea;
                   return (
                     <Link key={item.id} href={listingHref(item.id, retorno ? returnTo : undefined)} className={styles.similarCard}>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={item.images[0]?.url} alt={item.name} className={styles.similarImg} loading="lazy" />
+                      <ListingThumbnail url={item.images[0]?.url} alt={item.name} className={styles.similarImg} />
                       <span className={styles.similarPrice}>{formatPrice(item)}</span>
                       <span className={styles.similarName}>{item.name}</span>
                       <span className={styles.similarSpecs}>

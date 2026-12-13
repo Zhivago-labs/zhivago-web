@@ -12,16 +12,16 @@
   --border-hover: #cbd5e1;
   --surface-subtle: #f8fafc;
 
-  /* Identidade do Produto Zhivago */
-  --accent: #ff385c;
-  --accent-hover: #e0284f;
+  /* Identidade do Produto Zhivago — um rosa só. --accent era #ff385c (branco por cima = 3,52:1,
+     reprova AA); agora é apelido de --brand-pink, para todo o site usar o mesmo tom. */
+  --accent: var(--brand-pink);
+  --accent-hover: var(--brand-pink-hover);
   --accent-contrast: #ffffff;
-  --accent-light: #fff1f2;
+  --accent-light: var(--brand-pink-light);
   --accent-light-border: #fecdd3;
 
-  /* Rosa da marca (cor secundária) — uso pontual em ações e seleções.
-     Branco sobre --brand-pink = 4,51:1 (AA). Texto rosa sobre --brand-pink-light usa
-     --brand-pink-text (5,27:1), porque o #e61e4d puro ficaria em 4,11:1. */
+  /* Rosa da marca. Branco sobre --brand-pink = 4,51:1 (AA). Texto rosa sobre --brand-pink-light
+     usa --brand-pink-text (5,27:1), porque o #e61e4d puro ficaria em 4,11:1. */
   --brand-pink: #e61e4d;
   --brand-pink-hover: #c8143f;
   --brand-pink-pressed: #a8102f;
@@ -47,6 +47,19 @@
   --radius-lg: 12px;
   --radius-xl: 16px;
   --radius-full: 9999px;
+
+  /* Botões das páginas públicas (catálogo, vitrine, ficha, login/cadastro): cápsula, duas alturas.
+     Principal = fundo escuro; secundário = branco com borda. Mude aqui, não em cada tela. */
+  --button-radius: var(--radius-full);
+  --button-height: 40px;
+  --button-height-lg: 46px;
+  --button-font-size: 14px;
+  --button-font-weight: 600;
+  --button-primary-bg: var(--foreground);
+  --button-primary-hover: #1e293b;
+  --button-secondary-bg: var(--card-bg);
+  --button-secondary-border: var(--border);
+  --button-secondary-hover-border: var(--border-hover);
 
   /* Transição Discreta */
   --transition: all 0.15s ease-in-out;

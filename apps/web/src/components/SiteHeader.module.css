@@ -333,7 +333,7 @@
   color: #ffffff;
   background: var(--brand-pink);
   padding: 7px 14px;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--button-radius);
   transition: background 0.15s ease, box-shadow 0.15s ease;
 }
 

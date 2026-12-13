@@ -31,7 +31,7 @@ import {
   getRecentlyViewedIds,
   removeRecentSearch,
 } from "@/lib/recent-activity";
-import { thumbnailImgProps } from "@/lib/images";
+import { ListingThumbnail } from "./listing/ListingThumbnail";
 import { fetchCatalogByIds, type CatalogSearchResult } from "@/lib/catalog";
 import { useRouter } from "next/navigation";
 import { Pagination } from "./Pagination";
@@ -508,7 +508,7 @@ export function ListingsExplorer({
     <div className={`${styles.explorerContainer} ${showcase ? styles.showcaseExplorer : styles.publicExplorer}`}>
       <div className={showcase ? styles.searchControls : styles.toolbar}>
       <div className={styles.searchPrimary}>
-      {!showcase && categoryTabs}
+      {categoryTabs}
       {/* ── BUSCA ── */}
       <div className={styles.searchRow}>
         <div className={styles.searchBox}>
@@ -607,25 +607,6 @@ export function ListingsExplorer({
           )}
         </div>
       </div>
-
-        {showcase && <div className={styles.filterGroup}>
-          <FilterChip label="Todos" active={activeCategory === "todos"} onClick={() => setCategory("todos")} />
-          <FilterChip
-            label="Alugar"
-            active={activeCategory === "aluguel"}
-            onClick={() => setCategory(activeCategory === "aluguel" ? "todos" : "aluguel")}
-          />
-          <FilterChip
-            label="Comprar"
-            active={activeCategory === "venda"}
-            onClick={() => setCategory(activeCategory === "venda" ? "todos" : "venda")}
-          />
-          <FilterChip
-            label="Temporada"
-            active={activeCategory === "temporada"}
-            onClick={() => setCategory(activeCategory === "temporada" ? "todos" : "temporada")}
-          />
-        </div>}
 
         {!showcase && (
           <button type="button" className={styles.mobileFiltersBtn} onClick={() => setFiltersModalOpen(true)}
@@ -974,13 +955,7 @@ export function ListingsExplorer({
               <Link key={listing.id} id={"recente-" + listing.id}
                 href={listingHref(listing.id, showcase ? undefined : catalogPath + "#recente-" + listing.id)}
                 onNavigate={() => rememberCatalogCard("recente-" + listing.id)} className={styles.recentCard}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  {...thumbnailImgProps(listing.images[0]?.url)}
-                  alt={listing.name}
-                  className={styles.recentImage}
-                  loading="lazy"
-                />
+                <ListingThumbnail url={listing.images[0]?.url} alt={listing.name} className={styles.recentImage} />
                 <div className={styles.recentInfo}>
                   <span className={styles.recentName}>{listing.name}</span>
                   <span className={styles.recentLocation}>{catalogRegion(listing) || "Região não informada"}</span>

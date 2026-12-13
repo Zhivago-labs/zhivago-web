@@ -747,7 +747,7 @@
   .modalClearBtn { max-width: 45%; text-align: left; min-height: 44px; }
 }
 
-/* ─── EXPLORAÇÃO PÚBLICA (/imoveis) ────────────────────────────────────────
+/* ─── EXPLORAÇÃO PÚBLICA (/imoveis) — o visual da barra vale também para a vitrine ────────────────────────────────────────
    Barra de busca presa ao cabeçalho do site, filtros em pílulas e um título que descreve a
    busca. Paleta e tokens do próprio site; o preto do texto marca o que está selecionado. */
 .publicExplorer { gap: 20px; min-width: 0; }
@@ -767,9 +767,9 @@
   border-bottom: 1px solid var(--border);
 }
 
-.toolbar .searchPrimary { gap: 12px; }
-.toolbar .searchRow { max-width: none; flex: 1; min-width: 0; }
-.toolbar .searchBox {
+:is(.toolbar, .searchControls) .searchPrimary { gap: 12px; }
+:is(.toolbar, .searchControls) .searchRow { max-width: none; flex: 1; min-width: 0; }
+:is(.toolbar, .searchControls) .searchBox {
   min-height: 48px;
   padding: 0 8px 0 18px;
   border: 1px solid var(--border);
@@ -777,11 +777,11 @@
   background: var(--card-bg);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 16px -8px rgba(15, 23, 42, 0.14);
 }
-.toolbar .searchBox:focus-within { border-color: var(--foreground); box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08); }
-.toolbar .searchInput { font-size: 15px; }
+:is(.toolbar, .searchControls) .searchBox:focus-within { border-color: var(--foreground); box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08); }
+:is(.toolbar, .searchControls) .searchInput { font-size: 15px; }
 /* O destaque de foco é o da pílula inteira (focus-within acima), não um contorno dentro dela. */
-.publicExplorer .toolbar .searchInput:focus-visible { outline: none; }
-.toolbar .suggestionsPanel { border-radius: 16px; top: calc(100% + 8px); }
+:is(.publicExplorer, .showcaseExplorer) :is(.toolbar, .searchControls) .searchInput:focus-visible { outline: none; }
+:is(.toolbar, .searchControls) .suggestionsPanel { border-radius: 16px; top: calc(100% + 8px); }
 
 .modeTabs {
   display: inline-flex;
@@ -821,9 +821,9 @@
 }
 .toolbar .filtersBar::-webkit-scrollbar { display: none; }
 .toolbar .filterGroup { gap: 8px; }
-.toolbar .chip,
-.toolbar .advancedToggleBtn,
-.toolbar .quickSelect {
+:is(.toolbar, .searchControls) .chip,
+:is(.toolbar, .searchControls) .advancedToggleBtn,
+:is(.toolbar, .searchControls) .quickSelect {
   flex-shrink: 0;
   min-height: 38px;
   padding: 0 14px;
@@ -834,27 +834,27 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.toolbar .chip:hover,
-.toolbar .advancedToggleBtn:hover,
-.toolbar .quickSelect:hover { border-color: var(--foreground); background: var(--card-bg); }
-.toolbar .chipActive,
-.toolbar .chipActive:hover { background: var(--foreground); border-color: var(--foreground); color: #ffffff; }
-.toolbar .advancedToggleActive { border-color: var(--foreground); color: var(--foreground); }
-.toolbar .activeBadge { background: var(--foreground); }
-.toolbar .quickSelect select { min-height: 36px; background: transparent; cursor: pointer; }
+:is(.toolbar, .searchControls) .chip:hover,
+:is(.toolbar, .searchControls) .advancedToggleBtn:hover,
+:is(.toolbar, .searchControls) .quickSelect:hover { border-color: var(--foreground); background: var(--card-bg); }
+:is(.toolbar, .searchControls) .chipActive,
+:is(.toolbar, .searchControls) .chipActive:hover { background: var(--foreground); border-color: var(--foreground); color: #ffffff; }
+:is(.toolbar, .searchControls) .advancedToggleActive { border-color: var(--foreground); color: var(--foreground); }
+:is(.toolbar, .searchControls) .activeBadge { background: var(--foreground); }
+:is(.toolbar, .searchControls) .quickSelect select { min-height: 36px; background: transparent; cursor: pointer; }
 .toolbar .clearBtn { flex-shrink: 0; margin-left: auto; white-space: nowrap; }
 
-.publicExplorer .activeFilters { gap: 6px; }
-.publicExplorer .activeFilters button { min-height: 34px; padding: 0 12px; background: var(--surface-subtle); font-weight: 500; }
-.publicExplorer .activeFilters button:hover { border-color: var(--foreground); }
+:is(.publicExplorer, .showcaseExplorer) .activeFilters { gap: 6px; }
+:is(.publicExplorer, .showcaseExplorer) .activeFilters button { min-height: 34px; padding: 0 12px; background: var(--surface-subtle); font-weight: 500; }
+:is(.publicExplorer, .showcaseExplorer) .activeFilters button:hover { border-color: var(--foreground); }
 
 .publicExplorer .resultsHeader { align-items: flex-end; gap: 16px; padding-top: 8px; scroll-margin-top: 190px; }
 .resultsHeading { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .resultsTitle { margin: 0; font-size: 26px; font-weight: 750; line-height: 1.2; letter-spacing: -0.025em; color: var(--foreground); overflow-wrap: anywhere; }
 .publicExplorer .resultsCount { margin: 0; min-height: 21px; font-size: 14px; font-weight: 500; color: var(--muted); }
 .publicExplorer .sortLabel { flex-shrink: 0; }
-.publicExplorer .sortLabelText { font-size: 13.5px; }
-.publicExplorer .sortSelect {
+:is(.publicExplorer, .showcaseExplorer) .sortLabelText { font-size: 13.5px; }
+:is(.publicExplorer, .showcaseExplorer) .sortSelect {
   min-height: 40px;
   padding: 0 36px 0 14px;
   border-radius: var(--radius-full);
@@ -863,10 +863,10 @@
   -webkit-appearance: none;
   background: var(--card-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;
 }
-.publicExplorer .sortSelect:hover { border-color: var(--foreground); }
+:is(.publicExplorer, .showcaseExplorer) .sortSelect:hover { border-color: var(--foreground); }
 
 .publicExplorer .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 24px; row-gap: 40px; }
-.publicExplorer :focus-visible { outline: 2px solid var(--brand-pink); outline-offset: 3px; }
+:is(.publicExplorer, .showcaseExplorer) :focus-visible { outline: 2px solid var(--brand-pink); outline-offset: 3px; }
 .publicExplorer .recentSection { padding-top: 28px; border-top: 1px solid var(--border); }
 
 @media (max-width: 1279px) { .publicExplorer .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -913,7 +913,9 @@
   .resultsTitle { font-size: 20px; }
   .publicExplorer .resultsCount { font-size: 13px; }
   .publicExplorer .sortLabelText { display: none; }
-  .publicExplorer .sortSelect { max-width: 168px; }
+  :is(.publicExplorer, .showcaseExplorer) .sortSelect { max-width: 168px; }
+  /* Vitrine no celular: busca primeiro, modalidade em 4 colunas logo abaixo (como no catálogo). */
+  .searchControls .modeTabs { order: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 /* Datas da temporada: total do período nos cartões. */
