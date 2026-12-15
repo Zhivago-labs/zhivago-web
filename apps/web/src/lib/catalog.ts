@@ -49,12 +49,14 @@ export interface CatalogHome {
 /** Parâmetros da URL do /imoveis que a API entende (os mesmos nomes, para o link ser compartilhável). */
 export const SEARCH_PARAMS = ["q", "tipo", "categoria", "precoMin", "precoMax", "quartos", "banheiros", "vagas", "comodidades", "anunciante", "ordem", "pagina", "entrada", "saida"] as const;
 
-export async function searchCatalog(params: Record<string, string | undefined>): Promise<CatalogSearchResult> {
+export async function searchCatalog(params: Record<string, string | undefined>, scope?: { imobiliaria: string }): Promise<CatalogSearchResult> {
   const query = new URLSearchParams();
   for (const key of SEARCH_PARAMS) {
     const value = params[key];
     if (value) query.set(key, value);
   }
+  // Vitrine: o escopo vem do servidor do site (a organização da página), nunca da URL do visitante.
+  if (scope) query.set("imobiliaria", scope.imobiliaria);
   const res = await fetch(`${getApiUrl()}/catalog/search?${query}`, { cache: "no-store" });
   if (!res.ok) throw new Error(`Falha ao buscar imóveis (${res.status})`);
   return res.json();

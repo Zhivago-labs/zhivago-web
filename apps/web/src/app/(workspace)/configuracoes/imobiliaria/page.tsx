@@ -38,6 +38,13 @@ export default async function CompanySettings() {
             Capa, logo, apresentação e contato que os clientes veem na vitrine da imobiliária. Seus dados
             pessoais continuam nas configurações da conta.
           </p>
+          {allowed && org && (
+            <p className={styles.subtitle}>
+              Estes dados aparecem na página pública assim que você salva, sem esperar publicação. Aparência,
+              blocos, destaques e endereço curto ficam em <Link href="/empresa/vitrine">Minha vitrine</Link> (lá a
+              capa da página personalizada pode ser outra).
+            </p>
+          )}
         </div>
 
         <section className={styles.card}>

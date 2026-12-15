@@ -6,15 +6,18 @@ import styles from "./page.module.css";
 
 interface ShareButtonProps {
   title: string;
+  /** Endereço a compartilhar (canônico da vitrine); sem ele, o da página atual. */
+  url?: string | undefined;
+  className?: string | undefined;
 }
 
-export function ShareButton({ title }: ShareButtonProps) {
+export function ShareButton({ title, url: shareUrl, className }: ShareButtonProps) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState(false);
 
   const handleShare = async () => {
     setError(false);
-    const url = typeof window !== "undefined" ? window.location.href : "";
+    const url = shareUrl || (typeof window !== "undefined" ? window.location.href : "");
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
         await navigator.share({
@@ -46,7 +49,7 @@ export function ShareButton({ title }: ShareButtonProps) {
     <button
       type="button"
       onClick={handleShare}
-      className={`${styles.actionButton} ${styles.shareButton}`}
+      className={className ?? `${styles.actionButton} ${styles.shareButton}`}
       title="Compartilhar vitrine"
       aria-label="Compartilhar vitrine"
     >

@@ -44,7 +44,7 @@ import { ListingTabs, type ListingTab } from "@/components/listing/ListingTabs";
 import { ListingAbout, ListingDifferentials } from "@/components/listing/ListingOverview";
 import { FavoriteButton } from "@/components/favorites/FavoriteButton";
 import { ListingReviews } from "@/components/listing/ListingReviews";
-import { catalogReturn, listingHref } from "@/lib/catalog-navigation";
+import { catalogReturn, isShowcaseReturn, listingHref } from "@/lib/catalog-navigation";
 import { HouseRules } from "@/components/listing/HouseRules";
 import { RecordRecentView } from "@/components/listing/RecordRecentView";
 import { MapEmbed } from "@/components/listing/MapEmbed";
@@ -274,13 +274,16 @@ export default async function ListingPage({ params, searchParams }: Params & { s
   const { id } = await params;
   const { retorno } = await searchParams;
   const returnTo = catalogReturn(retorno);
+  // Veio da vitrine de uma imobiliária: o contexto dela continua (voltar e recomendações da mesma
+  // empresa). O contato do anúncio não muda por causa disso — vem sempre do próprio anúncio.
+  const fromShowcase = !!retorno && isShowcaseReturn(returnTo);
   const listing = await getListing(id);
 
   if (!listing) notFound();
 
   // Calculado no backend (seção 94/95 da spec) — prioriza mesmo empreendimento, bairro, cidade e
   // faixa de preço, nunca sugere modalidade comercial incompatível.
-  const similarListings = await getSimilarListings(listing.id);
+  const similarListings = await getSimilarListings(listing.id, fromShowcase ? "imobiliaria" : undefined);
 
   const whatsapp = listingWhatsApp(listing, await pageUrl(listing.id));
   const user = await getSessionUser();
@@ -577,7 +580,7 @@ export default async function ListingPage({ params, searchParams }: Params & { s
         <div className={styles.content}>
           <Link href={returnTo} className={styles.backLink}>
             <ArrowLeft size={16} />
-            Voltar para a busca
+            {fromShowcase ? "Voltar para a vitrine" : "Voltar para a busca"}
           </Link>
 
           <ListingGallery images={listing.images} alt={listing.name}>
@@ -671,8 +674,8 @@ export default async function ListingPage({ params, searchParams }: Params & { s
           {similarListings.length > 0 && (
             <div className={styles.card}>
               <div className={styles.cardTitleRow}>
-                <h3 className={styles.cardTitle}>Imóveis semelhantes</h3>
-                <Link href="/imoveis" className={styles.seeAll}>
+                <h3 className={styles.cardTitle}>{fromShowcase ? "Mais imóveis desta imobiliária" : "Imóveis semelhantes"}</h3>
+                <Link href={fromShowcase ? returnTo : "/imoveis"} className={styles.seeAll}>
                   Ver todos
                 </Link>
               </div>

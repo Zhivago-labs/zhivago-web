@@ -94,6 +94,8 @@ export function ListingsExplorer({
   loading = false,
   server = null,
   regions = null,
+  basePath = "/imoveis",
+  availableCategories = null,
 }: {
   listings: Listing[];
   /**
@@ -114,6 +116,10 @@ export function ListingsExplorer({
   initialMaxPrice?: string;
   showcase?: boolean;
   loading?: boolean;
+  /** Página onde a busca vive (vitrine: /i/{slug} ou /imobiliaria/{id}); vai no “voltar” do anúncio. */
+  basePath?: string;
+  /** Modalidades com estoque (vitrine): as outras abas somem; com uma só, não há abas. */
+  availableCategories?: Exclude<Category, "todos">[] | null;
 }) {
   const suggestionsId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -369,7 +375,7 @@ export function ListingsExplorer({
   };
   const requestedUrl = useRef("");
   const searchSnapshot = new URLSearchParams(Object.entries(values).filter(([, value]) => value)).toString();
-  const catalogPath = "/imoveis" + (searchSnapshot ? "?" + searchSnapshot : "");
+  const catalogPath = basePath + (searchSnapshot ? "?" + searchSnapshot : "");
   useEffect(() => {
     if (!urlReady || priceError) return;
     if (!serverMode && (loading || loadError)) return;
@@ -492,9 +498,11 @@ export function ListingsExplorer({
   const resultsTitle = modality || place ? `${noun}${modality}${place}` : activeType ? noun : "Imóveis disponíveis";
   const countLabel = `${totalItems} ${totalItems === 1 ? "imóvel" : "imóveis"}`;
 
-  const categoryTabs = (
+  const tabs = (([["todos", "Todos"], ["venda", "Comprar"], ["aluguel", "Alugar"], ["temporada", "Temporada"]]) as const)
+    .filter(([value]) => !availableCategories || value === "todos" || availableCategories.includes(value));
+  const categoryTabs = tabs.length <= 2 && availableCategories ? null : (
     <div className={styles.modeTabs} role="group" aria-label="Modalidade">
-      {(([["todos", "Todos"], ["venda", "Comprar"], ["aluguel", "Alugar"], ["temporada", "Temporada"]]) as const).map(([value, label]) => (
+      {tabs.map(([value, label]) => (
         <button key={value} type="button" aria-pressed={activeCategory === value}
           className={`${styles.modeTab} ${activeCategory === value ? styles.modeTabActive : ""}`}
           onClick={() => setCategory(value)}>
@@ -722,9 +730,9 @@ export function ListingsExplorer({
                 {!priceEnabled && <>
                   <p className={styles.filterHint}>Venda, aluguel mensal e diária têm valores de natureza diferente. Escolha a modalidade para filtrar por preço:</p>
                   <div className={styles.filterGroup} data-price-modality>
-                    <FilterChip label="Comprar" active={false} onClick={() => setCategory("venda")} />
-                    <FilterChip label="Alugar (mês)" active={false} onClick={() => setCategory("aluguel")} />
-                    <FilterChip label="Temporada (noite)" active={false} onClick={() => setCategory("temporada")} />
+                    {(!availableCategories || availableCategories.includes("venda")) && <FilterChip label="Comprar" active={false} onClick={() => setCategory("venda")} />}
+                    {(!availableCategories || availableCategories.includes("aluguel")) && <FilterChip label="Alugar (mês)" active={false} onClick={() => setCategory("aluguel")} />}
+                    {(!availableCategories || availableCategories.includes("temporada")) && <FilterChip label="Temporada (noite)" active={false} onClick={() => setCategory("temporada")} />}
                   </div>
                 </>}
                 {priceEnabled && <div className={styles.priceRow}>
@@ -933,7 +941,7 @@ export function ListingsExplorer({
           <div className={`${styles.grid} ${showcase ? styles.showcaseGrid : ""}`}>
             {pageListings.map((listing, index) => (
               <ListingCard key={listing.id} listing={listing} explore={!showcase} isAdmin={isAdmin} priority={page === 1 && index < 4}
-                returnTo={showcase ? undefined : catalogPath + "#imovel-" + listing.id} />
+                returnTo={showcase && !serverMode ? undefined : catalogPath + "#imovel-" + listing.id} />
             ))}
           </div>
           <Pagination
@@ -947,7 +955,8 @@ export function ListingsExplorer({
         </>
       )}
       {/* ── VISTOS RECENTEMENTE ── */}
-      {!hasActiveFilters && recentlyViewedListings.length > 0 && (
+      {/* Na vitrine, “vistos recentemente” traria imóveis de outras empresas: fica só no catálogo geral. */}
+      {!showcase && !hasActiveFilters && recentlyViewedListings.length > 0 && (
         <section className={styles.recentSection}>
           <h2 className={styles.recentTitle}>Vistos recentemente</h2>
           <div className={styles.recentRail}>

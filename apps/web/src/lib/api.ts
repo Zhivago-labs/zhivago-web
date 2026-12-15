@@ -16,8 +16,9 @@ export async function getListings(): Promise<Listing[]> {
  * bairro, cidade e faixa de preço, e nunca sugere modalidade comercial incompatível. Substitui o
  * antigo cálculo client-side que trazia a listagem inteira e filtrava só por category/type/preço.
  */
-export async function getSimilarListings(id: string): Promise<Listing[]> {
-  const res = await fetch(`${getApiUrl()}/listings/${id}/similar`, { cache: "no-store" });
+export async function getSimilarListings(id: string, scope?: "imobiliaria"): Promise<Listing[]> {
+  // scope "imobiliaria": só do mesmo anunciante (o servidor deriva do próprio anúncio).
+  const res = await fetch(`${getApiUrl()}/listings/${id}/similar${scope ? `?escopo=${scope}` : ""}`, { cache: "no-store" });
   if (!res.ok) return [];
   return res.json();
 }

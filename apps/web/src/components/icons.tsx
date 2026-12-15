@@ -9,7 +9,10 @@ import {
   ArrowLeft as PhArrowLeft,
   ArrowRight as PhArrowRight,
   ArrowSquareOut as PhArrowSquareOut,
+  ArrowUp as PhArrowUp,
   ArrowUpRight as PhArrowUpRight,
+  DeviceMobile as PhDeviceMobile,
+  Monitor as PhMonitor,
   ArrowsClockwise as PhArrowsClockwise,
   ArrowsOut as PhArrowsOut,
   Bank as PhBank,
@@ -162,6 +165,9 @@ function icon(Base: PhosphorIcon, name: string) {
 export const AlertCircle = icon(PhWarningCircle, "AlertCircle");
 export const AlertTriangle = icon(PhWarning, "AlertTriangle");
 export const ArrowDown = icon(PhArrowDown, "ArrowDown");
+export const ArrowUp = icon(PhArrowUp, "ArrowUp");
+export const Monitor = icon(PhMonitor, "Monitor");
+export const Smartphone = icon(PhDeviceMobile, "Smartphone");
 export const ArrowLeft = icon(PhArrowLeft, "ArrowLeft");
 export const ArrowRight = icon(PhArrowRight, "ArrowRight");
 export const ArrowUpRight = icon(PhArrowUpRight, "ArrowUpRight");

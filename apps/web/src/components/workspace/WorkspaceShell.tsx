@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Bell, ClipboardCheck, HomeSimple, Group, ViewColumns3, Building, ChatBubble, Calendar, Settings, Plus, Menu, Xmark, ArrowLeft, User, LogOut, NavArrowLeft, NavArrowRight, Users } from "@/components/icons";
+import { Bell, ClipboardCheck, HomeSimple, Group, ViewColumns3, Building, ChatBubble, Calendar, Settings, Plus, Menu, Xmark, ArrowLeft, User, LogOut, NavArrowLeft, NavArrowRight, Users, Store } from "@/components/icons";
 import type { MyOrganization } from "@/lib/organizations-api";
 import type { SessionUser } from "@/lib/session";
 import { logoutAction } from "@/lib/actions/auth";
@@ -62,7 +62,10 @@ export function WorkspaceShell({ membership, user, hasSeason, initialCollapsed =
     ] },
     { title: "Gestão", links: [
       { href: "/equipe", label: "Equipe", icon: Users },
-      ...(canConfigure ? [{ href: "/configuracoes/imobiliaria", label: "Configurações", icon: Settings }] : []),
+      ...(canConfigure ? [
+        { href: "/empresa/vitrine", label: "Minha vitrine", icon: Store },
+        { href: "/configuracoes/imobiliaria", label: "Configurações", icon: Settings },
+      ] : []),
     ] },
   ];
   const tip = (label: string) => (collapsed ? label : undefined);

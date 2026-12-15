@@ -9,14 +9,26 @@ import { canEditShowcase } from "@/lib/showcase";
 import { ShowcaseTabs } from "./ShowcaseTabs";
 import { ShareButton } from "./ShareButton";
 import styles from "./page.module.css";
+import { getShowcaseByUser } from "@/lib/showcase-api";
+import { ShowcasePublicPage, showcaseMetadata } from "@/components/showcase/ShowcasePublicPage";
 
 type Params = { params: Promise<{ id: string }> };
+type SearchParams = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const profile = await getAgencyProfile((await params).id);
+  const { id } = await params;
+  // Integrante de imobiliária: a vitrine da imobiliária (canônica no endereço curto, se publicado).
+  const view = await getShowcaseByUser(id);
+  if (view) return showcaseMetadata(view, `/imobiliaria/${id}`);
+  const profile = await getAgencyProfile(id);
   return { title: profile ? profile.organization?.name || (profile.user.accountType === "AGENCY" ? profile.user.companyName || "Imobiliária" : profile.user.name) : "Perfil não encontrado" };
 }
-export default async function AgencyPage({ params }: Params) {
+export default async function AgencyPage({ params, searchParams }: Params & SearchParams) {
   const { id } = await params;
+  // Links já compartilhados continuam valendo: a imobiliária vê a vitrine nova (publicada ou, sem
+  // configuração, a apresentação padrão derivada dos dados públicos). Sem imobiliária, segue o perfil
+  // individual de sempre, abaixo.
+  const view = await getShowcaseByUser(id);
+  if (view) return <ShowcasePublicPage view={view} basePath={`/imobiliaria/${id}`} searchParams={await searchParams} />;
   const profile = await getAgencyProfile(id);
   if (!profile) notFound();
   const viewer = await getSessionUser();
