@@ -198,7 +198,7 @@
   gap: 3px;
   font-size: 10.5px;
   font-weight: 600;
-  color: #16a34a;
+  color: #166534;
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
   padding: 2px 6px;
@@ -257,7 +257,7 @@
 .discountTag {
   font-size: 11px;
   font-weight: 700;
-  color: #16a34a;
+  color: #166534;
   background: #f0fdf4;
   border: 1px solid #bbf7d0;
   padding: 2px 6px;
@@ -400,13 +400,13 @@
 .exInfo { display: flex; flex-direction: column; gap: 3px; text-decoration: none; color: inherit; border-radius: 8px; }
 .exInfo::after { content: ""; position: absolute; inset: 0; z-index: 0; } /* o card inteiro abre o anúncio… */
 .exMedia { z-index: 1; } /* …menos a foto, que abre a galeria */
-.exKicker { margin: 0 0 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.exKicker { margin: 0 0 2px; font-size: 13px; font-weight: 500; color: var(--muted); }
 .exRegion { margin: 0; font-size: 15.5px; font-weight: 650; line-height: 1.35; letter-spacing: -0.01em; color: var(--foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .exName { margin: 0; font-size: 14px; line-height: 1.4; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .exFeatures { margin: 2px 0 0; display: flex; flex-wrap: wrap; row-gap: 2px; white-space: nowrap; font-size: 13.5px; line-height: 1.45; color: var(--muted); }
 .exSep { margin: 0 6px; color: var(--border-hover, #cbd5e1); }
 .exPriceRow { margin-top: 8px; display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
-.exPrice { font-size: 19px; font-weight: 750; letter-spacing: -0.02em; color: var(--foreground); }
+.exPrice { font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 750; letter-spacing: -0.02em; color: var(--foreground); }
 .exPeriod { font-size: 14px; color: var(--muted); margin-left: -3px; }
 .exOldPrice { font-size: 13.5px; color: var(--muted); }
 .exCost { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
@@ -422,4 +422,17 @@
 @media (prefers-reduced-motion: reduce) {
   .exImage, .exArrow, .exDot { transition: none; }
   .ex:hover .exImage { transform: none; }
+}
+
+.opening {
+  position: fixed;
+  z-index: 1200;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--foreground);
+  color: var(--card-bg);
+  font-size: 14px;
 }

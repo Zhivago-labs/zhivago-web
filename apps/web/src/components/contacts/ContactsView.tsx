@@ -32,7 +32,8 @@ type Props = {
   buildings: Option[];
   listings: Option[];
   /** Tamanho da fila "Sem responsável" (null = esta pessoa não vê a fila). */
-  unassignedCount: number | null;
+  // null oculta a aba por permissão, undefined mantém a aba sem inventar um total.
+  unassignedCount: number | null | undefined;
 };
 
 const SORTS: { value: string; label: string; opportunitiesOnly?: boolean }[] = [
@@ -227,7 +228,7 @@ function SearchBox({ value, onSearch }: { value: string; onSearch: (value: strin
   return (
     <div className={styles.search}>
       <Search width={16} height={16} aria-hidden="true" />
-      <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Buscar nome, telefone, e-mail ou imóvel" aria-label="Buscar por nome, telefone, e-mail ou imóvel" maxLength={120} />
+      <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Pessoa, telefone, e-mail ou imóvel…" aria-label="Buscar por nome, telefone, e-mail ou imóvel" maxLength={120} />
     </div>
   );
 }
@@ -469,7 +470,7 @@ export function ContactsView({ data, kind, userId, organizationId, isManager, br
               href={`${pathname}${viewHref(params, v)}`}
               scroll={false}
               aria-current={view?.key === v.key ? "page" : undefined}
-              onClick={(e) => { e.preventDefault(); go(viewHref(new URLSearchParams(window.location.search), v)); }}
+              onNavigate={(e) => { e.preventDefault(); go(viewHref(new URLSearchParams(window.location.search), v)); }}
             >
               {v.key === "unassigned" && <UserXmark width={15} height={15} aria-hidden="true" />}{v.label}
             </Link>

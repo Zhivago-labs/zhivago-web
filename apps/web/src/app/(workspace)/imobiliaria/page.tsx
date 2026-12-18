@@ -1,15 +1,15 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Sparks, Clock, WarningCircle, UserXmark, Search, ArrowRight, Building, User, Percentage, Timer } from "@/components/icons";
-import { requireAuth } from "@/lib/session";
-import { getMyOrganization, getOrganizationBuildings, getOrganizationListings, getMyAssignedListings } from "@/lib/organizations-api";
+import Form from "next/form";
+import { getAuthenticatedWorkspace } from "@/lib/workspace";
+import { getOrganizationBuildings, getOrganizationListings, getMyAssignedListings } from "@/lib/organizations-api";
 import { getOrganizationLeads, getOrganizationMetricsForPeriod, getLeadAssignees, SOURCE_LABELS } from "@/lib/leads-api";
 import { LeadStatusSelect } from "@/components/dashboard/LeadStatusSelect";
 import { SlaBadge } from "@/components/dashboard/SlaBadge";
 import { LineChart } from "@/components/dashboard/LineChart";
 import { avatarTone, initials, STAGE_TONES, fmtHours, pct } from "@/components/workspace/workspace-ui";
 import type { Lead, LeadStatus, MetricsCut } from "@zhivago/shared";
-import type { MyOrganization } from "@/lib/organizations-api";
 import { safeRedirectTarget } from "@/lib/safe-redirect";
 import styles from "./page.module.css";
 
@@ -73,9 +73,7 @@ export default async function ImobiliariaPipelinePage({ searchParams }: Props) {
   const status = COLUMNS.some((column) => column.status === params.status) ? params.status : undefined;
   const pageNumber = Number(params.page);
   const page = Number.isSafeInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1;
-  const { token } = await requireAuth("/imobiliaria");
-
-  const membership = await getMyOrganization(token);
+  const { token, membership } = await getAuthenticatedWorkspace("/imobiliaria");
   if (!membership) {
     return (
       <main className={styles.main}>
@@ -114,7 +112,6 @@ export default async function ImobiliariaPipelinePage({ searchParams }: Props) {
           token={token}
           hasOrgWideView={hasOrgWideView}
           canManage={canManage}
-          membership={membership}
           page={page}
           back={back}
           filters={{ brokerId, buildingId, listingId, search, status, unassigned, overdue, source, hideClosed }}
@@ -129,14 +126,12 @@ async function PipelineView({
   hasOrgWideView,
   canManage,
   filters,
-  membership,
   page,
   back,
 }: {
   token: string;
   hasOrgWideView: boolean;
   canManage: boolean;
-  membership: MyOrganization;
   page: number;
   back?: string;
   filters: { brokerId?: string; buildingId?: string; listingId?: string; search?: string; status?: string; unassigned?: string; overdue?: string; source?: string; hideClosed?: string };
@@ -150,7 +145,6 @@ async function PipelineView({
     hasOrgWideView ? getLeadAssignees(token) : Promise.resolve([]),
   ]);
   const leads = leadsResult.items;
-  void membership;
   const brokers = assignees.map((a) => ({ id: a.memberId, name: a.name }));
   const visibleColumns = hideClosed ? COLUMNS.filter((c) => c.status !== "WON" && c.status !== "LOST") : COLUMNS;
   const toggleHref = (key: string, value: string | undefined) => {
@@ -186,7 +180,7 @@ async function PipelineView({
         { label: "Sem responsável", value: leadsResult.summary.unassigned, icon: UserXmark, tone: "amber" },
       ]} />
 
-      <form action="/imobiliaria" className={styles.filterBar} key={JSON.stringify(filters)}>
+      <Form action="/imobiliaria" className={styles.filterBar} key={JSON.stringify(filters)}>
         <input type="hidden" name="view" value="pipeline" />
         <div className={styles.searchField}>
           <Search width={18} height={18} aria-hidden="true" />
@@ -194,11 +188,11 @@ async function PipelineView({
         </div>
         {hasOrgWideView && <>
           <select aria-label="Corretor responsável" name="brokerId" defaultValue={filters.brokerId ?? ""} className={styles.filterInput}>
-            <option value="">Todos os corretores</option>
+            <option value="">Corretor</option>
             {brokers.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
           <select aria-label="Empreendimento" name="buildingId" defaultValue={filters.buildingId ?? ""} className={styles.filterInput}>
-            <option value="">Todos os empreendimentos</option>
+            <option value="">Empreendimento</option>
             {buildings.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
         </>}
@@ -217,16 +211,16 @@ async function PipelineView({
         {back && <input type="hidden" name="back" value={back} />}
         <button type="submit" className={`${styles.filterButton} ${styles.filterButtonPrimary}`}>Filtrar</button>
         {hasFilters && <Link href={back ? `/imobiliaria?${new URLSearchParams({ view: "pipeline", back })}` : "/imobiliaria?view=pipeline"} className={styles.filterButton}>Limpar</Link>}
-      </form>
+      </Form>
 
-      <nav className={styles.viewTabs} aria-label="Atalhos de triagem" style={{ marginBottom: 12 }}>
-        {hasOrgWideView && <Link href={toggleHref("unassigned", filters.unassigned ? undefined : "true")} className={`${styles.viewTab} ${filters.unassigned ? styles.viewTabActive : ""}`} aria-pressed={!!filters.unassigned}>Sem responsável</Link>}
-        <Link href={toggleHref("overdue", filters.overdue ? undefined : "true")} className={`${styles.viewTab} ${filters.overdue ? styles.viewTabActive : ""}`} aria-pressed={!!filters.overdue}>SLA vencido</Link>
-        <Link href={toggleHref("hideClosed", filters.hideClosed ? undefined : "1")} className={`${styles.viewTab} ${filters.hideClosed ? styles.viewTabActive : ""}`} aria-pressed={!!filters.hideClosed}>{filters.hideClosed ? "Mostrar ganhos e perdidos" : "Ocultar ganhos e perdidos"}</Link>
+      <nav className={`${styles.viewTabs} ${styles.shortcuts}`} aria-label="Atalhos de triagem">
+        {hasOrgWideView && <Link href={toggleHref("unassigned", filters.unassigned ? undefined : "true")} className={`${styles.viewTab} ${filters.unassigned ? styles.viewTabActive : ""}`} aria-label={filters.unassigned ? "Sem responsável, remover filtro" : undefined}>Sem responsável</Link>}
+        <Link href={toggleHref("overdue", filters.overdue ? undefined : "true")} className={`${styles.viewTab} ${filters.overdue ? styles.viewTabActive : ""}`} aria-label={filters.overdue ? "SLA vencido, remover filtro" : undefined}>SLA vencido</Link>
+        <Link href={toggleHref("hideClosed", filters.hideClosed ? undefined : "1")} className={`${styles.viewTab} ${filters.hideClosed ? styles.viewTabActive : ""}`}>{filters.hideClosed ? "Mostrar ganhos e perdidos" : "Ocultar ganhos e perdidos"}</Link>
       </nav>
 
       <div className={styles.resultBar}>
-        <p>{leads.length} de {leadsResult.total} oportunidades nesta página · Os totais de cada etapa consideram todos os resultados filtrados</p>
+        <p role="status">{leads.length} de {leadsResult.total} {leadsResult.total === 1 ? "oportunidade" : "oportunidades"}{totalPages > 1 && " · Os totais por etapa incluem todas as páginas"}</p>
         {(totalPages > 1 || page > 1) && <nav aria-label="Paginação dos leads" className={styles.pagination}>
           {page > 1 && <Link href={pageHref(Math.min(page - 1, totalPages))}>← Anterior</Link>}
           <span>Página {page} de {totalPages}</span>
@@ -340,7 +334,7 @@ async function MetricsView({ token, days }: { token: string; days: number }) {
         )}
       </section>
 
-      <form action="/imobiliaria" className={styles.filterBar}>
+      <Form action="/imobiliaria" className={styles.filterBar}>
         <input type="hidden" name="view" value="metricas" />
         <label htmlFor="metrics-days">Período dos resultados</label>
         <select id="metrics-days" name="days" defaultValue={String(days)} className={styles.filterInput}>
@@ -351,7 +345,7 @@ async function MetricsView({ token, days }: { token: string; days: number }) {
           <option value="365">Últimos 12 meses</option>
         </select>
         <button type="submit" className={`${styles.filterButton} ${styles.filterButtonPrimary}`}>Aplicar</button>
-      </form>
+      </Form>
 
       {period && (
         <>

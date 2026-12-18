@@ -136,7 +136,7 @@ export default async function Contacts({ searchParams }: { searchParams: Promise
       taskMembers={isManager ? people : []}
       buildings={buildings.map((b) => ({ id: b.id, name: b.name }))}
       listings={listings.map((l) => ({ id: l.id, name: l.name }))}
-      unassignedCount={seesQueue ? queue?.summary?.total ?? 0 : null}
+      unassignedCount={seesQueue ? queue?.summary?.total : null}
     />
   );
 }

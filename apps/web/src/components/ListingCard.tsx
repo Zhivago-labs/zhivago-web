@@ -14,8 +14,13 @@ import { useSmoothImage } from "@/lib/useSmoothImage";
 import { ImageLoadingIndicator } from "@/components/listing/ImageLoadingIndicator";
 import { FavoriteButton } from "@/components/favorites/FavoriteButton";
 import { ModerateListingTrigger } from "@/components/admin/ModerateListingModal";
-import { PropertyPhotoViewer } from "@/components/listing/PropertyPhotoViewer";
+import dynamic from "next/dynamic";
 import styles from "./ListingCard.module.css";
+
+const PropertyPhotoViewer = dynamic(
+  () => import("@/components/listing/PropertyPhotoViewer").then((module) => module.PropertyPhotoViewer),
+  { loading: () => <span className={styles.opening} role="status">Abrindo galeria…</span> },
+);
 
 const TYPE_LABELS: Record<Listing["type"], string> = {
   casa: "Casa",
@@ -136,6 +141,20 @@ export function ListingCard({
   const dotStart = Math.min(Math.max(0, activeImageIndex - 2), Math.max(0, images.length - 5));
   const dotWindow = Array.from({ length: Math.min(5, images.length) }, (_, i) => dotStart + i);
 
+  const viewer = modalOpen ? (
+    <PropertyPhotoViewer
+      isOpen
+      onClose={() => setModalOpen(false)}
+      images={images}
+      initialIndex={activeImageIndex}
+      title={listing.name}
+      location={listing.location}
+      priceLabel={formatPrice(listing)}
+      listingId={listing.id}
+      returnTo={returnTo}
+    />
+  ) : null;
+
   if (explore) {
     return (
       <>
@@ -223,17 +242,7 @@ export function ListingCard({
           </Link>
         </article>
 
-        <PropertyPhotoViewer
-          isOpen={modalOpen}
-          onClose={() => setModalOpen(false)}
-          images={images}
-          initialIndex={activeImageIndex}
-          title={listing.name}
-          location={listing.location}
-          priceLabel={formatPrice(listing)}
-          listingId={listing.id}
-          returnTo={returnTo}
-        />
+        {viewer}
       </>
     );
   }
@@ -358,18 +367,7 @@ export function ListingCard({
         </Link>
       </div>
 
-      {/* ── VISUALIZADOR CINEMATOGRÁFICO DE FOTOS EM TELA CHEIA ── */}
-      <PropertyPhotoViewer
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        images={images}
-        initialIndex={activeImageIndex}
-        title={listing.name}
-        location={listing.location}
-        priceLabel={formatPrice(listing)}
-        listingId={listing.id}
-        returnTo={returnTo}
-      />
+      {viewer}
     </>
   );
 }

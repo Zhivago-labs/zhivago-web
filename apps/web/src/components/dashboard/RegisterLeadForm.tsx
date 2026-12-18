@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useEffect, useId, useRef } from "react";
 import { registerLeadAction } from "@/lib/actions/leads";
 import { Plus, Xmark } from "@/components/icons";
@@ -42,7 +43,7 @@ export function RegisterLeadForm({ listings, canChooseSelf, buttonClassName }: {
             Para interesses que chegaram por telefone, WhatsApp, plantão ou indicação. <strong>Requisitos:</strong> o cliente
             já precisa ter conta no Zhivago (informe o e-mail ou telefone dessa conta) e o interesse fica ligado a um imóvel
             da imobiliária. Cliente sem conta ou sem imóvel definido? Registre na aba{" "}
-            <a href="/empresa/contatos?view=external">Fora do site</a> e vincule depois.
+            <Link href="/empresa/contatos?view=external" onNavigate={() => dialogRef.current?.close()}>Fora do site</Link> e vincule depois.
           </p>
           <label className={styles.field}>Imóvel de interesse (obrigatório)
             <select name="listingId" required defaultValue="" className={styles.select}>

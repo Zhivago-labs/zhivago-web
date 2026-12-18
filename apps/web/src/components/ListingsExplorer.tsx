@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useId } from "react";
+import { useDialogFocus } from "@/lib/useDialogFocus";
 import { catalogRegion } from "@/lib/catalog-region";
 import { isAgencyListing, searchText } from "@/lib/advertiser";
 import { catalogFilters, listingHref, rememberCatalogCard } from "@/lib/catalog-navigation";
@@ -174,24 +175,7 @@ export function ListingsExplorer({
     };
   }, [filtersModalOpen]);
 
-  useEffect(() => {
-    if (!filtersModalOpen) return;
-    const previousFocus = document.activeElement as HTMLElement | null;
-    const dialog = dialogRef.current;
-    const focusable = () => Array.from(dialog?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select, [tabindex="0"]') ?? []);
-    focusable()[0]?.focus();
-    function handleKey(event: KeyboardEvent) {
-      if (event.key === "Escape") setFiltersModalOpen(false);
-      if (event.key !== "Tab") return;
-      const elements = focusable();
-      const first = elements[0];
-      const last = elements[elements.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-    }
-    document.addEventListener("keydown", handleKey);
-    return () => { document.removeEventListener("keydown", handleKey); previousFocus?.focus(); };
-  }, [filtersModalOpen, showcase]);
+  useDialogFocus(dialogRef, filtersModalOpen, () => setFiltersModalOpen(false));
 
   const activeAdvancedCount =
     (minBedrooms !== null ? 1 : 0) +
@@ -523,7 +507,7 @@ export function ListingsExplorer({
           <Search size={18} className={styles.searchIcon} />
           <input
             className={styles.searchInput}
-            placeholder="Busque por cidade, bairro ou imóvel..."
+            placeholder="Cidade, bairro ou imóvel…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onFocus={() => setSearchOpen(true)}
@@ -907,6 +891,7 @@ export function ListingsExplorer({
           {!loadError && <label className={styles.sortLabel}>
             <span className={styles.sortLabelText}>Ordenar por</span>
             <select
+              aria-label="Ordenar imóveis por"
               className={styles.sortSelect}
               value={sortOption}
               onChange={(e) => setSortOption(e.target.value as SortOption)}

@@ -22,7 +22,7 @@ function parsePrice(value?: string): string {
 }
 
 export default async function ImoveisPage({ searchParams }: Props) {
-  const user = await getSessionUser();
+  const userPromise = getSessionUser();
   const raw = await searchParams;
   const params: Record<string, string | undefined> = {};
   for (const key of SEARCH_PARAMS) {
@@ -41,7 +41,10 @@ export default async function ImoveisPage({ searchParams }: Props) {
     () => ({ listings: [], loadError: true }),
   );
   // Sugestões de localização (bairro, cidade - UF), sem baixar o catálogo.
-  const regions = await getCatalogRegions().then((r) => r.regions, () => []);
+  const [user, regions] = await Promise.all([
+    userPromise,
+    getCatalogRegions().then((r) => r.regions, () => []),
+  ]);
 
   return (
     <main className={styles.main}>

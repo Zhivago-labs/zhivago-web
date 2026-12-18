@@ -1,3 +1,10 @@
-import { LoadingState } from "@/components/feedback/LoadingState";
-import styles from "@/components/feedback/Feedback.module.css";
-export default function Loading() { return <main className={styles.page}><LoadingState title="Verificando acesso…" description="Estamos preparando esta área para sua conta." variant="page" /></main>; }
+import { InlineLoading } from "@/components/feedback/InlineLoading";
+import styles from "@/components/workspace/Workspace.module.css";
+
+export default function Loading() {
+  return (
+    <main className={styles.page} aria-busy="true">
+      <InlineLoading>Carregando conteúdo…</InlineLoading>
+    </main>
+  );
+}

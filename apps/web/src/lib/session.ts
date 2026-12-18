@@ -52,7 +52,8 @@ export const getBrowserToken = cache(async (): Promise<string | null> => {
   }
 });
 
-export async function getSessionUser(): Promise<SessionUser | null> {
+// Uma leitura por renderização no servidor, sem compartilhar sessões entre requisições.
+export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const token = await getToken();
   if (!token) return null;
 
@@ -66,7 +67,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
   } catch {
     return null;
   }
-}
+});
 
 /**
  * Para páginas que exigem login. Redireciona para /login (preservando o destino)

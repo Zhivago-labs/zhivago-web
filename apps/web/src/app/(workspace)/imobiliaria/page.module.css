@@ -25,6 +25,7 @@
 .backLink { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 16px; transition: var(--transition); }
 .backLink:hover { color: var(--foreground); }
 
+.shortcuts { margin: 12px 0; flex-wrap: wrap; }
 .viewTabs { display: inline-flex; gap: 2px; padding: 3px; background: #e9ebef; border-radius: 11px; flex-shrink: 0; }
 .viewTab { padding: 8px 16px; border-radius: 9px; font-size: 13px; font-weight: 600; color: #475569; transition: background .15s, color .15s; }
 .viewTab:hover { color: var(--foreground); background: var(--hover-bg); }
@@ -105,10 +106,17 @@
   .pageHeader { align-items: stretch; flex-direction: column; gap: 14px; }
   .title { font-size: 24px; }
   .statsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .statTile { flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; }
+  .statTile { align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; }
+  .statIcon { display: none; }
+  .statLabel { font-size: 12px; }
+  .shortcuts .viewTab { padding: 10px 8px; }
+  .filterBar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .filterBar .searchField, .filterBar label { grid-column: 1 / -1; }
+  .filterBar .filterInput { padding-inline: 8px; width: 100%; }
+  .filterBar .searchField .filterInput { font-size: 16px; padding-left: 36px; }
+  .resultBar { margin: 4px 0 12px; }
   .statValue { font-size: 22px; }
-  .filterBar .filterInput, .searchField { flex-basis: 100%; }
-  .filterButton { flex: 1; }
+  .filterButton { padding-inline: 8px; }
   .column { flex-basis: 85vw; max-height: none; scroll-snap-align: start; }
   .board { scroll-snap-type: x proximity; }
 }

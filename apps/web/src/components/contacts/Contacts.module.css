@@ -151,6 +151,10 @@ tr:hover .copyButton, .copyButton:focus-visible, .contactFacts .copyButton { opa
 .actionForm > summary { padding:10px 0; font-size:13px; font-weight:700; cursor:pointer; }
 .actionForm[open] { padding-bottom:12px; }
 
+@media (max-width:1100px) {
+  .tableSwitch { flex-wrap:wrap; }
+  .tableSwitch a { flex:1 1 auto; justify-content:center; padding:10px; }
+}
 @media (max-width:760px) {
   .page { padding:16px 12px 88px; }
   .header h1 { font-size:22px; }
@@ -165,7 +169,16 @@ tr:hover .copyButton, .copyButton:focus-visible, .contactFacts .copyButton { opa
   /* Celular: nome, imóvel (ou quantidade) e última atividade; o resto fica na prévia. */
   .table th:not([data-col="name"]):not([data-col="customer"]):not([data-col="listings"]):not([data-col="listing"]):not([data-col="activity"]),
   .table td:not([data-col="name"]):not([data-col="customer"]):not([data-col="listings"]):not([data-col="listing"]):not([data-col="activity"]) { display:none; }
-  .table td { max-width:42vw; padding:10px 8px; }
+  .table { table-layout:fixed; }
+  .table th { white-space:normal; padding:9px 7px; font-size:12px; letter-spacing:normal; text-transform:none; }
+  .table td { padding:10px 7px; overflow-wrap:anywhere; }
+  .table td.num { white-space:normal; }
+  .table .nameButton { max-width:100%; min-height:36px; }
+  .table .nameText { white-space:normal; }
+  .search input { font-size:16px; min-height:40px; }
+  .views { flex-wrap:wrap; padding:0 8px; }
+  .views > a { padding:10px 8px; }
+  .quick { min-height:40px; }
   .table td .sub { display:none; }
   .preview { width:100vw; z-index:1200; border-left:0; }
 }

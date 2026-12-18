@@ -16,7 +16,7 @@ export async function SiteHeader() {
         <Link href="/" className={styles.logo}>
           <Image
             src="/images/system/logo.png"
-            alt="Logo"
+            alt="Zhivago, início"
             width={146}
             height={44}
             className={styles.logoImage}

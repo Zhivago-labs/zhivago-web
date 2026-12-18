@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -270,6 +271,53 @@ function memberSince(iso: string | undefined): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
+async function SimilarListings({ listingId, fromShowcase, returnTo, preserveReturn }: {
+  listingId: string;
+  fromShowcase: boolean;
+  returnTo: string;
+  preserveReturn: boolean;
+}) {
+  // A API define a compatibilidade e o escopo. Falhas aqui não impedem ver o anúncio.
+  const similarListings = await getSimilarListings(listingId, fromShowcase ? "imobiliaria" : undefined).catch(() => []);
+  if (!similarListings.length) return null;
+
+  return (
+    <div className={styles.card}>
+      <div className={styles.cardTitleRow}>
+        <h3 className={styles.cardTitle}>{fromShowcase ? "Mais imóveis desta imobiliária" : "Imóveis semelhantes"}</h3>
+        <Link href={fromShowcase ? returnTo : "/imoveis"} className={styles.seeAll}>
+          Ver todos
+        </Link>
+      </div>
+      <div className={styles.similarRow}>
+        {similarListings.map((item) => {
+          const itemArea = item.privateArea ?? item.totalArea;
+          return (
+            <Link key={item.id} href={listingHref(item.id, preserveReturn ? returnTo : undefined)} className={styles.similarCard}>
+              <ListingThumbnail url={item.images[0]?.url} alt={item.name} className={styles.similarImg} />
+              <span className={styles.similarPrice}>{formatPrice(item)}</span>
+              <span className={styles.similarName}>{item.name}</span>
+              <span className={styles.similarSpecs}>
+                <span>
+                  <BedDouble size={12} /> {item.bedrooms}
+                </span>
+                <span>
+                  <Bath size={12} /> {item.bathrooms}
+                </span>
+                {itemArea != null && (
+                  <span>
+                    <House size={12} /> {itemArea} m²
+                  </span>
+                )}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default async function ListingPage({ params, searchParams }: Params & { searchParams: Promise<{ retorno?: string | string[] }> }) {
   const { id } = await params;
   const { retorno } = await searchParams;
@@ -281,12 +329,8 @@ export default async function ListingPage({ params, searchParams }: Params & { s
 
   if (!listing) notFound();
 
-  // Calculado no backend (seção 94/95 da spec) — prioriza mesmo empreendimento, bairro, cidade e
-  // faixa de preço, nunca sugere modalidade comercial incompatível.
-  const similarListings = await getSimilarListings(listing.id, fromShowcase ? "imobiliaria" : undefined);
-
-  const whatsapp = listingWhatsApp(listing, await pageUrl(listing.id));
-  const user = await getSessionUser();
+  const [user, url] = await Promise.all([getSessionUser(), pageUrl(listing.id)]);
+  const whatsapp = listingWhatsApp(listing, url);
   // Só cliente logado gera registro de intenção (o servidor ainda ignora a própria equipe).
   const trackWhatsApp = !!user && !!listing.organization;
   // Só com sessão: sem login, user?.id e owner?.id (imóvel de imobiliária) seriam ambos undefined.
@@ -670,42 +714,9 @@ export default async function ListingPage({ params, searchParams }: Params & { s
             )}
           </div>
 
-          {/* ── Imóveis semelhantes ── */}
-          {similarListings.length > 0 && (
-            <div className={styles.card}>
-              <div className={styles.cardTitleRow}>
-                <h3 className={styles.cardTitle}>{fromShowcase ? "Mais imóveis desta imobiliária" : "Imóveis semelhantes"}</h3>
-                <Link href={fromShowcase ? returnTo : "/imoveis"} className={styles.seeAll}>
-                  Ver todos
-                </Link>
-              </div>
-              <div className={styles.similarRow}>
-                {similarListings.map((item) => {
-                  const itemArea = item.privateArea ?? item.totalArea;
-                  return (
-                    <Link key={item.id} href={listingHref(item.id, retorno ? returnTo : undefined)} className={styles.similarCard}>
-                      <ListingThumbnail url={item.images[0]?.url} alt={item.name} className={styles.similarImg} />
-                      <span className={styles.similarPrice}>{formatPrice(item)}</span>
-                      <span className={styles.similarName}>{item.name}</span>
-                      <span className={styles.similarSpecs}>
-                        <span>
-                          <BedDouble size={12} /> {item.bedrooms}
-                        </span>
-                        <span>
-                          <Bath size={12} /> {item.bathrooms}
-                        </span>
-                        {itemArea != null && (
-                          <span>
-                            <House size={12} /> {itemArea} m²
-                          </span>
-                        )}
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          <Suspense fallback={null}>
+            <SimilarListings listingId={listing.id} fromShowcase={fromShowcase} returnTo={returnTo} preserveReturn={!!retorno} />
+          </Suspense>
         </aside>
       </div>
 

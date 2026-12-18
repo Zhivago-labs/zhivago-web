@@ -18,10 +18,16 @@ export const getWorkspaceSession = cache(async () => {
   return { token, user, membership };
 });
 
+/** Após validar o usuário, a chave curta e o vínculo podem ser consultados em paralelo.
+ * A página só recebe a chave curta e ainda decide o destino de quem não tem vínculo. */
+export async function getAuthenticatedWorkspace(path: string) {
+  const [auth, { membership }] = await Promise.all([requireAuth(path), getWorkspaceSession()]);
+  return { ...auth, membership };
+}
+
 /** Páginas /empresa/*: exigem login e vínculo ativo; sem vínculo, vão para a tela de equipe/ingresso. */
 export async function requireWorkspace(path = "/empresa") {
-  const { token, user } = await requireAuth(path);
-  const { membership } = await getWorkspaceSession();
+  const { token, user, membership } = await getAuthenticatedWorkspace(path);
   if (!membership) redirect("/equipe");
   return { token, user, membership };
 }
