@@ -1,0 +1,15 @@
+.rail { position: relative; min-width: 0; }
+.track { display: flex; gap: 20px; margin: 0; padding: 4px 2px 8px; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; overscroll-behavior-x: contain; }
+.track > li { flex: 0 0 min(320px, 82%); min-width: 0; scroll-snap-align: start; }
+.controls { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.controls button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: var(--card-bg); color: var(--foreground); cursor: pointer; }
+.controls button:hover:not(:disabled) { border-color: var(--border-hover); }
+.controls button:disabled { opacity: .4; cursor: default; }
+
+.cover { height: 100%; }
+.cover .track { height: 100%; gap: 0; padding: 0; scrollbar-width: none; }
+.cover .track::-webkit-scrollbar { display: none; }
+.cover .track > li { flex-basis: 100%; height: 100%; }
+.cover .controls { position: absolute; top: 14px; right: 14px; z-index: 2; margin: 0; }
+.cover .controls button { border-color: transparent; background: rgba(255, 255, 255, .92); color: #0f172a; }
+.cover .controls button:disabled { opacity: .55; }

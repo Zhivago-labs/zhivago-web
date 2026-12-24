@@ -436,3 +436,13 @@
   color: var(--card-bg);
   font-size: 14px;
 }
+
+/* ─── Layout em lista (vitrine) ─── */
+.cardRow { display: grid; grid-template-columns: minmax(0, 38%) minmax(0, 1fr); }
+.cardRow .imageWrap { aspect-ratio: auto; min-height: 220px; }
+.cardRow .image { position: absolute; inset: 0; }
+.cardRow .info { align-self: center; padding: 20px 24px; }
+@container (max-width: 600px) {
+  .cardRow { grid-template-columns: minmax(0, 1fr); }
+  .cardRow .imageWrap { aspect-ratio: 16 / 10; min-height: 0; }
+}

@@ -5,7 +5,8 @@ import type { ListingType } from "@zhivago/shared";
 import { searchCatalog, SEARCH_PARAMS } from "@/lib/catalog";
 import { getToken } from "@/lib/session";
 import { getMyOrganization } from "@/lib/organizations-api";
-import type { ShowcaseView as View } from "@/lib/showcase-api";
+import { showcaseUrl, type ShowcaseView as View } from "@/lib/showcase-api";
+import { FONTS, themeStyle } from "@/lib/showcase-theme";
 import type { Category } from "@/components/ListingsExplorer";
 import { StreamingListingsExplorer } from "@/components/StreamingListingsExplorer";
 import { ShowcaseView } from "./ShowcaseView";
@@ -29,16 +30,17 @@ export async function showcaseMetadata(view: View | null, fallbackPath: string):
   if (!view) return { title: "Vitrine não encontrada", robots: { index: false, follow: false } };
   const origin = await siteOrigin();
   const path = view.canonicalPath ?? fallbackPath;
-  const url = origin ? origin + path : undefined;
-  const raw = view.appearance.subtitle || view.organization.description || `Imóveis de ${view.organization.name} no Zhivago.`;
+  const url = origin ? showcaseUrl(origin, path) : undefined;
+  const raw = view.seo.description || view.appearance.subtitle || view.organization.description || `Imóveis de ${view.organization.name} no Zhivago.`;
   const description = raw.length > 160 ? raw.slice(0, 157).trimEnd() + "…" : raw;
-  const image = view.appearance.coverUrl || view.organization.logo;
+  const image = view.seo.imageUrl || view.appearance.coverUrl || view.organization.logo;
+  const shareTitle = view.seo.title || view.appearance.title;
   return {
-    title: view.appearance.title === view.organization.name ? view.organization.name : `${view.appearance.title} · ${view.organization.name}`,
+    title: view.seo.title ? { absolute: view.seo.title } : view.appearance.title === view.organization.name ? view.organization.name : `${view.appearance.title} · ${view.organization.name}`,
     description,
     alternates: url ? { canonical: url } : undefined,
-    openGraph: { title: view.appearance.title, description, url, type: "website", siteName: "Zhivago", images: image ? [{ url: image }] : undefined },
-    twitter: { card: image ? "summary_large_image" : "summary", title: view.appearance.title, description, images: image ? [image] : undefined },
+    openGraph: { title: shareTitle, description, url, type: "website", siteName: "Zhivago", images: image ? [{ url: image }] : undefined },
+    twitter: { card: image ? "summary_large_image" : "summary", title: shareTitle, description, images: image ? [image] : undefined },
   };
 }
 
@@ -57,7 +59,7 @@ export async function ShowcasePublicPage({ view, basePath, searchParams }: { vie
   }
   const org = view.organization;
   const origin = await siteOrigin();
-  const shareUrl = origin ? origin + (view.canonicalPath ?? basePath) : undefined;
+  const shareUrl = origin ? showcaseUrl(origin, view.canonicalPath ?? basePath) : undefined;
 
   // Quem pode editar vê o atalho para o painel (o servidor confere de novo ao salvar).
   const token = await getToken();
@@ -65,7 +67,7 @@ export async function ShowcasePublicPage({ view, basePath, searchParams }: { vie
   const canEdit = !!membership && membership.organization.id === org.id && ["OWNER", "ADMIN"].includes(membership.role);
 
   let catalog = null;
-  if (view.sections.includes("catalog")) {
+  if (view.blocks.some((block) => block.type === "catalog")) {
     const result = searchCatalog(params, { imobiliaria: org.id }).then(
       ({ listings, ...search }) => ({ listings, loadError: false, search }),
       () => ({ listings: [], loadError: true }),
@@ -77,6 +79,7 @@ export async function ShowcasePublicPage({ view, basePath, searchParams }: { vie
         result={result}
         regions={[]}
         showcase
+        showcaseLayout={view.theme.catalogLayout}
         basePath={basePath}
         availableCategories={available}
         initialQuery={params.q ?? ""}
@@ -89,6 +92,7 @@ export async function ShowcasePublicPage({ view, basePath, searchParams }: { vie
   }
 
   return (
+    <div className={`${styles.themed} ${FONTS[view.theme.font].className}`} style={themeStyle(view.theme)}>
     <main className={styles.main}>
       <nav aria-label="Navegação estrutural" className={styles.breadcrumb}>
         <Link href="/">Início</Link><span aria-hidden="true">/</span><Link href="/imoveis">Imóveis</Link><span aria-hidden="true">/</span><span aria-current="page">{org.name}</span>
@@ -96,5 +100,6 @@ export async function ShowcasePublicPage({ view, basePath, searchParams }: { vie
       <ShowcaseView view={view} catalog={catalog} basePath={basePath} shareUrl={shareUrl} editHref={canEdit ? "/empresa/vitrine" : null} />
       <ShowcaseViewTracker organizationId={org.id} />
     </main>
+    </div>
   );
 }

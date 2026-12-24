@@ -703,9 +703,6 @@
   opacity: 0.9;
 }
 
-.showcaseGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@media (max-width: 1000px) { .showcaseGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 600px) { .showcaseGrid { grid-template-columns: minmax(0, 1fr); } }
 .showcaseExplorer .modalOverlay { z-index:1100; }
 @media (max-width:600px) {
   /* Atalhos quebram linha (como no catálogo): nada cortado na borda da tela. */
@@ -802,7 +799,7 @@
   transition: background 0.15s ease, color 0.15s ease;
 }
 .modeTab:hover { color: var(--foreground); background: var(--surface-subtle); }
-.modeTabActive, .modeTabActive:hover { background: var(--foreground); color: #ffffff; }
+.modeTabActive, .modeTabActive:hover { background: var(--selected-bg, var(--foreground)); color: var(--selected-text, #ffffff); }
 
 .toolbar .filtersBar {
   display: flex;
@@ -833,9 +830,9 @@
 :is(.toolbar, .searchControls) .advancedToggleBtn:hover,
 :is(.toolbar, .searchControls) .quickSelect:hover { border-color: var(--foreground); background: var(--card-bg); }
 :is(.toolbar, .searchControls) .chipActive,
-:is(.toolbar, .searchControls) .chipActive:hover { background: var(--foreground); border-color: var(--foreground); color: #ffffff; }
+:is(.toolbar, .searchControls) .chipActive:hover { background: var(--selected-bg, var(--foreground)); border-color: var(--selected-bg, var(--foreground)); color: var(--selected-text, #ffffff); }
 :is(.toolbar, .searchControls) .advancedToggleActive { border-color: var(--foreground); color: var(--foreground); }
-:is(.toolbar, .searchControls) .activeBadge { background: var(--foreground); }
+:is(.toolbar, .searchControls) .activeBadge { background: var(--selected-bg, var(--foreground)); color: var(--selected-text, #ffffff); }
 :is(.toolbar, .searchControls) .quickSelect select { min-height: 36px; background: transparent; cursor: pointer; }
 .toolbar .clearBtn { flex-shrink: 0; margin-left: auto; white-space: nowrap; }
 
@@ -900,7 +897,7 @@
     color: var(--foreground);
     cursor: pointer;
   }
-  .mobileFiltersBtn .activeBadge { position: absolute; top: -3px; right: -3px; background: var(--foreground); }
+  .mobileFiltersBtn .activeBadge { position: absolute; top: -3px; right: -3px; background: var(--selected-bg, var(--foreground)); }
   .toolbar .modeTabs { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .modeTab { padding: 0 6px; font-size: 13.5px; }
   .toolbar .filtersBar .advancedToggleBtn:not(.quickPrice) { display: none; }

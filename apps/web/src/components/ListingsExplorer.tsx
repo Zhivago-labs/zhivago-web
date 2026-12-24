@@ -24,6 +24,8 @@ import {
 import type { Listing, ListingType } from "@zhivago/shared";
 import { AVAILABLE_AMENITIES } from "./listings/AmenitiesSelector";
 import { ListingCard } from "./ListingCard";
+import { ShowcaseListings } from "./showcase/ShowcaseListings";
+import type { ListingLayout } from "@/lib/showcase-api";
 import { ListingSkeletons } from "./feedback/ListingSkeletons";
 import { ErrorState } from "./ErrorState";
 import {
@@ -92,6 +94,7 @@ export function ListingsExplorer({
   initialMinPrice = "",
   initialMaxPrice = "",
   showcase = false,
+  showcaseLayout = "grid",
   loading = false,
   server = null,
   regions = null,
@@ -116,6 +119,7 @@ export function ListingsExplorer({
   initialMinPrice?: string;
   initialMaxPrice?: string;
   showcase?: boolean;
+  showcaseLayout?: ListingLayout;
   loading?: boolean;
   /** Página onde a busca vive (vitrine: /i/{slug} ou /imobiliaria/{id}); vai no “voltar” do anúncio. */
   basePath?: string;
@@ -923,12 +927,16 @@ export function ListingsExplorer({
         </div>
       ) : (
         <>
-          <div className={`${styles.grid} ${showcase ? styles.showcaseGrid : ""}`}>
-            {pageListings.map((listing, index) => (
-              <ListingCard key={listing.id} listing={listing} explore={!showcase} isAdmin={isAdmin} priority={page === 1 && index < 4}
-                returnTo={showcase && !serverMode ? undefined : catalogPath + "#imovel-" + listing.id} />
-            ))}
-          </div>
+          {showcase ? (
+            <ShowcaseListings listings={pageListings} layout={showcaseLayout} label="Imóveis" isAdmin={isAdmin} priorityCount={page === 1 ? 4 : 0}
+              returnTo={(listing) => (serverMode ? catalogPath + "#imovel-" + listing.id : undefined)} />
+          ) : (
+            <div className={styles.grid}>
+              {pageListings.map((listing, index) => (
+                <ListingCard key={listing.id} listing={listing} explore isAdmin={isAdmin} priority={page === 1 && index < 4} returnTo={catalogPath + "#imovel-" + listing.id} />
+              ))}
+            </div>
+          )}
           <Pagination
             page={page}
             totalPages={totalPages}

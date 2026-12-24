@@ -2,11 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { BadgeCheck, Clock, Mail, MapPin, MessageCircle, Pencil, Phone, Star } from "@/components/icons";
-import { ListingCard } from "@/components/ListingCard";
 import { ShareButton } from "@/app/imobiliaria/[id]/ShareButton";
-import { accentTextColor, SECTION_LABELS, type SectionType, type ShowcaseView as View } from "@/lib/showcase-api";
+import { isCoreSection, SECTION_LABELS, type SectionType, type ShowcaseView as View, type ViewBlock } from "@/lib/showcase-api";
+import { FONTS, themeStyle } from "@/lib/showcase-theme";
+import { blockAnchor, ContentBlock, type ContentViewBlock } from "./Blocks";
+import { CoverMedia } from "./CoverMedia";
+import { ShowcaseListings } from "./ShowcaseListings";
 import { trackShowcase } from "./track";
 import styles from "./ShowcaseView.module.css";
 
@@ -40,6 +43,7 @@ export function ShowcaseView({
   basePath,
   shareUrl,
   editHref,
+  selectedId,
 }: {
   view: View;
   catalog?: ReactNode;
@@ -47,20 +51,27 @@ export function ShowcaseView({
   basePath?: string;
   shareUrl?: string;
   editHref?: string | null;
+  /** Bloco em edição no painel. */
+  selectedId?: string | null;
 }) {
   const { organization: org, appearance: look, contact } = view;
   const name = org.name;
-  const accent = look.accentColor;
-  const style = accent ? ({ "--sc-accent": accent, "--sc-accent-text": accentTextColor(accent) } as CSSProperties) : undefined;
+  const { theme } = view;
   const whatsapp = contact.whatsapp ? whatsappHref(contact.whatsapp, name) : null;
   const onWhatsApp = () => { if (!preview) trackShowcase(org.id, "whatsapp"); };
-  const navSections = view.sections.filter((type) => type !== "hero");
+  const shows = (type: SectionType) => view.blocks.some((block) => block.type === type);
+  const anchorOf = (block: ViewBlock) => (isCoreSection(block.type) ? SECTION_ANCHORS[block.type] : blockAnchor(block));
+  // Banner não entra no menu: é chamada, não assunto da página.
+  const navBlocks = view.blocks.filter((block) => block.type !== "hero" && block.type !== "banner");
+  const labelOf = (block: ViewBlock) => (isCoreSection(block.type) ? PUBLIC_LABELS[block.type] : (block as ContentViewBlock).title);
+  const mark = (block: { id: string }) => ({ "data-block-id": block.id, "data-selected": (preview && selectedId === block.id) || undefined });
+  const hero = view.blocks.find((block) => block.type === "hero") ?? { id: "hero" };
+  // As avaliações saem de “Sobre” quando já estão em Depoimentos.
+  const reviewsElsewhere = view.blocks.some((block) => block.type === "testimonials" && block.reviews.length > 0);
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
   const since = new Date(org.since).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
-  const cover = look.coverUrl;
-  const mobileCover = look.coverMobileUrl || cover;
-  const focus = `${look.coverFocusX}% ${look.coverFocusY}%`;
-  const overlayText = !!cover && look.coverText;
+  const cover = !!look.coverUrl || (look.coverKind === "video" && !!look.coverYoutubeId);
+  const overlayText = cover && look.coverText;
 
   const ctaLabel = look.ctaLabel || (look.primaryAction === "whatsapp" ? "Falar no WhatsApp" : look.primaryAction === "contact" ? "Ver contatos" : "Ver imóveis");
   const primary = look.primaryAction === "whatsapp" && whatsapp ? (
@@ -68,7 +79,7 @@ export function ShowcaseView({
       <MessageCircle size={18} aria-hidden="true" />{ctaLabel}
     </a>
   ) : look.primaryAction === "listings" ? (
-    <a className={styles.primary} href={`#${view.sections.includes("featured") && !view.sections.includes("catalog") ? SECTION_ANCHORS.featured : SECTION_ANCHORS.catalog}`}>{ctaLabel}</a>
+    <a className={styles.primary} href={`#${shows("featured") && !shows("catalog") ? SECTION_ANCHORS.featured : SECTION_ANCHORS.catalog}`}>{ctaLabel}</a>
   ) : look.primaryAction === "contact" ? (
     <a className={styles.primary} href={`#${SECTION_ANCHORS.contact}`}>{ctaLabel}</a>
   ) : null;
@@ -81,17 +92,12 @@ export function ShowcaseView({
   );
 
   return (
-    <div className={`${styles.root} ${accent ? styles.customAccent : ""}`} style={style} data-preview={preview || undefined}>
-      <header id={SECTION_ANCHORS.hero} className={styles.hero}>
+    <div className={`${styles.root} ${FONTS[theme.font].className}`} style={themeStyle(theme)} data-preview={preview || undefined}
+      data-template={theme.template} data-logo={theme.logoSize} data-align={theme.titleAlign} data-cover={theme.coverHeight}>
+      <header id={SECTION_ANCHORS.hero} className={styles.hero} {...mark(hero)}>
         {cover ? (
           <div className={`${styles.cover} ${overlayText ? styles.coverWithText : ""}`}>
-            {/* Capa de celular opcional: troca pela largura do bloco (vale também na prévia). */}
-            <Image unoptimized priority={!preview} src={cover} alt={overlayText ? "" : `Capa de ${name}`} width={1600} height={600}
-              className={`${styles.coverImage} ${mobileCover !== cover ? styles.coverDesktop : ""}`} style={{ objectPosition: focus }} />
-            {mobileCover !== cover && (
-              <Image unoptimized priority={!preview} src={mobileCover!} alt={overlayText ? "" : `Capa de ${name}`} width={900} height={900}
-                className={`${styles.coverImage} ${styles.coverMobile}`} style={{ objectPosition: focus }} />
-            )}
+            <CoverMedia look={look} name={name} alt={overlayText ? "" : `Capa de ${name}`} preview={preview} />
             {overlayText && <div className={styles.coverOverlay}>{heading}</div>}
           </div>
         ) : (
@@ -120,37 +126,42 @@ export function ShowcaseView({
         )}
       </header>
 
-      {navSections.length > 1 && (
+      {navBlocks.length > 1 && (
         <nav className={styles.anchors} aria-label={`Seções da página de ${name}`}>
-          {navSections.map((type) => <a key={type} href={`#${SECTION_ANCHORS[type]}`}>{PUBLIC_LABELS[type]}</a>)}
+          {navBlocks.map((block) => <a key={block.id} href={`#${anchorOf(block)}`}>{labelOf(block)}</a>)}
         </nav>
       )}
 
-      {view.sections.map((type) => {
+      {view.blocks.map((block) => {
+        const { type } = block;
         if (type === "hero") return null;
+        if (!isCoreSection(type)) return (
+          <section key={block.id} id={blockAnchor(block)} className={styles.section} {...mark(block)} aria-labelledby={(block as ContentViewBlock).title ? `sc-${block.id}` : undefined}>
+            <ContentBlock block={block as ContentViewBlock} headingId={`sc-${block.id}`} organizationId={org.id} basePath={basePath} onWhatsApp={onWhatsApp}
+              ctaHref={(cta) => cta.target === "url" ? cta.url : cta.target === "whatsapp" ? whatsapp : cta.target === "form" ? "#encontre-meu-imovel" : `#${SECTION_ANCHORS[cta.target]}`} />
+          </section>
+        );
         if (type === "featured") return (
-          <section key={type} id={SECTION_ANCHORS.featured} className={styles.section} aria-labelledby="sc-featured">
+          <section key={block.id} {...mark(block)} id={SECTION_ANCHORS.featured} className={styles.section} aria-labelledby="sc-featured">
             <h2 id="sc-featured">Destaques</h2>
-            <div className={styles.featuredGrid}>
-              {view.featured.map((listing, index) => <ListingCard key={listing.id} listing={listing} priority={!preview && index < 2} returnTo={basePath} />)}
-            </div>
+            <ShowcaseListings listings={view.featured} layout={theme.featuredLayout} label="Imóveis em destaque" priorityCount={preview ? 0 : 2} returnTo={() => basePath} />
           </section>
         );
         if (type === "catalog") return (
-          <section key={type} id={SECTION_ANCHORS.catalog} className={styles.section} aria-labelledby="sc-catalog">
+          <section key={block.id} {...mark(block)} id={SECTION_ANCHORS.catalog} className={styles.section} aria-labelledby="sc-catalog">
             <h2 id="sc-catalog">Imóveis</h2>
             {catalog}
           </section>
         );
         if (type === "about") return (
-          <section key={type} id={SECTION_ANCHORS.about} className={styles.section} aria-labelledby="sc-about">
+          <section key={block.id} {...mark(block)} id={SECTION_ANCHORS.about} className={styles.section} aria-labelledby="sc-about">
             <h2 id="sc-about">Sobre</h2>
             {org.description && <p className={styles.description}>{org.description}</p>}
             {view.areas.length > 0 && <>
               <h3 className={styles.subheading}>Áreas de atuação</h3>
               <ul className={styles.areas}>{view.areas.map((area) => <li key={area}>{area}</li>)}</ul>
             </>}
-            {view.reviews.length > 0 && <div className={styles.reviews}>
+            {view.reviews.length > 0 && !reviewsElsewhere && <div className={styles.reviews}>
               <h3 className={styles.subheading}>Avaliações dos imóveis</h3>
               {view.reviews.map((review) => <article key={review.id}>
                 <p><strong>{review.author}</strong> · <Star size={13} aria-hidden="true" /> {review.rating.toLocaleString("pt-BR")} / 5 · {review.listing.name}</p>
@@ -160,7 +171,7 @@ export function ShowcaseView({
           </section>
         );
         if (type === "team") return (
-          <section key={type} id={SECTION_ANCHORS.team} className={styles.section} aria-labelledby="sc-team">
+          <section key={block.id} {...mark(block)} id={SECTION_ANCHORS.team} className={styles.section} aria-labelledby="sc-team">
             <h2 id="sc-team">Equipe</h2>
             <ul className={styles.team}>
               {view.team.map((member, index) => <li key={`${member.name}-${index}`}>
@@ -171,7 +182,7 @@ export function ShowcaseView({
           </section>
         );
         return (
-          <section key={type} id={SECTION_ANCHORS.contact} className={styles.section} aria-labelledby="sc-contact">
+          <section key={block.id} {...mark(block)} id={SECTION_ANCHORS.contact} className={styles.section} aria-labelledby="sc-contact">
             <h2 id="sc-contact">Contato</h2>
             <ul className={styles.contact}>
               {whatsapp && <li><a className={styles.channel} href={whatsapp} target="_blank" rel="noopener noreferrer" onClick={onWhatsApp} onAuxClick={(e) => { if (e.button === 1) onWhatsApp(); }}><MessageCircle size={18} aria-hidden="true" />WhatsApp</a></li>}

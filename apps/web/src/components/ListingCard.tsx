@@ -39,6 +39,7 @@ export function ListingCard({
   isAdmin = false,
   priority = false,
   explore = false,
+  horizontal = false,
   returnTo,
 }: {
   listing: Listing & { stay?: CatalogStay | undefined };
@@ -46,6 +47,8 @@ export function ListingCard({
   // Primeiros cards da tela: foto baixa na hora, com prioridade, em vez de esperar o lazy loading.
   priority?: boolean;
   explore?: boolean;
+  /** Foto ao lado do texto (layout em lista da vitrine); empilha quando falta largura. */
+  horizontal?: boolean;
   returnTo?: string;
 }) {
   // Garantir fallback idêntico ao do mobile
@@ -257,7 +260,7 @@ export function ListingCard({
 
   return (
     <>
-      <div className={styles.card}>
+      <div className={`${styles.card} ${horizontal ? styles.cardRow : ""}`}>
         <div
           className={styles.imageWrap}
           onClick={handleOpenPhotos}

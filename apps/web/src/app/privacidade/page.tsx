@@ -42,6 +42,13 @@ export default function PrivacidadePage() {
         de confidencialidade, ou quando exigido por lei ou ordem judicial.
       </p>
 
+      <p>
+        Ao preencher o formulário “Encontre meu imóvel” na página de uma imobiliária, os dados
+        informados (contato e preferências) são enviados àquela imobiliária, com a sua autorização,
+        para que ela entre em contato sobre imóveis. Registramos a data e o texto da autorização. Você
+        pode pedir a exclusão desses dados à imobiliária ou à Zhivago.
+      </p>
+
       <h2>5. Cookies e tecnologias semelhantes</h2>
       <p>
         Usamos cookies e armazenamento local do navegador para manter você conectado, lembrar

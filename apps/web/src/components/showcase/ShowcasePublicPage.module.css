@@ -1,3 +1,5 @@
+/* O fundo do tema ocupa a tela toda, não só a coluna do conteúdo. */
+.themed { min-height: calc(100dvh - 60px); background: var(--background); color: var(--foreground); font-family: var(--sc-body-font, inherit); }
 .main { width: 100%; max-width: 1200px; margin: 0 auto; padding: 24px 32px 64px; color: var(--foreground); overflow-x: clip; }
 .breadcrumb { display: flex; gap: 12px; align-items: center; font-size: 13px; color: var(--muted); margin-bottom: 20px; flex-wrap: wrap; }
 .breadcrumb a { color: inherit; text-decoration: none; }
