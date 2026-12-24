@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { OnboardingForm } from "@/components/auth/OnboardingForm";
 import { SiteFooter } from "@/components/SiteFooter";
 import { AuthBackgroundPreload } from "@/components/auth/AuthBackgroundPreload";
-import { getSessionUser } from "@/lib/session";
+import { getSessionUserStrict } from "@/lib/session";
 import styles from "../cadastro/page.module.css";
 
 export const metadata: Metadata = {
@@ -16,7 +16,7 @@ type Props = { searchParams: Promise<{ next?: string }> };
 /** Escolha do tipo de uso (pessoal ou imobiliária) após o 1º login com Google. */
 export default async function WelcomePage({ searchParams }: Props) {
   const { next } = await searchParams;
-  const user = await getSessionUser();
+  const user = await getSessionUserStrict();
 
   if (!user) {
     redirect(`/login?next=${encodeURIComponent(`/boas-vindas${next ? `?next=${encodeURIComponent(safeRedirectTarget(next, "/imoveis"))}` : ""}`)}`);

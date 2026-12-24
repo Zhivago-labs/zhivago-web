@@ -219,7 +219,7 @@ export function DashboardClientView({
                 <TrendingUp size={20} />
               </div>
               <p className={styles.statValue}>{currency(totalRevenue)}</p>
-              <p className={styles.statLabel}>Faturamento Total</p>
+              <p className={styles.statLabel}>Faturamento em 6 meses</p>
             </div>
 
             <div className={styles.statTile}>
@@ -269,8 +269,8 @@ export function DashboardClientView({
 
           {/* Gráficos de Linha */}
           <div className={styles.chartsGrid}>
-            <LineChart title="Histórico de Reservas (Mensal)" data={bookingsData} color="#ff385c" format="number" />
-            <LineChart title="Histórico de Faturamento (R$)" data={revenueData} color="#22c55e" format="currency" />
+            <LineChart title="Reservas confirmadas por mês" data={bookingsData} color="#ff385c" format="number" />
+            <LineChart title="Faturamento por mês (R$)" data={revenueData} color="#22c55e" format="currency" />
           </div>
 
           {/* Gráficos de Composição */}

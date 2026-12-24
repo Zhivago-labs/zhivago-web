@@ -1,6 +1,6 @@
 ﻿import { cache } from "react";
 import { redirect } from "next/navigation";
-import { getToken, getSessionUser, requireAuth } from "./session";
+import { getToken, getSessionUserStrict, requireAuth } from "./session";
 import { getMyOrganization } from "./organizations-api";
 import { getApiUrl } from "./api";
 
@@ -12,7 +12,7 @@ import { getApiUrl } from "./api";
  */
 export const getWorkspaceSession = cache(async () => {
   const token = await getToken();
-  const user = token ? await getSessionUser() : null;
+  const user = token ? await getSessionUserStrict() : null;
   if (!token || !user) return { token: null, user: null, membership: null };
   const membership = await getMyOrganization(token);
   return { token, user, membership };

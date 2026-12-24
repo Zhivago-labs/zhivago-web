@@ -646,11 +646,6 @@
   font-family: inherit;
 }
 
-.sortSelect:focus {
-  outline: none;
-  border-color: var(--accent);
-}
-
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -867,6 +862,10 @@
 
 .publicExplorer .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 24px; row-gap: 40px; }
 :is(.publicExplorer, .showcaseExplorer) :focus-visible { outline: 2px solid var(--brand-pink); outline-offset: 3px; }
+/* Dropdowns: um contorno só, neutro, em cima da borda da pílula — o <select> interno não desenha o dele. */
+:is(.publicExplorer, .showcaseExplorer) .quickSelect select:focus-visible { outline: none; }
+.quickSelect:has(select:focus-visible),
+:is(.publicExplorer, .showcaseExplorer) .sortSelect:focus-visible { outline: 2px solid var(--foreground); outline-offset: -1px; }
 .publicExplorer .recentSection { padding-top: 28px; border-top: 1px solid var(--border); }
 
 @media (max-width: 1279px) { .publicExplorer .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

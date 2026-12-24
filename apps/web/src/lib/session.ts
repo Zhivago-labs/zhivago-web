@@ -35,47 +35,51 @@ export async function getToken(): Promise<string | null> {
  * vivo e chamadas feitas no navegador. A sessão de 7 dias (cookie protegido) fica só no servidor do
  * site. Uma por requisição (cache do React).
  */
-export const getBrowserToken = cache(async (): Promise<string | null> => {
-  const session = await getToken();
-  if (!session) return null;
-  try {
-    const res = await fetch(`${getApiUrl()}/auth/browser-token`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${session}` },
-      cache: "no-store",
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { token?: string };
-    return data.token ?? null;
-  } catch {
-    return null;
-  }
-});
+export const getBrowserToken = cache(async (): Promise<string | null> => (await loadBrowserToken()).value);
 
-// Uma leitura por renderização no servidor, sem compartilhar sessões entre requisições.
-export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
-  const token = await getToken();
-  if (!token) return null;
-
-  try {
-    const res = await fetch(`${getApiUrl()}/auth/me`, {
-      headers: { Authorization: `Bearer ${token}` },
-      cache: "no-store",
-    });
-    if (!res.ok) return null;
-    return res.json();
-  } catch {
-    return null;
-  }
+const loadBrowserToken = cache(async (): Promise<Lookup<string>> => {
+  const result = await sessionFetch<{ token?: string }>("/auth/browser-token", "POST");
+  return { value: result.value?.token ?? null, unavailable: result.unavailable };
 });
 
 /**
+ * `unavailable`: não deu para saber se a sessão vale (limite de requisições, API fora do ar). É
+ * diferente de sessão recusada — nesse caso a pessoa continua logada e só precisa tentar de novo.
+ */
+type Lookup<T> = { value: T | null; unavailable: boolean };
+
+async function sessionFetch<T>(path: string, method: "GET" | "POST"): Promise<Lookup<T>> {
+  const session = await getToken();
+  if (!session) return { value: null, unavailable: false };
+  try {
+    const res = await fetch(`${getApiUrl()}${path}`, { method, headers: { Authorization: `Bearer ${session}` }, cache: "no-store" });
+    if (res.ok) return { value: (await res.json()) as T, unavailable: false };
+    return { value: null, unavailable: ![401, 403, 404].includes(res.status) };
+  } catch {
+    return { value: null, unavailable: true };
+  }
+}
+
+// Uma leitura por renderização no servidor, sem compartilhar sessões entre requisições.
+const loadSessionUser = cache(() => sessionFetch<SessionUser>("/auth/me", "GET"));
+
+/** Para páginas públicas: sem conseguir ler a sessão, seguem como visitante em vez de falhar. */
+export const getSessionUser = cache(async (): Promise<SessionUser | null> => (await loadSessionUser()).value);
+
+/** Para áreas com login: falha temporária vira erro com "Tentar novamente", nunca "sem sessão". */
+export async function getSessionUserStrict(): Promise<SessionUser | null> {
+  const { value, unavailable } = await loadSessionUser();
+  if (unavailable) throw new Error("Sessão indisponível no momento.");
+  return value;
+}
+
+/**
  * Para páginas que exigem login. Redireciona para /login (preservando o destino)
- * quando não há sessão válida; caso contrário devolve o token para chamadas à API.
+ * quando não há sessão válida; se a API não respondeu, lança erro (tela "Tentar novamente"); caso contrário devolve o token para chamadas à API.
  */
 export async function requireAuth(redirectTo: string): Promise<{ token: string; user: SessionUser }> {
   const token = await getToken();
-  const user = token ? await getSessionUser() : null;
+  const user = token ? await getSessionUserStrict() : null;
 
   if (!token || !user) {
     redirect(`/login?next=${encodeURIComponent(redirectTo)}`);
@@ -87,7 +91,8 @@ export async function requireAuth(redirectTo: string): Promise<{ token: string; 
   }
 
   // Páginas passam este token a componentes do navegador: entrega a chave curta, nunca a sessão.
-  const browserToken = await getBrowserToken();
+  const { value: browserToken, unavailable } = await loadBrowserToken();
+  if (unavailable) throw new Error("Sessão indisponível no momento.");
   if (!browserToken) redirect(`/login?next=${encodeURIComponent(redirectTo)}`);
   return { token: browserToken, user };
 }
