@@ -54,6 +54,7 @@ function localView(data: ShowcaseEditorData, config: ShowcaseConfig, featuredCar
   if (primaryAction === "contact" && !sections.includes("contact")) primaryAction = null;
   return {
     ...base,
+    organization: { ...base.organization, responsible: look.showResponsible ? org.responsible : null },
     appearance: {
       ...look,
       title: look.title?.trim() || org.name,
@@ -319,6 +320,15 @@ export function ShowcaseEditor({ initial, token, origin }: { initial: ShowcaseEd
         {fieldError("appearance.subtitle")}
       </label>
 
+      {org.responsible && <fieldset className={styles.field}>
+        <legend>Responsável</legend>
+        <label className={styles.check}>
+          <input type="checkbox" checked={look.showResponsible} onChange={(e) => setLook({ showResponsible: e.target.checked })} />
+          <span>Mostrar o nome do responsável no topo <small>{org.responsible.name}</small></span>
+        </label>
+        <p className={styles.hint}>Vale só para o topo da página. Para tirar a pessoa também da lista da equipe, use Seções › Equipe.</p>
+      </fieldset>}
+
       <fieldset className={styles.field}>
         <legend>Cor de destaque</legend>
         <div className={styles.inline}>
@@ -343,7 +353,7 @@ export function ShowcaseEditor({ initial, token, origin }: { initial: ShowcaseEd
         </label>
       </fieldset>
 
-      <button type="button" className={styles.ghost} onClick={() => setLook({ ...data.defaults.appearance })}><RotateCcw size={16} />Restaurar estilo padrão</button>
+      <button type="button" className={styles.ghost} onClick={() => setLook({ ...data.defaults.appearance, showResponsible: look.showResponsible })}><RotateCcw size={16} />Restaurar estilo padrão</button>
     </div>
   );
 

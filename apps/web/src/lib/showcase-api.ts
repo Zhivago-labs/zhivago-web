@@ -23,6 +23,8 @@ export interface ShowcaseConfig {
     coverFocusX: number;
     coverFocusY: number;
     coverText: boolean;
+    /** Nome do responsável no topo da página. */
+    showResponsible: boolean;
   };
   sections: { type: SectionType; visible: boolean }[];
   featuredListingIds: string[];
@@ -80,6 +82,8 @@ export interface ShowcaseEditorData {
   organization: {
     id: string; name: string; logo: string | null; description: string | null; publicLocation: string | null;
     phone: string | null; email: string | null; whatsapp: string | null; businessHours: string | null; coverUrl: string | null;
+    /** Vem mesmo quando está oculto na página. */
+    responsible: { name: string; avatar: string | null } | null;
   };
   options: {
     listings: { id: string; name: string; available: boolean }[];
