@@ -458,6 +458,24 @@
   margin: 0;
 }
 
+.loginButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin-top: 18px;
+  padding: 0 28px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.loginButton:hover {
+  background: var(--accent-hover);
+}
+
 .emptySubtext {
   font-size: 13px;
   color: var(--muted);

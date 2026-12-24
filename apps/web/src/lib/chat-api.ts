@@ -84,6 +84,8 @@ export interface ConversationDetail {
   // Comandos de "/" que fazem sentido agora nesta conversa (ver computeAvailableCommands em
   // chat.controller.ts) — alimenta o menu de autocomplete ao digitar "/" no chat.
   availableCommands: ChatCommand[];
+  // Diária: true enquanto o cliente não tem uma reserva pendente para negociar (o servidor recusaria).
+  negotiationNeedsBooking?: boolean;
   property: {
     id: string;
     name: string;

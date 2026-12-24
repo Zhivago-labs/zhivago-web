@@ -40,3 +40,19 @@ export function monthlyIptu(listing: Pick<Listing, "iptuMonthly" | "iptuAnnual">
   if (listing.iptuAnnual != null) return { value: listing.iptuAnnual / 12, estimated: true };
   return null;
 }
+
+/**
+ * Aluguel mensal somado às despesas conhecidas (condomínio e IPTU). `null` quando não é aluguel
+ * mensal ou quando nenhuma despesa foi informada — aí o preço do anúncio já diz tudo.
+ */
+export function monthlyRentTotal(
+  listing: Pick<Listing, "price" | "operationType" | "condoFee" | "iptuMonthly" | "iptuAnnual">,
+): { value: number; includes: string } | null {
+  if (listing.operationType !== "MONTHLY_RENT") return null;
+  const iptu = monthlyIptu(listing);
+  const iptuValue = iptu && iptu.value > 0 ? iptu.value : 0;
+  const condo = listing.condoFee ?? 0;
+  if (!condo && !iptuValue) return null;
+  const includes = [condo && "condomínio", iptuValue && (iptu!.estimated ? `IPTU (${IPTU_ESTIMATE_LABEL})` : "IPTU")].filter(Boolean).join(" e ");
+  return { value: listing.price + condo + iptuValue, includes };
+}

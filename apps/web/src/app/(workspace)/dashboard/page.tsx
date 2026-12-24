@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/session";
 import { getMyStats, getMyListings, getReceivedBookings } from "@/lib/listings-api";
 import { getMyOrganization } from "@/lib/organizations-api";
 import { DashboardClientView } from "@/components/dashboard/DashboardClientView";
+import { PersonalActivity } from "@/components/dashboard/PersonalActivity";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = { title: "Meu Dashboard | Zhivago" };
@@ -37,6 +38,10 @@ export default async function DashboardPage({ searchParams }: Props) {
   ]);
 
   const isAgency = user.accountType === "AGENCY";
+  // Quem ainda não anunciou nada está procurando imóvel: painel de anfitrião zerado não ajuda.
+  if (!isAgency && listings.length === 0 && receivedBookings.total === 0 && !search) {
+    return <main className={styles.main}><PersonalActivity name={user.name} /></main>;
+  }
   const showTeamLink = isAgency || membership !== null;
   const showPipelineLink = membership !== null;
   const canApproveOrgListings = membership?.role === "OWNER" || membership?.role === "ADMIN";

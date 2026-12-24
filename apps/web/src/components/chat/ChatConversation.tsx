@@ -173,7 +173,7 @@ async function patchRequest(
 
 export function ChatConversation({ conversation: initialConversation, initialMessages, initialHasMore = false, token, currentUser, skin = "default", counterpartId = null }: ChatConversationProps) {
   const styles = useMemo(() => skinStyles(skin), [skin]);
-  const { socket, isConnected, refreshUnreadCount } = useChatSocket();
+  const { socket, isConnected, refreshUnreadCount, closeSidebar } = useChatSocket();
   // A conversa (permissões, comandos disponíveis) é recarregada a cada ressincronização — o que o
   // viewer pode fazer muda conforme reservas/propostas são respondidas.
   const [conversation, setConversation] = useState(initialConversation);
@@ -249,6 +249,9 @@ export function ChatConversation({ conversation: initialConversation, initialMes
   // (o servidor recusa): o próximo passo é registrar o fechamento ou desfazer o acordo no card.
   const hasAgreement = negotiations.some((n) => n.status === "AGREED" || n.status === "DEAL_CLOSED");
   const pendingRound = openNegotiation?.rounds.find((r) => r.status === "PENDING");
+  // Temporada: negocia-se o total de uma reserva já solicitada. Sem ela, o chat orienta o próximo
+  // passo em vez de abrir uma proposta que o servidor recusaria.
+  const needsBooking = !!conversation.negotiationNeedsBooking && !openNegotiation;
   const waitingOnOther = !!pendingRound && pendingRound.side === viewerSide;
 
   // Menu de "/" (autocomplete de comandos, ver docs do backend em socket.ts CHAT_COMMANDS): digitar
@@ -1047,7 +1050,11 @@ export function ChatConversation({ conversation: initialConversation, initialMes
       {(canNegotiate || canCloseSale) && !hasAgreement && (
         <div className={styles.negotiateBar}>
           <span className={styles.negotiateText}>
-            {waitingOnOther
+            {needsBooking
+              ? conversation.canManage
+                ? "A negociação do valor abre quando o cliente solicitar as datas da estadia."
+                : "Para negociar o valor, primeiro escolha as datas e solicite a estadia no anúncio."
+              : waitingOnOther
               ? "Sua proposta está aguardando resposta."
               : pendingRound
                 ? isSale && !conversation.canManage
@@ -1062,7 +1069,14 @@ export function ChatConversation({ conversation: initialConversation, initialMes
                       : "Este anúncio aceita negociação. Use o botão ou digite /proposta."}
           </span>
           <div className={styles.negotiateActions}>
-            {waitingOnOther ? (
+            {needsBooking ? (
+              !conversation.canManage && (
+                <Link href={`/imovel/${conversation.property.id}`} onClick={closeSidebar} className={styles.offerButtonSecondary}>
+                  <CalendarRange size={14} />
+                  Escolher datas
+                </Link>
+              )
+            ) : waitingOnOther ? (
               <button type="button" className={styles.offerButton} disabled>
                 <Handshake size={14} />
                 Aguardando

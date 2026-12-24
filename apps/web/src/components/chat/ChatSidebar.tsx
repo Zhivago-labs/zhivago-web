@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState, Suspense, useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { X, ArrowLeft, MessageCircle, Search, Building2 } from "@/components/icons";
 import { useChatSocket } from "./ChatSocketProvider";
 import { ChatConversation } from "./ChatConversation";
@@ -42,6 +43,14 @@ function ChatParamListener() {
   }, [searchParams, openSidebar, isAgencyMember]);
 
   return null;
+}
+
+/** Entrar e voltar para a mesma página (com os filtros da busca, se houver). */
+function LoginLink({ onNavigate }: { onNavigate: () => void }) {
+  const pathname = usePathname();
+  const query = useSearchParams().toString();
+  const next = query ? `${pathname}?${query}` : pathname;
+  return <Link href={`/login?next=${encodeURIComponent(next)}`} className={styles.loginButton} onClick={onNavigate}>Entrar</Link>;
 }
 
 function ListSkeleton() {
@@ -229,7 +238,8 @@ export function ChatSidebar() {
                     <MessageCircle size={32} />
                   </div>
                   <h3 className={styles.emptyTitle}>Conversas Zhivago</h3>
-                  <p className={styles.emptyText}>Faça login para acessar e responder suas mensagens.</p>
+                  <p className={styles.emptyText}>Entre na sua conta para ver e responder suas mensagens.</p>
+                  <Suspense fallback={null}><LoginLink onNavigate={closeSidebar} /></Suspense>
                 </div>
               ) : activeConversationId ? (
                 /* Visualização da Conversa Ativa — só renderiza com o usuário carregado: sem ele

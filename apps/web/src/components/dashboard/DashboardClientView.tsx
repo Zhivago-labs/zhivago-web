@@ -111,9 +111,8 @@ export function DashboardClientView({
 
   const totalBookingsCount = (Object.values(stats.bookingsByMonth) as number[]).reduce((a: number, b: number) => a + b, 0);
   const avgTicket = totalBookingsCount > 0 ? Math.round(stats.rentalRevenue / totalBookingsCount) : 0;
-  const occupancyRate = stats.statusCounts.approved > 0
-    ? Math.min(100, Math.round((receivedBookings.total / stats.statusCounts.approved) * 100))
-    : 0;
+  const { occupancy } = stats;
+  const hasActiveListing = listings.some((listing) => listing.status === "APPROVED");
 
   return (
     <div className={styles.dashboardContainer}>
@@ -134,10 +133,12 @@ export function DashboardClientView({
             <div>
               <div className={styles.titleRow}>
                 <h1 className={styles.title}>Meu Dashboard</h1>
-                <span className={styles.welcomeBadge}>
-                  <Sparkles size={13} />
-                  Anfitrião Ativo
-                </span>
+                {hasActiveListing && (
+                  <span className={styles.welcomeBadge}>
+                    <Sparkles size={13} />
+                    Anunciante ativo
+                  </span>
+                )}
               </div>
               <p className={styles.subtitle}>
                 Olá, <strong>{user.name.split(" ")[0]}</strong>. Acompanhe o desempenho, ocupação e faturamento dos seus imóveis.
@@ -241,8 +242,12 @@ export function DashboardClientView({
               <div className={styles.statIconWrap} style={{ background: "rgba(236, 72, 153, 0.12)", color: "#ec4899" }}>
                 <Percent size={20} />
               </div>
-              <p className={styles.statValue}>{occupancyRate}%</p>
-              <p className={styles.statLabel}>Taxa de Ocupação Est.</p>
+              <p className={styles.statValue}>{occupancy ? `${occupancy.rate}%` : "—"}</p>
+              <p className={styles.statLabel}>
+                {occupancy
+                  ? `Ocupação em ${occupancy.windowDays} dias (${occupancy.bookedNights} de ${occupancy.availableNights} noites)`
+                  : "Ocupação (sem temporada para medir)"}
+              </p>
             </div>
 
             <div className={styles.statTile}>

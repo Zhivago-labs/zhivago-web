@@ -8,7 +8,7 @@ import { canEditShowcase } from "@/lib/showcase";
 import { ShowcaseForm } from "./ShowcaseForm";
 import styles from "../page.module.css";
 
-export const metadata: Metadata = { title: "Minha imobiliária — Zhivago" };
+export const metadata: Metadata = { title: "Configurações da imobiliária — Zhivago" };
 
 export default async function CompanySettings() {
   const { token, user } = await requireAuth("/configuracoes/imobiliaria");
@@ -26,7 +26,7 @@ export default async function CompanySettings() {
           </Link>
           <div className={styles.titleRow}>
             <h1 className={styles.title}>
-              <Store width={28} height={28} className={styles.titleIcon} /> Minha imobiliária
+              <Store width={28} height={28} className={styles.titleIcon} /> Configurações da imobiliária
             </h1>
             {allowed && (
               <Link href={showcaseHref} className={styles.backLink} target="_blank">

@@ -31,6 +31,12 @@ const MONTH_NAMES = [
 
 const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
+/** Nome da célula pelo dia que ela representa (a grade também mostra dias dos meses vizinhos). */
+function dayLabel(dateStr: string): string {
+  const [year, month, day] = dateStr.split("-").map(Number);
+  return `${day} de ${MONTH_NAMES[month - 1]} de ${year}`;
+}
+
 function toDateString(d: Date): string {
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, "0");
@@ -185,7 +191,7 @@ export function RentalBookingCalendar({
                 className={dayClass}
                 disabled={isDisabled}
                 onClick={() => handleDayClick(dateStr)}
-                aria-label={`${dayNum} de ${MONTH_NAMES[currentMonthDate.getMonth()]} de ${currentMonthDate.getFullYear()}${checkoutOnly ? ", disponível apenas para saída" : ""}`}
+                aria-label={`${dayLabel(dateStr)}${checkoutOnly ? ", disponível apenas para saída" : ""}`}
                 title={checkoutOnly ? "Disponível apenas para saída" : isBooked ? "Noite reservada" : undefined}
               >
                 <span>{dayNum}</span>

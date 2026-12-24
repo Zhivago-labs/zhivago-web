@@ -14,7 +14,13 @@ export const PAYMENT_METHODS = ["À Vista", "Financiamento", "Parcelado", "Carta
 const VALUE_LABEL: Record<ListingOperationType, string> = {
   SALE: "Valor total (R$)",
   MONTHLY_RENT: "Aluguel mensal (R$)",
-  DAILY_RENT: "Valor total da reserva (R$)",
+  DAILY_RENT: "Valor total da estadia (R$)",
+};
+
+const VALUE_EXAMPLE: Record<ListingOperationType, string> = {
+  SALE: "Ex: 350.000",
+  MONTHLY_RENT: "Ex: 1.800",
+  DAILY_RENT: "Ex: 1.200",
 };
 
 const STATUS_LABEL: Record<string, { text: string; pill: string; tone: "ok" | "bad" | "muted" }> = {
@@ -376,7 +382,7 @@ export function NegotiationModal({
             {reference !== null ? (
               <p className={styles.modalHint}>Valor do anúncio: {formatBRL(reference)}</p>
             ) : (
-              <p className={styles.modalHint}>O valor proposto é o total da sua reserva pendente.</p>
+              <p className={styles.modalHint}>O valor vale para a estadia inteira solicitada nesta conversa, com todas as noites.</p>
             )}
 
             <label className={styles.modalLabel} htmlFor="negotiationValue">
@@ -386,7 +392,7 @@ export function NegotiationModal({
               id="negotiationValue"
               type="text"
               inputMode="decimal"
-              placeholder="Ex: 350.000"
+              placeholder={VALUE_EXAMPLE[operationType]}
               value={rawValue}
               onChange={(e) => setRawValue(e.target.value)}
               className={styles.modalInput}

@@ -90,9 +90,9 @@ export default async function MinhasReservasPage() {
             <p className={styles.emptyText}>
               Você ainda não realizou nenhuma solicitação de reserva de imóvel. Explore nossas opções de casas e apartamentos para sua próxima viagem!
             </p>
-            <Link href="/imoveis" className={styles.exploreButton}>
+            <Link href="/imoveis?categoria=temporada" className={styles.exploreButton}>
               <Search size={18} />
-              Explorar Imóveis Disponíveis
+              Explorar imóveis de temporada
             </Link>
           </div>
         ) : (

@@ -48,6 +48,8 @@ export interface MyStats {
   propertyRatings: Array<{ name: string; average: number }>;
   rentalRevenue: number;
   salesRevenue: number;
+  /** Noites reservadas ÷ noites anunciadas (temporada) na janela; null quando não há o que medir. */
+  occupancy?: { rate: number; bookedNights: number; availableNights: number; windowDays: number } | null;
 }
 
 export async function getMyStats(token: string): Promise<MyStats> {

@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const view = await getShowcaseByUser(id);
   if (view) return showcaseMetadata(view, `/imobiliaria/${id}`);
   const profile = await getAgencyProfile(id);
-  return { title: profile ? profile.organization?.name || (profile.user.accountType === "AGENCY" ? profile.user.companyName || "Imobiliária" : profile.user.name) : "Perfil não encontrado" };
+  return { title: profile ? profile.organization?.name || (profile.user.accountType === "AGENCY" ? profile.user.companyName || profile.user.name : profile.user.name) : "Perfil não encontrado" };
 }
 export default async function AgencyPage({ params, searchParams }: Params & SearchParams) {
   const { id } = await params;
@@ -34,7 +34,7 @@ export default async function AgencyPage({ params, searchParams }: Params & Sear
   const viewer = await getSessionUser();
   const { user, organization: org } = profile;
   const business = !!org || user.accountType === "AGENCY";
-  const name = org?.name || (business ? user.companyName || "Imobiliária" : user.name);
+  const name = org?.name || (business ? user.companyName || user.name : user.name);
   const logo = org ? org.logo : business ? user.logoUrl : user.avatar;
   const cover = org ? org.coverUrl : user.coverUrl;
   const description = org ? org.description : user.publicDescription;

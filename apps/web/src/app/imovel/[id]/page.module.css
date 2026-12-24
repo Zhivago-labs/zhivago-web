@@ -1082,6 +1082,9 @@
 .fees { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); gap: 10px; }
 .fees li { font-size: 14px; color: var(--foreground); }
 .fees svg { color: var(--muted); }
+.monthlyTotal { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 4px 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 14px; }
+.monthlyTotal strong { font-size: 17px; font-variant-numeric: tabular-nums; }
+.monthlyTotal small { grid-column: 1 / -1; font-size: 12px; line-height: 1.45; color: var(--muted); }
 
 .cardActions { margin-top: 22px; }
 .primaryButton,

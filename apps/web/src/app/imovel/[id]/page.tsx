@@ -34,7 +34,7 @@ import {
 } from "@/components/icons";
 import type { Listing } from "@zhivago/shared";
 import { getListing, getSimilarListings } from "@/lib/api";
-import { brl, formatPrice, IPTU_ESTIMATE_LABEL, monthlyIptu, priceUnit } from "@/lib/price";
+import { brl, formatPrice, IPTU_ESTIMATE_LABEL, monthlyIptu, monthlyRentTotal, priceUnit } from "@/lib/price";
 import { getSessionUser } from "@/lib/session";
 import { StartChatButton } from "@/components/chat/StartChatButton";
 import { BookingRequestForm } from "@/components/listing/BookingRequestForm";
@@ -340,7 +340,7 @@ export default async function ListingPage({ params, searchParams }: Params & { s
   // organização, representada pelo corretor responsável (`agent`) como contato/link de perfil.
   const advertiser = listing.owner
     ? {
-        name: listing.owner.accountType === "AGENCY" ? listing.owner.companyName || "Imobiliária" : listing.owner.name,
+        name: listing.owner.accountType === "AGENCY" ? listing.owner.companyName || listing.owner.name : listing.owner.name,
         avatar: listing.owner.accountType === "AGENCY" ? listing.owner.logoUrl ?? null : listing.owner.avatar,
         isAgency: listing.owner.accountType === "AGENCY",
         // Verificação documental é da imobiliária (mesma regra do cartão); pessoa física não tem selo.
@@ -394,6 +394,7 @@ export default async function ListingPage({ params, searchParams }: Params & { s
   const mapQuery = encodeURIComponent([addressLine, cityLine].filter(Boolean).join(", "));
   const neighborhood = listing.neighborhood?.trim();
   const iptu = iptuText(listing);
+  const monthlyTotal = monthlyRentTotal(listing);
 
   // O estado do imóvel decide primeiro: encerrado não convida ninguém (nem visitante) a negociar.
   const closedButton = closedLabel && (
@@ -689,6 +690,13 @@ export default async function ListingPage({ params, searchParams }: Params & { s
                   </li>
                 )}
               </ul>
+            )}
+            {monthlyTotal && (
+              <div className={styles.monthlyTotal}>
+                <span>Total por mês</span>
+                <strong>{brl(monthlyTotal.value)}</strong>
+                <small>Com {monthlyTotal.includes}. Outras taxas, se houver, são combinadas com o anunciante.</small>
+              </div>
             )}
 
             <div className={styles.cardActions}>

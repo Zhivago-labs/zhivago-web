@@ -7,7 +7,7 @@ import { Calendar, ChatBubble, CheckCircle, Sparks, UserXmark } from "@/componen
 import styles from "@/components/workspace/Workspace.module.css";
 import queue from "./page.module.css";
 
-export const metadata = { title: "Precisa de mim" };
+export const metadata = { title: "Pendências" };
 
 const BACK = encodeURIComponent("/empresa/precisa-de-mim");
 const SLA_LABELS: Record<string, string> = { PENDING: "no prazo", AT_RISK: "prazo perto de vencer", OVERDUE: "prazo de 4 h vencido" };
@@ -58,7 +58,7 @@ function Section({ title, hint, tone, icon: Icon, count, items, empty, canClaim 
 }
 
 /**
- * "Precisa de mim": um lugar para decidir e agir. Junta, do mais urgente ao menos, quem está
+ * "Pendências": um lugar para decidir e agir. Junta, do mais urgente ao menos, quem está
  * esperando resposta, oportunidades novas sem primeiro contato, o que está sem responsável e o que
  * vence hoje — cada item leva à conversa ou à ficha. Gestão alterna entre a própria carteira e a equipe.
  */
@@ -70,7 +70,7 @@ export default async function ActionQueuePage({ searchParams }: { searchParams: 
 
   if (!data) {
     return <main className={styles.page}>
-      <div className={styles.header}><div><h1>Precisa de mim</h1></div></div>
+      <div className={styles.header}><div><h1>Pendências</h1></div></div>
       <section className={styles.panel} role="alert">
         <h2>Não foi possível carregar a fila agora</h2>
         <p className={styles.muted}>Isso não quer dizer que não há nada pendente. Tente de novo em instantes.</p>
@@ -84,7 +84,7 @@ export default async function ActionQueuePage({ searchParams }: { searchParams: 
   return <main className={styles.page}>
     <div className={styles.header}>
       <div>
-        <h1>Precisa de mim</h1>
+        <h1>Pendências</h1>
         <p className={styles.muted}>
           {data.total === 0 ? "Nada pendente agora." : `${data.total} ${data.total === 1 ? "item pede" : "itens pedem"} ação`}
           {isTeam ? " na equipe" : ""} · atualizado às {time(data.generatedAt)}
