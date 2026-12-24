@@ -182,8 +182,8 @@
   padding: 10px;
   font-size: 14px;
   font-weight: 600;
-  color: #ffffff;
-  background: var(--foreground);
+  color: var(--brand-pink-text);
+  background: var(--brand-pink-light);
   border-radius: var(--radius-sm, 6px);
   text-align: center;
   margin-top: 6px;
@@ -308,10 +308,20 @@
   background: var(--hover-bg);
 }
 
+.navAdvertise,
+.navAdvertise:hover {
+  color: var(--brand-pink-text);
+  font-weight: 600;
+}
+
+.navAdvertise:hover {
+  background: var(--brand-pink-light);
+}
+
 .navPrimary {
   font-size: 13.5px;
   font-weight: 600;
-  color: var(--foreground);
+  color: var(--brand-pink-text);
   background: var(--surface-subtle);
   padding: 7px 14px;
   border-radius: var(--radius-sm, 6px);

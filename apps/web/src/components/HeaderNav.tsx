@@ -80,7 +80,7 @@ export function HeaderNav({ user, isAgencyAccount }: HeaderNavProps) {
           </>
         ) : (
           <>
-            <Link href="/login?next=/anuncios/novo" className={styles.navLink}>
+            <Link href="/login?next=/anuncios/novo" className={`${styles.navLink} ${styles.navAdvertise}`}>
               <Plus size={16} />
               <span>Anunciar</span>
             </Link>

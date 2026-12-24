@@ -635,7 +635,7 @@ export function ListingsExplorer({
             <label>Saída<input type="date" value={checkOut} min={checkIn || new Date().toISOString().slice(0, 10)} onChange={(e) => setCheckOut(e.target.value)} aria-invalid={Boolean(dateError)} /></label>
           </div>
         )}
-        <button type="button" className={`${styles.advancedToggleBtn} ${styles.quickPrice}`} onClick={() => { setFiltersModalOpen(true); requestAnimationFrame(() => dialogRef.current?.querySelector<HTMLElement>(priceEnabled ? 'input[aria-label="Preço mínimo"]' : '[data-price-modality] button')?.focus()); }}>Preço{priceSummary ? `: ${priceSummary}${period}` : ""}</button>
+        <button type="button" className={`${styles.advancedToggleBtn} ${styles.quickPrice} ${!showcase && priceSummary ? styles.advancedToggleActive : ""}`} onClick={() => { setFiltersModalOpen(true); requestAnimationFrame(() => dialogRef.current?.querySelector<HTMLElement>(priceEnabled ? 'input[aria-label="Preço mínimo"]' : '[data-price-modality] button')?.focus()); }}>Preço{priceSummary ? `: ${priceSummary}${period}` : ""}</button>
         <label className={styles.quickSelect}>Quartos
           <select aria-label="Quantidade mínima de quartos" value={minBedrooms ?? ""} onChange={event => setMinBedrooms(event.target.value ? Number(event.target.value) : null)}>
             <option value="">Qualquer</option>{[1, 2, 3, 4].map(n => <option key={n} value={n}>{n}+</option>)}

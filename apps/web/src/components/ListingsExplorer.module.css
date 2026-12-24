@@ -927,3 +927,21 @@
   .stayDates label { flex: 1; min-width: 0; }
   .stayDates input { min-width: 0; width: 100%; }
 }
+
+/* ─── Rosa da marca no catálogo público ───
+   Só o que está selecionado e a ação principal; títulos, preços e neutros seguem no azul-escuro.
+   Restrito a /imoveis: a vitrine da imobiliária tem a própria cor de destaque. */
+.publicExplorer .modeTabActive,
+.publicExplorer .modeTabActive:hover { background: var(--brand-pink-light); color: var(--brand-pink-text); }
+.publicExplorer .toolbar .chipActive,
+.publicExplorer .toolbar .advancedToggleActive,
+.publicExplorer .toolbar .quickSelect:has(option:checked:not([value=""])) { background: var(--brand-pink-light); border-color: var(--brand-pink); color: var(--brand-pink-text); }
+.publicExplorer .toolbar .quickSelect:has(option:checked:not([value=""])) select { color: inherit; }
+.publicExplorer .toolbar .quickSelect option { color: var(--foreground); }
+.publicExplorer .toolbar .chipActive:hover,
+.publicExplorer .toolbar .advancedToggleActive:hover { background: var(--brand-pink-light-hover); border-color: var(--brand-pink-hover); color: var(--brand-pink-text); }
+.publicExplorer .toolbar .activeBadge { background: var(--brand-pink); color: var(--accent-contrast); }
+.publicExplorer .activeFilters button { background: var(--card-bg); border-color: var(--brand-pink); color: var(--brand-pink-text); }
+.publicExplorer .activeFilters button:hover { background: var(--brand-pink-light); border-color: var(--brand-pink-hover); }
+.publicExplorer .modalApplyBtn { background: var(--brand-pink); color: var(--accent-contrast); }
+.publicExplorer .modalApplyBtn:hover:not(:disabled) { background: var(--brand-pink-hover); opacity: 1; }
