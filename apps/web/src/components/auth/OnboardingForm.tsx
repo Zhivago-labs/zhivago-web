@@ -5,6 +5,7 @@ import Image from "next/image";
 import { User, Building2 } from "@/components/icons";
 import { completeOnboardingAction } from "@/lib/actions/auth";
 import { FeedbackNotice } from "@/components/feedback/FeedbackNotice";
+import { TaxDocumentField } from "./TaxDocumentField";
 import styles from "./AuthForm.module.css";
 
 type UsageType = "INDIVIDUAL" | "AGENCY";
@@ -103,17 +104,7 @@ export function OnboardingForm({ firstName, next, inviteCode }: { firstName: str
             />
           </div>
 
-          <div className={styles.airbnbInputField}>
-            <label htmlFor="document" className={styles.airbnbLabel}>CNPJ (ou CPF)</label>
-            <input
-              id="document"
-              name="document"
-              type="text"
-              placeholder="00.000.000/0000-00"
-              required
-              className={styles.airbnbInput}
-            />
-          </div>
+          <TaxDocumentField />
 
           <div className={styles.airbnbInputField}>
             <label htmlFor="creci" className={styles.airbnbLabel}>CRECI (opcional)</label>

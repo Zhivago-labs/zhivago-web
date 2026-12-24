@@ -44,6 +44,11 @@
 .personal a, .personal button { display:flex; align-items:center; gap:8px; font:inherit; padding:10px 12px; border:0; background:none; cursor:pointer; color:var(--side-text); border-radius:8px; width:100%; }
 .personal a:hover, .personal button:hover { background:var(--side-hover); color:var(--side-text); }
 .content { margin-left:256px; min-width:0; }
+/* Largura ocupada pelo menu fixo, para barras fixas do conteúdo (ex.: rodapé do anúncio) não ficarem embaixo dele. */
+@media (min-width:901px) {
+  .shell { --workspace-sidebar-w:256px; }
+  .shell.collapsed { --workspace-sidebar-w:76px; }
+}
 .mobileBar, .scrim { display:none; }
 /* Conversas ocupa a tela inteira (sem margem de página). */
 .fullBleed .content { height:100dvh; overflow:hidden; }

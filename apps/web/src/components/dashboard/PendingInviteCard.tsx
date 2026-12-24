@@ -2,14 +2,8 @@ import { Mail } from "@/components/icons";
 import type { OrganizationInvite } from "@zhivago/shared";
 import { acceptInviteAction, declineInviteAction } from "@/lib/actions/organizations";
 import { ActionForm } from "@/components/ActionForm";
+import { ROLE_LABELS } from "@/lib/role-labels";
 import styles from "./PendingInviteCard.module.css";
-
-const ROLE_LABELS: Record<string, string> = {
-  OWNER: "Proprietário",
-  ADMIN: "Administrador",
-  MANAGER: "Gerente",
-  BROKER: "Corretor",
-};
 
 export function PendingInviteCard({ invite }: { invite: OrganizationInvite }) {
   return (

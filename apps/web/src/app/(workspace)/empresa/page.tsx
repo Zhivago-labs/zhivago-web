@@ -71,7 +71,7 @@ export default async function WorkspaceHome({ searchParams }: { searchParams: Pr
     )}
 
     {blocks && <div className={styles.sections}>
-      <Block title="Novos sem resposta" tone="accent" icon={Sparks} count={blocks.newNoResponse.count} items={blocks.newNoResponse.items} empty="Todos os novos já foram respondidos." href="/empresa/contatos?view=opportunities&stage=NEW&sort=waiting" hrefLabel="Ver novos por tempo de espera" meta={(l) => fmtAge(l.createdAt)} />
+      <Block title="Novos sem resposta" tone="accent" icon={Sparks} count={blocks.newNoResponse.count} items={blocks.newNoResponse.items} empty={data.hasLeads === false ? "Nenhum novo atendimento recebido." : "Todos os novos já foram respondidos."} href="/empresa/contatos?view=opportunities&stage=NEW&sort=waiting" hrefLabel="Ver novos por tempo de espera" meta={(l) => fmtAge(l.createdAt)} />
       <Block title="SLA vencido" tone="red" icon={Clock} count={blocks.overdue.count} items={blocks.overdue.items} empty="Nenhuma resposta atrasada." href="/imobiliaria?view=pipeline&overdue=true" hrefLabel="Abrir no Kanban" meta={(l) => `entrada ${fmtAge(l.createdAt)}`} />
       {data.scope === "organization" && <Block title="Sem responsável" tone="amber" icon={Group} count={blocks.unassigned.count} items={blocks.unassigned.items} empty="Fila vazia." href="/empresa/contatos?view=unassigned" hrefLabel="Pegar ou distribuir" meta={(l) => `espera ${fmtAge(l.createdAt)}`} />}
       <section className={styles.panel}>

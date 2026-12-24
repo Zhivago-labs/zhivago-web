@@ -12,15 +12,8 @@ import type { MyOrganization, OrganizationListing } from "@/lib/organizations-ap
 import type { OwnedListing } from "@/lib/listings-api";
 import type { OrganizationInvite } from "@zhivago/shared";
 import { listingStatusLabel } from "@/lib/listing-states";
+import { ROLE_LABELS } from "@/lib/role-labels";
 import styles from "./TeamSection.module.css";
-
-export const ROLE_LABELS: Record<string, string> = {
-  OWNER: "Proprietário",
-  ADMIN: "Administrador",
-  MANAGER: "Gerente",
-  BROKER: "Corretor",
-  ASSISTANT: "Assistente",
-};
 
 
 const RECEIVES_LEADS_ROLES = ["OWNER", "MANAGER", "BROKER"]; // mesma regra de elegibilidade da API

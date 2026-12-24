@@ -15,6 +15,8 @@ import {
   accentTextColor, normalizeSlug, SECTION_LABELS,
   type SectionType, type ShowcaseConfig, type ShowcaseEditorData, type ShowcaseStats, type ShowcaseView as View,
 } from "@/lib/showcase-api";
+import { useUnsavedChanges } from "@/lib/useUnsavedChanges";
+import { ScaledPreview } from "./ScaledPreview";
 import { ShowcaseView } from "./ShowcaseView";
 import styles from "./ShowcaseEditor.module.css";
 
@@ -99,13 +101,7 @@ export function ShowcaseEditor({ initial, token, origin }: { initial: ShowcaseEd
   const look = config.appearance;
   const whatsappOk = !!data.preview.contact.whatsapp;
 
-  // Aviso ao sair com alterações não salvas.
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  useUnsavedChanges(dirty, "Há alterações não salvas na vitrine. Sair sem salvar o rascunho?");
 
   // Amostra do catálogo para a prévia (anúncios públicos da empresa; a página real pagina no servidor).
   useEffect(() => {
@@ -518,7 +514,9 @@ export function ShowcaseEditor({ initial, token, origin }: { initial: ShowcaseEd
       <div className={styles.previewScroll}>
         {/* inert: a prévia não abre links, conversas nem WhatsApp, e não conta visualização. */}
         <div className={`${styles.previewFrame} ${device === "celular" ? styles.phone : ""}`} inert aria-label="Prévia da página pública">
-          <ShowcaseView view={view} preview catalog={<PreviewCatalog listings={catalogSample} total={view.inventory.total} />} />
+          <ScaledPreview desktop={device === "desktop"}>
+            <ShowcaseView view={view} preview catalog={<PreviewCatalog listings={catalogSample} total={view.inventory.total} />} />
+          </ScaledPreview>
         </div>
       </div>
     </div>

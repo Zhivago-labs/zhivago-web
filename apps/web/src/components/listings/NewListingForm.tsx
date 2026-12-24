@@ -43,6 +43,7 @@ import {
 } from "@/components/icons";
 import { useChatSocket } from "@/components/chat/ChatSocketProvider";
 import { listingDraft } from "@/lib/listing-draft";
+import { ROLE_LABELS } from "@/lib/role-labels";
 import type { MyOrganization } from "@/lib/organizations-api";
 import { createOrganizationBuildingAction, type CreateBuildingState } from "@/lib/actions/organizations";
 import { createListingAction, updateListingAction } from "@/lib/actions/listings";
@@ -729,6 +730,13 @@ export function NewListingForm({ myOrg, buildings, userId, listing, returnTo }: 
       void saveDraft();
       return;
     }
+    // Anúncio novo só sai pelo botão da revisão. Enter num campo de etapa anterior também envia o
+    // formulário (envio implícito, sem botão): ali ele equivale a "Continuar".
+    if (!isEdit && !(isLastStep && submitter?.value === "publish")) {
+      event.preventDefault();
+      if (!isLastStep) validateAndNext();
+      return;
+    }
     if (pendingIssues.length) {
       event.preventDefault();
       jumpToIssue(pendingIssues[0]);
@@ -1370,7 +1378,7 @@ export function NewListingForm({ myOrg, buildings, userId, listing, returnTo }: 
                     <select id="assignedAgentSelect" disabled={!canPickAgent} value={assignedAgentId} onChange={(e) => setAssignedAgentId(e.target.value)} className={styles.input}>
                       <option value="">Selecione…</option>
                       {activeMembers.map((m) => (
-                        <option key={m.id} value={m.user?.id ?? ""}>{m.user?.name ?? "Membro"} ({m.role})</option>
+                        <option key={m.id} value={m.user?.id ?? ""}>{m.user?.name ?? "Membro"} ({ROLE_LABELS[m.role] ?? m.role})</option>
                       ))}
                     </select>
                   </Field>
@@ -1587,12 +1595,14 @@ export function NewListingForm({ myOrg, buildings, userId, listing, returnTo }: 
                 </button>
               </>
             ) : !isLastStep ? (
-              <button type="button" onClick={validateAndNext} className={styles.btnPrimary}>
+              // As `key` impedem o React de reaproveitar este botão como o de publicar: no meio do
+              // clique em "Continuar" ele virava type="submit" e o navegador enviava o anúncio.
+              <button key="next" type="button" onClick={validateAndNext} className={styles.btnPrimary}>
                 <span>Continuar</span>
                 <ArrowRight size={16} aria-hidden="true" />
               </button>
             ) : (
-              <button type="submit" name="intent" value="publish" className={styles.btnPrimary} disabled={pending}>
+              <button key="publish" type="submit" name="intent" value="publish" className={styles.btnPrimary} disabled={pending}>
                 {pending ? <LoaderCircle size={16} className={styles.spin} aria-hidden="true" /> : <CheckCircle2 size={16} aria-hidden="true" />}
                 <span>{pending ? "Publicando…" : "Publicar anúncio"}</span>
               </button>

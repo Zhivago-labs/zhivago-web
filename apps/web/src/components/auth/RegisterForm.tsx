@@ -7,6 +7,7 @@ import { Eye, EyeOff, User, Building2 } from "@/components/icons";
 import { registerAction } from "@/lib/actions/auth";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 import { FeedbackNotice } from "@/components/feedback/FeedbackNotice";
+import { TaxDocumentField } from "./TaxDocumentField";
 import styles from "./AuthForm.module.css";
 
 export function RegisterForm({ next, initialType = "INDIVIDUAL" }: { next?: string; initialType?: "INDIVIDUAL" | "AGENCY" }) {
@@ -96,17 +97,7 @@ export function RegisterForm({ next, initialType = "INDIVIDUAL" }: { next?: stri
               />
             </div>
 
-            <div className={styles.airbnbInputField}>
-              <label htmlFor="document" className={styles.airbnbLabel}>CNPJ (ou CPF)</label>
-              <input
-                id="document"
-                name="document"
-                type="text"
-                placeholder="00.000.000/0000-00"
-                required
-                className={styles.airbnbInput}
-              />
-            </div>
+            <TaxDocumentField />
 
             <div className={styles.airbnbInputField}>
               <label htmlFor="creci" className={styles.airbnbLabel}>CRECI (opcional)</label>

@@ -1,6 +1,8 @@
 ﻿export interface WorkspaceOverview {
   days: number; since: string; scope: "organization" | "assigned";
   newLeads: number; uniqueContacts: number; pendingCount: number;
+  /** Já chegou alguma oportunidade neste escopo (ausente em API anterior). */
+  hasLeads?: boolean;
   contactedRate: number | null; published: number; hasSeason: boolean;
   topListings: { id: string; name: string; status: string; viewCount: number; _count: { leads: number } }[];
   topContactListings: WorkspaceOverview["topListings"];

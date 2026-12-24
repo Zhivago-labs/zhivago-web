@@ -1511,7 +1511,7 @@
 
 .footer {
   position: fixed;
-  left: 0;
+  left: var(--workspace-sidebar-w, 0px);
   right: 0;
   bottom: 0;
   z-index: 40;

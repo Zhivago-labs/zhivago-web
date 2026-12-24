@@ -39,7 +39,8 @@
 .field legend, .label { font-size: 13px; font-weight: 700; padding: 0; margin-bottom: 6px; }
 .subLabel { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 6px 0 0; }
 .hint { font-size: 12.5px; line-height: 1.55; color: var(--muted); margin: 0; }
-.hint a { color: inherit; text-decoration: underline; }
+/* Link inteiro na mesma linha: quebrado em duas, o centro da área dele caía fora do texto e o clique se perdia. */
+.hint a { display: inline-block; padding: 4px 0; white-space: nowrap; color: inherit; text-decoration: underline; }
 .input, .select { width: 100%; min-height: 40px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--input-bg, #fff); font: inherit; font-size: 14px; color: var(--foreground); min-width: 0; }
 .select { width: auto; }
 .input:focus-visible, .select:focus-visible { outline: 2px solid var(--brand-pink-ring); border-color: var(--brand-pink); }
