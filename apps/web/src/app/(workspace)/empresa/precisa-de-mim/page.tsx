@@ -4,6 +4,7 @@ import type { ActionItem, ActionQueue } from "@/lib/action-queue";
 import { avatarTone, initials, fmtAge, fmtDateTime } from "@/components/workspace/workspace-ui";
 import { ClaimLeadButton } from "@/components/dashboard/ClaimLeadButton";
 import { Calendar, ChatBubble, CheckCircle, Sparks, UserXmark } from "@/components/icons";
+import { LinkPending } from "@/components/workspace/navigation-status";
 import styles from "@/components/workspace/Workspace.module.css";
 import queue from "./page.module.css";
 
@@ -74,7 +75,7 @@ export default async function ActionQueuePage({ searchParams }: { searchParams: 
       <section className={styles.panel} role="alert">
         <h2>Não foi possível carregar a fila agora</h2>
         <p className={styles.muted}>Isso não quer dizer que não há nada pendente. Tente de novo em instantes.</p>
-        <p style={{ marginTop: 12 }}><Link className={`${styles.btn} ${styles.btnSmall}`} href="/empresa/precisa-de-mim">Tentar novamente</Link></p>
+        <p style={{ marginTop: 12 }}><Link className={`${styles.btn} ${styles.btnSmall}`} href="/empresa/precisa-de-mim">Tentar novamente<LinkPending /></Link></p>
       </section>
     </main>;
   }
@@ -93,8 +94,8 @@ export default async function ActionQueuePage({ searchParams }: { searchParams: 
     </div>
     {data.canSwitchScope && (
       <nav className={styles.tabs} aria-label="Escopo">
-        <Link href="/empresa/precisa-de-mim" aria-current={!isTeam ? "page" : undefined}>Comigo</Link>
-        <Link href="/empresa/precisa-de-mim?escopo=equipe" aria-current={isTeam ? "page" : undefined}>Toda a equipe</Link>
+        <Link href="/empresa/precisa-de-mim" aria-current={!isTeam ? "page" : undefined}>Comigo<LinkPending /></Link>
+        <Link href="/empresa/precisa-de-mim?escopo=equipe" aria-current={isTeam ? "page" : undefined}>Toda a equipe<LinkPending /></Link>
       </nav>
     )}
     {data.total === 0 && (

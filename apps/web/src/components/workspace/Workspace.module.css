@@ -249,12 +249,8 @@ a.row:hover > svg:last-child { color:var(--accent); transform:translateX(2px); }
 }
 .skip { position:fixed; top:8px; left:8px; z-index:1102; padding:12px; background:var(--card-bg); border-radius:var(--radius-md); transform:translateY(-160%); }
 .skip:focus { transform:none; }
-.pending { margin-left:auto; width:16px; height:16px; border-radius:50%; border:2px solid var(--accent-light-border); border-top-color:var(--accent); }
-@media(min-width:901px) { .collapsed .pending { position:absolute; right:0; top:0; } }
-@media(prefers-reduced-motion:no-preference) {
-  .pending { animation:spin .75s linear infinite; }
-}
-@keyframes spin { to { transform:rotate(360deg); } }
+/* Clique reconhecido na hora, sem ícone girando: o item já fica marcado; a barra fina cobre a espera longa. */
+.sidebar nav a:has([data-pending]) { background:var(--side-hover); color:var(--side-text); }
 .mobileBar a { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
 .inventoryHelp { font-size:13px; line-height:1.55; color:var(--muted); margin:0 0 16px; }

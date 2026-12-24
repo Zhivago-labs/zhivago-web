@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import { Sparks, Group, Clock, Building, InfoCircle, NavArrowRight, ArrowRight, Calendar, Eye, ChatBubble, GraphUp } from "@/components/icons";
 import { requireWorkspace, workspaceFetch } from "@/lib/workspace";
@@ -5,6 +6,7 @@ import type { WorkspaceOverview } from "@/lib/workspace-types";
 import type { ActionQueue } from "@/lib/action-queue";
 import { AttendancePanel } from "@/components/workspace/AttendancePanel";
 import { avatarTone, initials, fmtAge, fmtDateTime } from "@/components/workspace/workspace-ui";
+import { FormPending, LinkPending } from "@/components/workspace/navigation-status";
 import styles from "@/components/workspace/Workspace.module.css";
 export const metadata = { title: "Início da imobiliária" };
 
@@ -52,7 +54,7 @@ export default async function WorkspaceHome({ searchParams }: { searchParams: Pr
   return <main className={styles.page}>
     <div className={styles.header}>
       <div><h1>Visão geral</h1><p className={styles.muted}>{data.scope === "organization" ? "Operação de toda a imobiliária" : "Seus imóveis e oportunidades atribuídos"} · Dados reais de atendimento</p></div>
-      <form className={styles.filters} style={{ margin: 0 }}>{mine && <input type="hidden" name="mine" value="true" />}<label htmlFor="period">Período</label><select id="period" name="days" defaultValue={days}><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select><button>Aplicar</button></form>
+      <Form action="/empresa" className={styles.filters} style={{ margin: 0 }}>{mine && <input type="hidden" name="mine" value="true" />}<label htmlFor="period">Período</label><select id="period" name="days" defaultValue={days}><option value="7">Últimos 7 dias</option><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option></select><button>Aplicar</button><FormPending /></Form>
     </div>
 
     {actionQueue && actionQueue.total > 0 && (
@@ -65,8 +67,8 @@ export default async function WorkspaceHome({ searchParams }: { searchParams: Pr
 
     {data.canSwitchScope && (
       <nav className={styles.tabs} aria-label="Escopo">
-        <Link href={`/empresa?days=${days}`} aria-current={!mine ? "page" : undefined}>Visão da equipe</Link>
-        <Link href={`/empresa?days=${days}&mine=true`} aria-current={mine ? "page" : undefined}>Minha carteira</Link>
+        <Link href={`/empresa?days=${days}`} aria-current={!mine ? "page" : undefined}>Visão da equipe<LinkPending /></Link>
+        <Link href={`/empresa?days=${days}&mine=true`} aria-current={mine ? "page" : undefined}>Minha carteira<LinkPending /></Link>
       </nav>
     )}
 

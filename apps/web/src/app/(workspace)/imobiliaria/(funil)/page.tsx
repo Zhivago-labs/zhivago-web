@@ -10,8 +10,9 @@ import { SlaBadge } from "@/components/dashboard/SlaBadge";
 import { LineChart } from "@/components/dashboard/LineChart";
 import { avatarTone, initials, STAGE_TONES, fmtHours, pct } from "@/components/workspace/workspace-ui";
 import type { Lead, LeadStatus, MetricsCut } from "@zhivago/shared";
+import { FormPending, LinkPending } from "@/components/workspace/navigation-status";
 import { safeRedirectTarget } from "@/lib/safe-redirect";
-import styles from "./page.module.css";
+import styles from "../page.module.css";
 
 export const metadata: Metadata = { title: "Pipeline de Leads" };
 
@@ -100,8 +101,8 @@ export default async function ImobiliariaPipelinePage({ searchParams }: Props) {
         <div><h1 className={styles.title}>Funil de oportunidades</h1><p className={styles.subtitle}>{subtitle}</p></div>
         {hasOrgWideView && (
           <nav className={styles.viewTabs} aria-label="Visualização">
-            <Link href="/imobiliaria" className={`${styles.viewTab} ${view === "pipeline" ? styles.viewTabActive : ""}`} aria-current={view === "pipeline" ? "page" : undefined}>Funil</Link>
-            <Link href="/imobiliaria?view=metricas" className={`${styles.viewTab} ${view === "metricas" ? styles.viewTabActive : ""}`} aria-current={view === "metricas" ? "page" : undefined}>Métricas</Link>
+            <Link href="/imobiliaria" className={`${styles.viewTab} ${view === "pipeline" ? styles.viewTabActive : ""}`} aria-current={view === "pipeline" ? "page" : undefined}>Funil<LinkPending /></Link>
+            <Link href="/imobiliaria?view=metricas" className={`${styles.viewTab} ${view === "metricas" ? styles.viewTabActive : ""}`} aria-current={view === "metricas" ? "page" : undefined}>Métricas<LinkPending /></Link>
           </nav>
         )}
       </div>
@@ -210,21 +211,22 @@ async function PipelineView({
         {filters.hideClosed && <input type="hidden" name="hideClosed" value="1" />}
         {back && <input type="hidden" name="back" value={back} />}
         <button type="submit" className={`${styles.filterButton} ${styles.filterButtonPrimary}`}>Filtrar</button>
-        {hasFilters && <Link href={back ? `/imobiliaria?${new URLSearchParams({ view: "pipeline", back })}` : "/imobiliaria?view=pipeline"} className={styles.filterButton}>Limpar</Link>}
+        {hasFilters && <Link href={back ? `/imobiliaria?${new URLSearchParams({ view: "pipeline", back })}` : "/imobiliaria?view=pipeline"} className={styles.filterButton}>Limpar<LinkPending /></Link>}
+        <FormPending />
       </Form>
 
       <nav className={`${styles.viewTabs} ${styles.shortcuts}`} aria-label="Atalhos de triagem">
-        {hasOrgWideView && <Link href={toggleHref("unassigned", filters.unassigned ? undefined : "true")} className={`${styles.viewTab} ${filters.unassigned ? styles.viewTabActive : ""}`} aria-label={filters.unassigned ? "Sem responsável, remover filtro" : undefined}>Sem responsável</Link>}
-        <Link href={toggleHref("overdue", filters.overdue ? undefined : "true")} className={`${styles.viewTab} ${filters.overdue ? styles.viewTabActive : ""}`} aria-label={filters.overdue ? "SLA vencido, remover filtro" : undefined}>SLA vencido</Link>
-        <Link href={toggleHref("hideClosed", filters.hideClosed ? undefined : "1")} className={`${styles.viewTab} ${filters.hideClosed ? styles.viewTabActive : ""}`}>{filters.hideClosed ? "Mostrar ganhos e perdidos" : "Ocultar ganhos e perdidos"}</Link>
+        {hasOrgWideView && <Link href={toggleHref("unassigned", filters.unassigned ? undefined : "true")} className={`${styles.viewTab} ${filters.unassigned ? styles.viewTabActive : ""}`} aria-label={filters.unassigned ? "Sem responsável, remover filtro" : undefined}>Sem responsável<LinkPending /></Link>}
+        <Link href={toggleHref("overdue", filters.overdue ? undefined : "true")} className={`${styles.viewTab} ${filters.overdue ? styles.viewTabActive : ""}`} aria-label={filters.overdue ? "SLA vencido, remover filtro" : undefined}>SLA vencido<LinkPending /></Link>
+        <Link href={toggleHref("hideClosed", filters.hideClosed ? undefined : "1")} className={`${styles.viewTab} ${filters.hideClosed ? styles.viewTabActive : ""}`}>{filters.hideClosed ? "Mostrar ganhos e perdidos" : "Ocultar ganhos e perdidos"}<LinkPending /></Link>
       </nav>
 
       <div className={styles.resultBar}>
         <p role="status">{leads.length} de {leadsResult.total} {leadsResult.total === 1 ? "oportunidade" : "oportunidades"}{totalPages > 1 && " · Os totais por etapa incluem todas as páginas"}</p>
         {(totalPages > 1 || page > 1) && <nav aria-label="Paginação dos leads" className={styles.pagination}>
-          {page > 1 && <Link href={pageHref(Math.min(page - 1, totalPages))}>← Anterior</Link>}
+          {page > 1 && <Link href={pageHref(Math.min(page - 1, totalPages))}>← Anterior<LinkPending /></Link>}
           <span>Página {page} de {totalPages}</span>
-          {page < totalPages && <Link href={pageHref(page + 1)}>Próxima →</Link>}
+          {page < totalPages && <Link href={pageHref(page + 1)}>Próxima →<LinkPending /></Link>}
         </nav>}
       </div>
       {leadsResult.total === 0 && <p className={styles.emptyNote}>{leadsResult.allTotal === 0 ? "Nenhum lead recebido ainda." : "Nenhum resultado para os filtros selecionados."}</p>}
@@ -345,6 +347,7 @@ async function MetricsView({ token, days }: { token: string; days: number }) {
           <option value="365">Últimos 12 meses</option>
         </select>
         <button type="submit" className={`${styles.filterButton} ${styles.filterButtonPrimary}`}>Aplicar</button>
+        <FormPending />
       </Form>
 
       {period && (

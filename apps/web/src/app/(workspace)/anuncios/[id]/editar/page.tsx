@@ -2,9 +2,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "@/components/icons";
-import { requireAuth } from "@/lib/session";
+import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { getListing } from "@/lib/api";
-import { getMyOrganization, getOrganizationBuildings } from "@/lib/organizations-api";
+import { getOrganizationBuildings } from "@/lib/organizations-api";
 import { NewListingForm } from "@/components/listings/NewListingForm";
 import styles from "../../novo/page.module.css";
 
@@ -14,12 +14,11 @@ type Params = { params: Promise<{ id: string }> };
 
 export default async function EditListingPage({ params }: Params) {
   const { id } = await params;
-  const { user, token } = await requireAuth(`/anuncios/${id}/editar`);
+  const { user, token, membership: myOrg } = await getAuthenticatedWorkspace(`/anuncios/${id}/editar`);
 
   const listing = await getListing(id, token);
   if (!listing) notFound();
 
-  const myOrg = await getMyOrganization(token);
 
   // Mesma regra de `canManageOrgListing` no backend: dono (pessoa física), ou OWNER/ADMIN de
   // qualquer imóvel da própria organização, ou o BROKER responsável por este imóvel específico.

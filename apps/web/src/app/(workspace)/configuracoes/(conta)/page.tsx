@@ -1,13 +1,12 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { requireAuth } from "@/lib/session";
+import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { ProfileForm } from "@/components/settings/ProfileForm";
 import { PasswordForm } from "@/components/settings/PasswordForm";
 import { PushNotificationOptIn } from "@/components/PushNotificationOptIn";
 import { AgencyBadge } from "@/components/AgencyBadge";
 import { getAgencyProfile } from "@/lib/api";
 import { canEditShowcase } from "@/lib/showcase";
-import { getMyOrganization } from "@/lib/organizations-api";
 import { getChatBlocks } from "@/lib/chat-api";
 import { BlockedList } from "@/components/settings/BlockedList";
 import {
@@ -25,21 +24,24 @@ import {
   ChevronRight,
   KeyRound,
 } from "@/components/icons";
-import styles from "./page.module.css";
+import styles from "../page.module.css";
 
 export const metadata: Metadata = {
   title: "Configurações da Conta — Zhivago",
 };
 
 export default async function SettingsPage() {
-  const { token, user } = await requireAuth("/configuracoes");
+  const { token, user, membership } = await getAuthenticatedWorkspace("/configuracoes");
+  // O admin da plataforma não tem vitrine nem bloqueios de chat — pula as chamadas.
+  const isPlatformAdmin = user.role === "ADMIN";
+  const [profile, blockedItems] = await Promise.all([
+    isPlatformAdmin ? null : getAgencyProfile(user.id),
+    isPlatformAdmin ? [] : getChatBlocks(token),
+  ]);
   // Atalho para a vitrine: dono/admin de organização (qualquer tipo de conta) ou conta AGENCY.
-  // O admin da plataforma não tem vitrine — pula a chamada.
-  const showcaseEditable =
-    user.role !== "ADMIN" && canEditShowcase(await getAgencyProfile(user.id), user);
+  const showcaseEditable = !isPlatformAdmin && canEditShowcase(profile, user);
   // Conta pessoal pode entrar como corretor numa imobiliária usando o código de convite.
-  const canJoinAgency = user.role !== "ADMIN" && user.accountType !== "AGENCY" && !(await getMyOrganization(token));
-  const blockedItems = user.role !== "ADMIN" ? await getChatBlocks(token) : [];
+  const canJoinAgency = !isPlatformAdmin && user.accountType !== "AGENCY" && !membership;
 
   return (
     <main className={styles.main}>

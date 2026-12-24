@@ -1,8 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowLeft, Building as Store, OpenNewWindow as ExternalLink } from "@/components/icons";
-import { requireAuth } from "@/lib/session";
-import { getMyOrganization } from "@/lib/organizations-api";
+import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { getAgencyProfile } from "@/lib/api";
 import { canEditShowcase } from "@/lib/showcase";
 import { ShowcaseForm } from "./ShowcaseForm";
@@ -11,8 +10,8 @@ import styles from "../page.module.css";
 export const metadata: Metadata = { title: "Configurações da imobiliária — Zhivago" };
 
 export default async function CompanySettings() {
-  const { token, user } = await requireAuth("/configuracoes/imobiliaria");
-  const [profile, membership] = await Promise.all([getAgencyProfile(user.id), getMyOrganization(token)]);
+  const { token, user, membership } = await getAuthenticatedWorkspace("/configuracoes/imobiliaria");
+  const profile = await getAgencyProfile(user.id);
   const allowed = canEditShowcase(profile, user);
   const org = profile?.organization;
   const showcaseHref = `/imobiliaria/${user.id}`;

@@ -1,0 +1,16 @@
+/* Esqueletos do CRM. Título e molduras aparecem na hora; os blocos cinza só depois de 320 ms. O React
+   segura qualquer troca de esqueleto por 300 ms; abaixo disso os blocos piscariam até em rede rápida. */
+.late { opacity:0; animation:reveal .14s linear 320ms forwards; }
+.bone { display:inline-block; vertical-align:middle; max-width:100%; border-radius:6px; background:#e3e7ed; }
+@media(prefers-reduced-motion:no-preference) { .late .bone { animation:breathe 1.4s ease-in-out infinite alternate; } }
+@media(prefers-reduced-motion:reduce) { .late { animation-duration:1ms; } }
+@keyframes reveal { to { opacity:1; } }
+@keyframes breathe { from { opacity:1; } to { opacity:.55; } }
+.ghost > span { color:transparent; background:#e3e7ed; border-radius:6px; box-decoration-break:clone; -webkit-box-decoration-break:clone; user-select:none; }
+.srOnly { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.fill { flex:1 1 0; min-width:0; }
+.line { display:flex; align-items:center; gap:16px; border-bottom:1px solid var(--border); }
+.line:last-child { border-bottom:0; }
+.push { margin-left:auto; }
+.stack { display:flex; flex-direction:column; gap:14px; }
+@media(max-width:760px) { .wide { display:none; } }

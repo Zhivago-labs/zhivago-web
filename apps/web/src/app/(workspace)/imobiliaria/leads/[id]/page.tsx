@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ChatBubble, Phone, Mail } from "@/components/icons";
 import { requireAuth } from "@/lib/session";
+import { LinkPending } from "@/components/workspace/navigation-status";
 import { safeRedirectTarget } from "@/lib/safe-redirect";
 import { getLeadDetail, getLeadAssignees, getTransferImpact, SOURCE_LABELS, OPERATION_LABELS } from "@/lib/leads-api";
 import { TransferLeadForm } from "@/components/dashboard/TransferLeadForm";
@@ -161,7 +162,7 @@ export default async function LeadDetailPage({ params, searchParams }: Params) {
           <section className={styles.section}>
             <h2 className={styles.sectionTitle}>Linha do tempo</h2>
             <nav className={styles.filterTabs} aria-label="Filtrar eventos">
-              {EVENT_FILTERS.map((f) => <Link key={f.key} href={here(f.key)} aria-current={filter.key === f.key ? "page" : undefined} scroll={false}>{f.label}</Link>)}
+              {EVENT_FILTERS.map((f) => <Link key={f.key} href={here(f.key)} aria-current={filter.key === f.key ? "page" : undefined} scroll={false}>{f.label}<LinkPending /></Link>)}
             </nav>
             <ol className={styles.feed}>
               {events.length === 0 ? (

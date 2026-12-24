@@ -1,18 +1,17 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowLeft } from "@/components/icons";
-import { requireAuth } from "@/lib/session";
+import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { NewListingForm } from "@/components/listings/NewListingForm";
-import { getMyOrganization, getOrganizationBuildings } from "@/lib/organizations-api";
+import { getOrganizationBuildings } from "@/lib/organizations-api";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = { title: "Anunciar imóvel | Zhivago" };
 
 export default async function NewListingPage() {
-  const { user, token } = await requireAuth("/anuncios/novo");
+  const { user, token, membership: myOrg } = await getAuthenticatedWorkspace("/anuncios/novo");
 
   // Etapas de empreendimento + atendimento/CRM do assistente só existem pra conta de organização.
-  const myOrg = await getMyOrganization(token);
   const buildings = myOrg ? await getOrganizationBuildings(token) : [];
 
   if (user.role === "ADMIN" || (myOrg && !["OWNER", "ADMIN", "BROKER"].includes(myOrg.role))) {

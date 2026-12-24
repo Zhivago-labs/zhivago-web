@@ -12,13 +12,17 @@ import { getApiUrl } from "./api";
  */
 export const getWorkspaceSession = cache(async () => {
   const token = await getToken();
-  const user = token ? await getSessionUserStrict() : null;
-  if (!token || !user) return { token: null, user: null, membership: null };
-  const membership = await getMyOrganization(token);
-  return { token, user, membership };
+  if (!token) return { token: null, user: null, membership: null };
+  // As duas consultas saem juntas (cada uma é validada pela API), mas quem manda é a sessão: se ela não
+  // vale, o erro do vínculo é ignorado e a pessoa segue como visitante.
+  const organization = getMyOrganization(token);
+  organization.catch(() => {});
+  const user = await getSessionUserStrict();
+  if (!user) return { token: null, user: null, membership: null };
+  return { token, user, membership: await organization };
 });
 
-/** Após validar o usuário, a chave curta e o vínculo podem ser consultados em paralelo.
+/** Sessão, chave curta e vínculo são consultados em paralelo, uma vez por requisição.
  * A página só recebe a chave curta e ainda decide o destino de quem não tem vínculo. */
 export async function getAuthenticatedWorkspace(path: string) {
   const [auth, { membership }] = await Promise.all([requireAuth(path), getWorkspaceSession()]);

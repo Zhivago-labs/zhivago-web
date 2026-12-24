@@ -2,10 +2,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowLeft, BadgeCheck, Clock, FileText, Users, UserCheck, KeyRound, Mail, Home } from "@/components/icons";
 import workspace from "@/components/workspace/Workspace.module.css";
-import teamHeader from "./TeamHeader.module.css";
-import { requireAuth } from "@/lib/session";
+import teamHeader from "../TeamHeader.module.css";
+import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import {
-  getMyOrganization,
   getOrganizationListings,
   getMyAssignedListings,
   getMyPendingInvites,
@@ -19,7 +18,7 @@ import { BuildingsSection } from "@/components/dashboard/BuildingsSection";
 import { AuditLogSection } from "@/components/dashboard/AuditLogSection";
 import { JoinCodeSection } from "@/components/dashboard/JoinCodeSection";
 import { getJoinCode, getPendingJoinRequests } from "@/lib/join-requests-api";
-import styles from "./page.module.css";
+import styles from "../page.module.css";
 
 export const metadata: Metadata = { title: "Equipe" };
 
@@ -27,15 +26,11 @@ const MANAGE_ROLES = ["OWNER", "ADMIN"];
 const ORG_WIDE_VIEW_ROLES = ["OWNER", "ADMIN", "MANAGER", "ASSISTANT"];
 
 export default async function EquipePage() {
-  const { token, user } = await requireAuth("/equipe");
+  const { token, user, membership } = await getAuthenticatedWorkspace("/equipe");
   const isAgency = user.accountType === "AGENCY";
 
-  const [membership, myInvites] = await Promise.all([
-    getMyOrganization(token),
-    getMyPendingInvites(token),
-  ]);
-
   if (!membership) {
+    const myInvites = await getMyPendingInvites(token);
     return (
       <main className={styles.main}>
         <Link href={user.role === "ADMIN" ? "/imoveis" : "/dashboard"} className={styles.backLink}>

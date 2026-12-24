@@ -1,3 +1,5 @@
-import { InlineLoading } from "@/components/feedback/InlineLoading";
-import styles from "@/components/feedback/Feedback.module.css";
-export default function Loading() { return <main className={styles.page}><InlineLoading>Carregando formulário…</InlineLoading></main>; }
+import { ListingFormSkeleton } from "@/components/workspace/RouteSkeletons";
+
+export default function Loading() {
+  return <ListingFormSkeleton />;
+}

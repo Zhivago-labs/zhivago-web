@@ -79,9 +79,11 @@ export async function getSessionUserStrict(): Promise<SessionUser | null> {
  */
 export async function requireAuth(redirectTo: string): Promise<{ token: string; user: SessionUser }> {
   const token = await getToken();
+  // Sai junto com a leitura da sessão, para não esperar duas idas à API em fila (nunca rejeita).
+  const browserTokenLookup = token ? loadBrowserToken() : null;
   const user = token ? await getSessionUserStrict() : null;
 
-  if (!token || !user) {
+  if (!token || !user || !browserTokenLookup) {
     redirect(`/login?next=${encodeURIComponent(redirectTo)}`);
   }
 
@@ -91,7 +93,7 @@ export async function requireAuth(redirectTo: string): Promise<{ token: string; 
   }
 
   // Páginas passam este token a componentes do navegador: entrega a chave curta, nunca a sessão.
-  const { value: browserToken, unavailable } = await loadBrowserToken();
+  const { value: browserToken, unavailable } = await browserTokenLookup;
   if (unavailable) throw new Error("Sessão indisponível no momento.");
   if (!browserToken) redirect(`/login?next=${encodeURIComponent(redirectTo)}`);
   return { token: browserToken, user };

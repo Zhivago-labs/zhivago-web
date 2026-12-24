@@ -1,16 +1,14 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowLeft } from "@/components/icons";
-import { requireAuth } from "@/lib/session";
-import { getMyOrganization } from "@/lib/organizations-api";
+import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { ImportListingsForm } from "@/components/listings/ImportListingsForm";
 import styles from "../listing-form.module.css";
 
 export const metadata: Metadata = { title: "Importar anúncios em lote" };
 
 export default async function ImportListingsPage() {
-  const { user, token } = await requireAuth("/anuncios/importar");
-  const membership = await getMyOrganization(token);
+  const { user, membership } = await getAuthenticatedWorkspace("/anuncios/importar");
 
   if (membership ? !["OWNER", "ADMIN", "BROKER"].includes(membership.role) : user.accountType !== "AGENCY") {
     return (

@@ -1,9 +1,9 @@
 "use client";
 import Image from "next/image";
-import Link, { useLinkStatus } from "next/link";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useDialogFocus } from "@/lib/useDialogFocus";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Bell, ClipboardCheck, HomeSimple, Group, ViewColumns3, Building, ChatBubble, Calendar, Settings, Plus, Menu, Xmark, ArrowLeft, User, LogOut, NavArrowLeft, NavArrowRight, Users, Store } from "@/components/icons";
 import type { MyOrganization } from "@/lib/organizations-api";
 import type { SessionUser } from "@/lib/session";
@@ -12,11 +12,10 @@ import { useChatSocket } from "@/components/chat/ChatSocketProvider";
 import styles from "./Workspace.module.css";
 import { ROLE_LABELS } from "@/lib/role-labels";
 import { SIDEBAR_COOKIE } from "./sidebar-cookie";
-
-function NavigationPending() {
-  const { pending } = useLinkStatus();
-  return pending ? <span className={styles.pending} data-pending aria-hidden="true" /> : null;
-}
+import { LinkPending } from "./navigation-status";
+import { NavigationStatus } from "./NavigationStatus";
+import { WorkspaceRoleContext } from "./role-context";
+import { StalledTransitionGuard } from "./StalledTransitionGuard";
 
 export function WorkspaceShell({ membership, user, hasSeason, initialCollapsed = false, children }: { membership: MyOrganization; user: SessionUser; hasSeason: boolean; initialCollapsed?: boolean; children: React.ReactNode }) {
   const pathname = usePathname();
@@ -48,6 +47,7 @@ export function WorkspaceShell({ membership, user, hasSeason, initialCollapsed =
     document.cookie = `${SIDEBAR_COOKIE}=${next ? "collapsed" : "expanded"}; path=/; max-age=31536000; samesite=lax`;
   }
   const company = membership.organization;
+  const identity = useMemo(() => ({ role: membership.role, company: company.name }), [membership.role, company.name]);
   const canCreate = ["OWNER", "ADMIN", "BROKER"].includes(membership.role);
   const canConfigure = ["OWNER", "ADMIN"].includes(membership.role);
   // Navegação agrupada pela rotina: Atendimento (o dia a dia), Portfólio e Gestão. O nome de cada
@@ -85,7 +85,7 @@ export function WorkspaceShell({ membership, user, hasSeason, initialCollapsed =
         </button>
       </div>
       <div className={styles.companyIdentity} title={tip(company.name)}>{company.logo ? <Image unoptimized src={company.logo} alt="" width={32} height={32} /> : <span>{company.name.split(/\s+/).slice(0,2).map(word => word[0]).join("").toUpperCase()}</span>}<div className={styles.label}><strong>{company.name}</strong><small>{ROLE_LABELS[membership.role] ?? "Equipe"}</small></div></div>
-      {canCreate && <Link href="/anuncios/novo" className={styles.newListing} onNavigate={() => setOpen(false)} title={tip("Novo anúncio")} aria-label={collapsed ? "Novo anúncio" : undefined}><Plus width={18} height={18} aria-hidden="true" /><span className={styles.label}>Novo anúncio</span></Link>}
+      {canCreate && <Link href="/anuncios/novo" className={styles.newListing} onNavigate={() => setOpen(false)} title={tip("Novo anúncio")} aria-label={collapsed ? "Novo anúncio" : undefined}><Plus width={18} height={18} aria-hidden="true" /><span className={styles.label}>Novo anúncio</span><LinkPending /></Link>}
       <nav aria-label="Área da imobiliária" className={styles.nav}>{groups.map((group) => group.links.length > 0 && (
         <div key={group.title} className={styles.navGroup}>
           <span className={styles.navTitle}>{group.title}</span>
@@ -95,16 +95,18 @@ export function WorkspaceShell({ membership, user, hasSeason, initialCollapsed =
             return <Link href={href} key={href} aria-current={active ? "page" : undefined} onNavigate={() => setOpen(false)} title={tip(label)} aria-label={collapsed || badge ? name : undefined}>
               <Icon width={18} height={18} strokeWidth={1.5} aria-hidden="true" />
               <span className={styles.label}>{label}</span>
-              <NavigationPending />
+              <LinkPending />
               {badge ? <span className={styles.navBadge} aria-hidden="true">{badge > 99 ? "99+" : badge}</span> : null}
             </Link>;
           })}
         </div>
       ))}</nav>
       <Link href="/imoveis" onNavigate={() => setOpen(false)} className={styles.publicLink} title={tip("Voltar ao site público")} aria-label={collapsed ? "Voltar ao site público" : undefined}><ArrowLeft width={18} height={18} aria-hidden="true" /><span className={styles.label}>Voltar ao site público</span></Link>
-      <details className={styles.personal}><summary title={tip(user.name)} aria-label={collapsed ? `Conta pessoal de ${user.name}` : undefined}>{user.avatar ? <Image unoptimized src={user.avatar} alt="" width={32} height={32} /> : <User width={24} height={24} />}<span className={styles.label}>{user.name}<small>Minha conta</small></span></summary><Link href="/configuracoes" onNavigate={() => setOpen(false)}>Minha conta</Link><Link href="/imoveis-comprados" onNavigate={() => setOpen(false)}>Propostas e acordos</Link><form action={logoutAction}><button type="submit"><LogOut width={18} height={18} />Sair</button></form></details>
+      <details className={styles.personal}><summary title={tip(user.name)} aria-label={collapsed ? `Conta pessoal de ${user.name}` : undefined}>{user.avatar ? <Image unoptimized src={user.avatar} alt="" width={32} height={32} /> : <User width={24} height={24} />}<span className={styles.label}>{user.name}<small>Minha conta</small></span></summary><Link href="/configuracoes" onNavigate={() => setOpen(false)}>Minha conta<LinkPending /></Link><Link href="/imoveis-comprados" onNavigate={() => setOpen(false)}>Propostas e acordos</Link><form action={logoutAction}><button type="submit"><LogOut width={18} height={18} />Sair</button></form></details>
     </div>
     {open && <button className={styles.scrim} aria-label="Fechar navegação" onClick={() => setOpen(false)} />}
-    <div id="workspace-content" tabIndex={-1} className={styles.content}>{children}</div>
+    <div id="workspace-content" tabIndex={-1} className={styles.content}><WorkspaceRoleContext value={identity}>{children}</WorkspaceRoleContext></div>
+    <NavigationStatus />
+    <StalledTransitionGuard />
   </div>;
 }
