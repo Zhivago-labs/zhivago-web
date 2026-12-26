@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { advertiserName } from "@/lib/advertiser";
 import Link from "next/link";
 import { BedDouble, Droplet, Car, Maximize2, BadgeCheck, ChevronLeft, ChevronRight, Images } from "@/components/icons";
@@ -58,6 +58,7 @@ export function ListingCard({
 
   const images = listing.images && listing.images.length > 0 ? listing.images : [];
   const [modalOpen, setModalOpen] = useState(false);
+  const galleryButton = useRef<HTMLButtonElement>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   const prevPhoto = (e: React.MouseEvent) => {
@@ -76,6 +77,8 @@ export function ListingCard({
     e.preventDefault();
     e.stopPropagation();
     if (images.length > 0) {
+      // O clique na área da foto também deve devolver o foco ao botão deste card.
+      galleryButton.current?.focus({ preventScroll: true });
       setModalOpen(true);
     }
   };
@@ -147,6 +150,7 @@ export function ListingCard({
       isOpen
       onClose={() => setModalOpen(false)}
       images={images}
+      previewSrc={shownSrc}
       initialIndex={activeImageIndex}
       title={listing.name}
       location={listing.location}
@@ -212,7 +216,7 @@ export function ListingCard({
             )}
 
             {images.length > 0 && (
-              <button type="button" className={styles.exGallery} onClick={handleOpenPhotos}
+              <button type="button" ref={galleryButton} className={styles.exGallery} onClick={handleOpenPhotos}
                 aria-label={`Ver ${images.length === 1 ? "a foto" : `as ${images.length} fotos`} de ${listing.name}`}>
                 <Images size={14} aria-hidden="true" />
                 <span>{images.length}</span>
@@ -322,6 +326,7 @@ export function ListingCard({
 
           {images.length > 0 && <button
             type="button"
+            ref={galleryButton}
             className={styles.imageOverlayBadge}
             onClick={handleOpenPhotos}
             aria-label="Ver todas as fotos"

@@ -39,7 +39,8 @@ export function ListingGallery({
     total > 1 ? [images[(index + 1) % total]?.url, images[(index - 1 + total) % total]?.url] : []
   );
 
-  const openViewer = (indexToOpen: number) => {
+  const openViewer = (indexToOpen: number, trigger: HTMLButtonElement) => {
+    trigger.focus({ preventScroll: true });
     setViewerInitialIndex(indexToOpen);
     setViewerOpen(true);
   };
@@ -64,7 +65,7 @@ export function ListingGallery({
     <>
       <div className={`${styles.gallery} ${thumbs.length === 0 ? styles.galleryOnlyMain : ""}`}>
         <div className={styles.main}>
-          <button type="button" className={styles.openPhoto} onClick={() => openViewer(index)} aria-label="Abrir fotos em tela cheia">
+          <button type="button" className={styles.openPhoto} onClick={e => openViewer(index, e.currentTarget)} aria-label="Abrir fotos em tela cheia">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={shownSrc} alt={`${alt} - Foto ${index + 1}`} className={styles.img} />
             {children}
@@ -88,7 +89,7 @@ export function ListingGallery({
           <button
             type="button"
             className={styles.expand}
-            onClick={() => openViewer(index)}
+            onClick={e => openViewer(index, e.currentTarget)}
             aria-label="Ver fotos em tela cheia"
           >
             <Maximize2 size={16} />
@@ -105,7 +106,7 @@ export function ListingGallery({
                   type="button"
                   key={photo.id ?? photo.url}
                   className={styles.thumb}
-                  onClick={() => (isLast ? openViewer(photoIndex) : setIndex(photoIndex))}
+                  onClick={e => (isLast ? openViewer(photoIndex, e.currentTarget) : setIndex(photoIndex))}
                   aria-label={isLast ? `Ver mais ${hiddenCount} fotos` : `Ver foto ${photoIndex + 1}`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}

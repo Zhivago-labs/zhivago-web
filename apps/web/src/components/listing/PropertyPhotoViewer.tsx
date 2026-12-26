@@ -1,25 +1,19 @@
 "use client";
-import { listingHref, rememberCatalogCard } from "@/lib/catalog-navigation";
 
-import { useEffect, useRef, useState, useCallback, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
-  ChevronLeft,
-  ChevronRight,
-  X,
-  LayoutGrid,
-  Maximize2,
-  Share2,
-  Check,
-  ArrowUpRight,
-  ZoomIn,
-  ZoomOut,
+  ArrowUpRight, Check, ChevronLeft, ChevronRight, LayoutGrid, MapPin,
+  Maximize2, Share2, X, ZoomIn, ZoomOut,
 } from "@/components/icons";
-import { thumbnailImgProps } from "@/lib/images";
+import { FavoriteButton } from "@/components/favorites/FavoriteButton";
+import { listingHref, rememberCatalogCard } from "@/lib/catalog-navigation";
 import { useDialogFocus } from "@/lib/useDialogFocus";
-import { useSmoothImage } from "@/lib/useSmoothImage";
+import { preloadImage } from "@/lib/useSmoothImage";
 import { ImageLoadingIndicator } from "./ImageLoadingIndicator";
+import { ListingThumbnail } from "./ListingThumbnail";
+import { usePhotoGestures } from "./usePhotoGestures";
 import styles from "./PropertyPhotoViewer.module.css";
 
 export interface PhotoViewerImage {
@@ -32,6 +26,7 @@ interface PropertyPhotoViewerProps {
   onClose: () => void;
   images: PhotoViewerImage[];
   initialIndex?: number;
+  previewSrc?: string;
   title: string;
   location?: string;
   priceLabel?: string;
@@ -39,457 +34,237 @@ interface PropertyPhotoViewerProps {
   returnTo?: string;
 }
 
-const subscribeNothing = () => () => {};
+export function PropertyPhotoViewer(props: PropertyPhotoViewerProps) {
+  if (!props.isOpen || !props.images.length || typeof document === "undefined") return null;
+  return createPortal(<Viewer {...props} />, document.body);
+}
 
-export function PropertyPhotoViewer({
-  isOpen,
-  onClose,
-  images,
-  initialIndex = 0,
-  title,
-  location,
-  priceLabel,
-  listingId,
-  returnTo,
+function Viewer({
+  onClose, images, initialIndex = 0, previewSrc, title, location, priceLabel, listingId, returnTo,
 }: PropertyPhotoViewerProps) {
-  // Só no navegador (o portal precisa de document.body): false no servidor, true no cliente.
-  const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
-  const [headerHeight, setHeaderHeight] = useState(64);
-  const [currentIndex, setCurrentIndex] = useState(initialIndex);
-  const [viewMode, setViewMode] = useState<"carousel" | "grid">("carousel");
-  const [loaded, setLoaded] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [isZoomed, setIsZoomed] = useState(false);
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [isDragging, setIsDragging] = useState(false);
-  const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const modeButtonRef = useRef<HTMLButtonElement>(null);
-  const lastTapRef = useRef<number>(0);
-  const thumbStripRef = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const modeButton = useRef<HTMLButtonElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(initialIndex);
+  const [grid, setGrid] = useState(false);
+  const [message, setMessage] = useState("");
+  const [shown, setShown] = useState<{ url: string; ratio: number }>();
+  const [failed, setFailed] = useState(false);
+  const multiple = images.length > 1;
+  const src = images[index]?.url ?? images[0].url;
+  const previous = shown?.url ?? (previewSrc !== src ? previewSrc : undefined);
+  const loading = shown?.url !== src && !failed;
+  const canZoom = !loading && !failed;
+  const gestures = usePhotoGestures(delta => goTo(index + delta), canZoom);
+  const { scale, x, y } = gestures.view;
+  const zoomLabel = scale > 1 ? "Reduzir zoom" : "Ampliar foto";
+  const modeLabel = grid ? "Ver carrossel" : "Mostrar todas em grade";
 
-  // Mede dinamicamente a altura exata da navbar para posicionar a galeria logo abaixo dela
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const measureNavbar = () => {
-      const header = document.querySelector("header");
-      if (header) {
-        const rect = header.getBoundingClientRect();
-        if (rect.height > 0) {
-          setHeaderHeight(Math.round(rect.height));
-        }
-      }
-    };
-
-    measureNavbar();
-    window.addEventListener("resize", measureNavbar);
-    return () => window.removeEventListener("resize", measureNavbar);
-  }, [isOpen]);
-
-  // Sincroniza o índice inicial sempre que o modal abre. Feito durante o render (e não num efeito)
-  // pra que o primeiro quadro já peça a foto certa, sem passar pela foto da abertura anterior.
-  const openKey = isOpen ? `open-${initialIndex}` : "closed";
-  const [syncedOpenKey, setSyncedOpenKey] = useState(openKey);
-  if (openKey !== syncedOpenKey) {
-    setSyncedOpenKey(openKey);
-    if (isOpen) {
-      setCurrentIndex(initialIndex);
-      setLoaded(false);
-      setViewMode("carousel");
-      setIsZoomed(false);
-      setPan({ x: 0, y: 0 });
-    }
-  }
-
-  const hasMultiple = images.length > 1;
-  const currentImage = images[currentIndex] ?? images[0];
-
-  // Mantém a foto anterior na tela até a próxima estar baixada e pré-carrega a anterior/próxima.
-  const { shownSrc, loading: photoLoading } = useSmoothImage(
-    isOpen ? currentImage?.url : undefined,
-    isOpen && hasMultiple
-      ? [
-          images[(currentIndex + 1) % images.length]?.url,
-          images[(currentIndex - 1 + images.length) % images.length]?.url,
-        ]
-      : []
-  );
-
-  const goTo = useCallback(
-    (newIndex: number) => {
-      setIsZoomed(false);
-      setPan({ x: 0, y: 0 });
-      setCurrentIndex((newIndex + images.length) % images.length);
-    },
-    [images.length]
-  );
-
-  const toggleZoom = useCallback(() => {
-    setIsZoomed((prev) => {
-      if (prev) {
-        setPan({ x: 0, y: 0 });
-        return false;
-      }
-      return true;
-    });
-  }, []);
-
-  // Manipulação de drag com mouse (Desktop)
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (!isZoomed) return;
-    setIsDragging(true);
-    setDragStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
-  };
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isDragging || !isZoomed) return;
-    setPan({ x: e.clientX - dragStart.x, y: e.clientY - dragStart.y });
-  };
-
-  const handleMouseUp = () => {
-    setIsDragging(false);
-  };
-
-  // Manipulação de touch com duplo toque para zoom e drag com dedo (Mobile)
-  const handleTouchStart = (e: React.TouchEvent) => {
-    const now = Date.now();
-    if (now - lastTapRef.current < 300) {
-      toggleZoom();
-      lastTapRef.current = 0;
-      return;
-    }
-    lastTapRef.current = now;
-
-    if (isZoomed && e.touches.length === 1) {
-      setIsDragging(true);
-      setDragStart({
-        x: e.touches[0].clientX - pan.x,
-        y: e.touches[0].clientY - pan.y,
-      });
-    }
-  };
-
-  const handleTouchMove = (e: React.TouchEvent) => {
-    if (!isDragging || !isZoomed || e.touches.length !== 1) return;
-    setPan({
-      x: e.touches[0].clientX - dragStart.x,
-      y: e.touches[0].clientY - dragStart.y,
-    });
-  };
-
-  const handleTouchEnd = () => {
-    setIsDragging(false);
-  };
-
-  const visible = mounted && isOpen && Boolean(currentImage);
-  useDialogFocus(dialogRef, visible, onClose);
-
-  useEffect(() => {
-    if (!visible) return;
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.body.setAttribute("data-photo-viewer-open", "true");
+  useLayoutEffect(() => {
+    const modal = dialog.current!;
+    const root = document.documentElement;
+    const { scrollX, scrollY } = window;
+    const { overflow } = root.style;
+    const { overflow: bodyOverflow, paddingRight } = document.body.style;
+    // Compensa a barra de rolagem no body: scrollbar-gutter deixaria uma faixa clara ao lado da galeria.
+    const scrollbar = window.innerWidth - root.clientWidth;
+    if (scrollbar > 0) document.body.style.paddingRight = `${scrollbar}px`;
+    root.style.overflow = document.body.style.overflow = "hidden";
+    document.body.dataset.photoViewerOpen = "true";
+    modal.showModal();
     window.dispatchEvent(new CustomEvent("zhivago:photo-viewer", { detail: { open: true } }));
 
     return () => {
-      document.body.style.overflow = originalOverflow;
-      document.body.removeAttribute("data-photo-viewer-open");
+      modal.close();
+      root.style.overflow = overflow;
+      document.body.style.paddingRight = paddingRight;
+      document.body.style.overflow = bodyOverflow;
+      delete document.body.dataset.photoViewerOpen;
+      window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
       window.dispatchEvent(new CustomEvent("zhivago:photo-viewer", { detail: { open: false } }));
     };
-  }, [visible]);
+  }, []);
+  useDialogFocus(dialog, true, onClose);
 
-  // Centraliza a miniatura ativa
   useEffect(() => {
-    if (!isOpen || viewMode !== "carousel" || !thumbStripRef.current) return;
-    const activeThumb = thumbStripRef.current.children[currentIndex] as HTMLElement | undefined;
-    if (activeThumb) {
-      activeThumb.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-    }
-  }, [currentIndex, isOpen, viewMode]);
+    if (!multiple) return;
+    const timer = setTimeout(() => {
+      for (const delta of [1, -1]) void preloadImage(images[(index + delta + images.length) % images.length].url);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [images, index, multiple]);
 
-  const handleShare = async () => {
+  useEffect(() => {
+    const row = strip.current;
+    const active = row?.children[index] as HTMLElement | undefined;
+    if (!row || !active || grid) return;
+    row.scrollTo({ left: active.offsetLeft + (active.offsetWidth - row.clientWidth) / 2 });
+  }, [index, grid]);
+
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(""), 2500);
+    return () => clearTimeout(timer);
+  }, [message]);
+
+  async function share() {
+    const url = listingId ? new URL(listingHref(listingId), window.location.origin).href : window.location.href;
     try {
-      if (navigator.clipboard) {
-        await navigator.clipboard.writeText(window.location.href);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2500);
+      if (!navigator.clipboard && navigator.share) {
+        await navigator.share({ title, url });
+        return;
       }
-    } catch {
-      // Ignorar falha de clipboard silenciosamente
+      await navigator.clipboard.writeText(url);
+      setMessage("Link copiado!");
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) setMessage("Não foi possível compartilhar o link.");
     }
-  };
+  }
 
-  if (!isOpen || !currentImage || !mounted) return null;
+  function goTo(next: number) {
+    gestures.reset();
+    setFailed(false);
+    setIndex((next + images.length) % images.length);
+    if (grid) {
+      setGrid(false);
+      modeButton.current?.focus();
+    }
+  }
 
-  const content = (
-    <div
+  return (
+    <dialog
+      ref={dialog}
+      role="dialog"
       className={styles.overlay}
-      style={{
-        top: `${headerHeight}px`,
-        height: `calc(100dvh - ${headerHeight}px)`,
-      }}
-      ref={dialogRef}
-      tabIndex={-1}
-      onKeyDown={(event) => {
-        if (viewMode !== "carousel" || !hasMultiple) return;
-        if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      data-grid={grid}
+      aria-label={`Galeria de fotos de ${title}`}
+      aria-modal="true"
+      onCancel={onClose}
+      onKeyDown={event => {
+        if (!grid && multiple && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
           event.preventDefault();
-          goTo(currentIndex + (event.key === "ArrowLeft" ? -1 : 1));
+          goTo(index + (event.key === "ArrowLeft" ? -1 : 1));
         }
       }}
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Galeria de fotos de ${title}`}
     >
-      {/* ── BARRA SUPERIOR (PADRÃO AIRBNB COM BOTÃO X DE FECHAR) ── */}
-      <header className={styles.topBar}>
-        <div className={styles.topBarLeft}>
-          <span className={styles.topBarTitle}>{title}</span>
-        </div>
-
-        <div className={styles.topBarCenter}>
-          {viewMode === "carousel" ? (
-            <span className={styles.photoCounter}>
-              {currentIndex + 1} / {images.length}
-            </span>
-          ) : (
-            <span className={styles.photoCounter}>Todas as fotos ({images.length})</span>
-          )}
-        </div>
-
-        <div className={styles.topBarRight}>
-          {hasMultiple && (
-            <button
-              type="button"
-              ref={modeButtonRef}
-              className={`${styles.viewToggleBtn} ${viewMode === "grid" ? styles.viewToggleBtnActive : ""}`}
-              onClick={() => setViewMode(viewMode === "carousel" ? "grid" : "carousel")}
-              title={viewMode === "carousel" ? "Mostrar todas em grade" : "Ver carrossel"}
-            >
-              {viewMode === "carousel" ? (
-                <>
-                  <LayoutGrid size={16} />
-                  <span className={styles.toggleBtnText}>Ver grade</span>
-                </>
-              ) : (
-                <>
-                  <Maximize2 size={16} />
-                  <span className={styles.toggleBtnText}>Ver fotos</span>
-                </>
-              )}
+      <header className={styles.bar}>
+        <h2 className={styles.title}>{title}</h2>
+        {multiple && (
+          <span className={styles.counter} aria-live="polite" aria-atomic="true">
+            {grid ? `${images.length} fotos` : `${index + 1} / ${images.length}`}
+          </span>
+        )}
+        <div className={styles.actions}>
+          {multiple && (
+            <button type="button" ref={modeButton} className={styles.icon} title={modeLabel} aria-label={modeLabel}
+              onClick={() => { gestures.reset(); setGrid(!grid); }}>
+              {grid ? <Maximize2 size={21} /> : <LayoutGrid size={21} />}
             </button>
           )}
-
-          {/* Botão da Lupa de Zoom (Desktop e Mobile) */}
-          {viewMode === "carousel" && (
-            <button
-              type="button"
-              className={`${styles.iconActionBtn} ${isZoomed ? styles.zoomBtnActive : ""}`}
-              onClick={toggleZoom}
-              title={isZoomed ? "Reduzir zoom (1x)" : "Ampliar detalhes (Zoom)"}
-              aria-label={isZoomed ? "Reduzir zoom" : "Ampliar foto"}
-            >
-              {isZoomed ? <ZoomOut size={18} /> : <ZoomIn size={18} />}
+          {!grid && (
+            <button type="button" className={styles.icon} onClick={gestures.toggleZoom} title={zoomLabel}
+              aria-label={zoomLabel} aria-disabled={!canZoom}>
+              {scale > 1 ? <ZoomOut size={21} /> : <ZoomIn size={21} />}
             </button>
           )}
-
-          <button
-            type="button"
-            className={styles.iconActionBtn}
-            onClick={handleShare}
-            title={copied ? "Link copiado!" : "Compartilhar anúncio"}
-            aria-label="Compartilhar"
-          >
-            {copied ? <Check size={18} className={styles.copiedIcon} /> : <Share2 size={18} />}
+          <button type="button" className={styles.icon} onClick={share} title="Compartilhar anúncio" aria-label="Compartilhar">
+            {message === "Link copiado!" ? <Check size={21} /> : <Share2 size={21} />}
           </button>
-
-          {/* Botão X Proeminente no canto superior direito */}
-          <button
-            type="button"
-            className={styles.topRightCloseBtn}
-            onClick={onClose}
-            aria-label="Fechar galeria (Esc)"
-            title="Fechar galeria (Esc)"
-          >
-            <X size={20} strokeWidth={2.2} />
+          <button type="button" className={styles.icon} onClick={onClose} aria-label="Fechar galeria (Esc)" title="Fechar galeria (Esc)">
+            <X size={22} />
           </button>
         </div>
+        <span role="status" className={styles.message}>{message}</span>
       </header>
 
-      {/* ── MODO 1: CARROSSEL CINEMATOGRÁFICO DE FOTO (AIRBNB PHOTO TOUR) ── */}
-      {viewMode === "carousel" && (
-        <div className={styles.carouselContainer}>
-          <main className={styles.stage} onClick={onClose}>
-            {hasMultiple && (
-              <button
-                type="button"
-                className={`${styles.airbnbNavArrow} ${styles.airbnbNavPrev}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  goTo(currentIndex - 1);
-                }}
-                aria-label="Foto anterior"
-                title="Foto anterior (Seta esquerda)"
-              >
-                <ChevronLeft size={22} />
+      {grid && (
+        <div className={styles.gridScroll}>
+          <div className={styles.grid}>
+            {images.map((image, i) => (
+              <button type="button" key={image.id ?? i} className={styles.tile} onClick={() => goTo(i)}
+                aria-label={`Abrir foto ${i + 1}`} aria-current={index === i}>
+                <ListingThumbnail url={image.url} alt="" className={styles.thumbImage} />
+                <span>{i + 1}</span>
               </button>
-            )}
-
-            <div
-              className={`${styles.photoFrame} ${isZoomed ? styles.photoFrameZoomed : ""}`}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (!isDragging) {
-                  toggleZoom();
-                }
-              }}
-              onMouseDown={handleMouseDown}
-              onMouseMove={handleMouseMove}
-              onMouseUp={handleMouseUp}
-              onMouseLeave={handleMouseUp}
-              onTouchStart={handleTouchStart}
-              onTouchMove={handleTouchMove}
-              onTouchEnd={handleTouchEnd}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={shownSrc}
-                alt={`${title} - Foto ${currentIndex + 1}`}
-                className={`${styles.mainPhoto} ${loaded ? styles.mainPhotoLoaded : ""} ${isZoomed ? styles.mainPhotoZoomed : ""}`}
-                style={
-                  isZoomed
-                    ? {
-                        transform: `scale(2.2) translate(${pan.x / 2.2}px, ${pan.y / 2.2}px)`,
-                        cursor: isDragging ? "grabbing" : "grab",
-                        transition: isDragging ? "none" : "transform 0.2s cubic-bezier(0.16, 1, 0.3, 1)",
-                      }
-                    : undefined
-                }
-                draggable={false}
-                onLoad={() => setLoaded(true)}
-              />
-
-              <ImageLoadingIndicator visible={photoLoading} />
-
-              {/* Badge indicando o zoom ativo e atalho para desativar */}
-              {isZoomed && (
-                <div
-                  className={styles.zoomIndicatorBadge}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleZoom();
-                  }}
-                  title="Clique para voltar ao tamanho normal"
-                >
-                  <ZoomOut size={14} />
-                  <span>2.2x • Arraste para mover • Clique para sair</span>
-                </div>
-              )}
-            </div>
-
-            {hasMultiple && (
-              <button
-                type="button"
-                className={`${styles.airbnbNavArrow} ${styles.airbnbNavNext}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  goTo(currentIndex + 1);
-                }}
-                aria-label="Próxima foto"
-                title="Próxima foto (Seta direita)"
-              >
-                <ChevronRight size={22} />
-              </button>
-            )}
-          </main>
-
-          {/* Rodapé com miniaturas e dados do anúncio */}
-          <footer className={styles.carouselFooter}>
-            <div className={styles.footerCaptionRow}>
-              <div className={styles.propertyMeta}>
-                <span className={styles.propertyTitle}>{title}</span>
-                {location && <span className={styles.propertyLocation}> • {location}</span>}
-              </div>
-
-              {priceLabel && <span className={styles.priceHighlight}>{priceLabel}</span>}
-
-              {listingId && (
-                <Link href={listingHref(listingId, returnTo)} className={styles.linkToDetails} onClick={onClose}
-                  onNavigate={returnTo ? () => rememberCatalogCard("imovel-" + listingId) : undefined}>
-                  <span>Ver anúncio</span>
-                  <ArrowUpRight size={15} />
-                </Link>
-              )}
-            </div>
-
-            {hasMultiple && (
-              <div className={styles.thumbnailStrip} ref={thumbStripRef}>
-                {images.map((img, i) => (
-                  <button
-                    key={img.id ?? img.url ?? i}
-                    type="button"
-                    className={`${styles.thumbnailBtn} ${i === currentIndex ? styles.thumbnailBtnActive : ""}`}
-                    onClick={() => goTo(i)}
-                    aria-label={`Ver foto ${i + 1}`}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img {...thumbnailImgProps(img.url)} alt="" className={styles.thumbnailImg} loading="lazy" />
-                  </button>
-                ))}
-              </div>
-            )}
-          </footer>
-        </div>
-      )}
-
-      {/* ── MODO 2: GRADE COMPLETA DE FOTOS (AIRBNB PHOTO GRID) ── */}
-      {viewMode === "grid" && (
-        <div className={styles.gridContainer}>
-          <div className={styles.gridContent}>
-            <div className={styles.gridHeader}>
-              <div className={styles.gridHeaderTopRow}>
-                <button
-                  type="button"
-                  className={styles.gridCloseBtn}
-                  onClick={onClose}
-                  aria-label="Fechar galeria (Esc)"
-                  title="Fechar galeria (Esc)"
-                >
-                  <X size={18} />
-                  <span>Fechar galeria</span>
-                </button>
-              </div>
-              <h2 className={styles.gridTitle}>Fotos de {title}</h2>
-              {location && <p className={styles.gridSubtitle}>{location}</p>}
-            </div>
-
-            <div className={styles.photoGrid}>
-              {images.map((img, i) => (
-                <button
-                  type="button"
-                  key={img.id ?? img.url ?? i}
-                  className={`${styles.gridCard} ${i === 0 ? styles.gridCardFeatured : ""}`}
-                  onClick={() => {
-                    goTo(i);
-                    setViewMode("carousel");
-                    modeButtonRef.current?.focus();
-                  }}
-                  aria-label={`Abrir foto ${i + 1}`}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={img.url} alt={`${title} - Foto ${i + 1}`} className={styles.gridImg} loading="lazy" />
-                  <span className={styles.gridOverlay}>
-                    <span className={styles.gridIndex}>Foto {i + 1}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
+            ))}
           </div>
         </div>
       )}
-    </div>
-  );
 
-  return createPortal(content, document.body);
+      <div className={styles.carousel} hidden={grid}>
+        <div className={styles.stage} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+          {multiple && (
+            <button type="button" className={`${styles.icon} ${styles.prev}`} onClick={() => goTo(index - 1)}
+              aria-label="Foto anterior" title="Foto anterior (←)"><ChevronLeft size={24} /></button>
+          )}
+          <button type="button" {...gestures.handlers} className={styles.frame}
+            aria-label={`${zoomLabel} — ${title}, foto ${index + 1}`}
+            aria-disabled={!canZoom}
+            data-zoom={scale > 1}
+            style={shown ? { width: `${shown.ratio * 100}cqh`, aspectRatio: shown.ratio } : { height: "100%" }}>
+            {/* A nova foto é decodificada no próprio elemento antes de substituir a anterior. */}
+            {[previous, loading ? src : undefined].map((url, i) => {
+              if (!url) return null;
+              const pending = i === 1;
+              return (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={url} src={url} draggable={false} alt="" aria-hidden="true"
+                  style={{ visibility: pending ? "hidden" : "visible", transform: `translate(${x}px, ${y}px) scale(${scale})` }}
+                  onLoad={pending ? async event => {
+                    const img = event.currentTarget;
+                    await img.decode().catch(() => {});
+                    if (img.isConnected) setShown({ url, ratio: img.naturalWidth / img.naturalHeight });
+                  } : undefined}
+                  onError={event => {
+                    event.currentTarget.hidden = true;
+                    if (pending) setFailed(true);
+                  }} />
+              );
+            })}
+          </button>
+          {multiple && (
+            <button type="button" className={`${styles.icon} ${styles.next}`} onClick={() => goTo(index + 1)}
+              aria-label="Próxima foto" title="Próxima foto (→)"><ChevronRight size={24} /></button>
+          )}
+          <ImageLoadingIndicator visible={loading && !shown} />
+          {loading && shown && <span className={styles.notice} role="status">Carregando foto…</span>}
+          {failed && (
+            <div role="alert" className={styles.notice}>
+              Foto {index + 1} indisponível.
+              <button type="button" onClick={() => { gestures.handlers.ref.current?.focus(); setFailed(false); }}>Tentar novamente</button>
+            </div>
+          )}
+          {scale > 1 && (
+            <button type="button" className={styles.notice} onClick={() => { gestures.handlers.ref.current?.focus(); gestures.toggleZoom(); }} aria-label="Restaurar tamanho original">
+              <ZoomOut size={17} /> {scale.toFixed(1)}×
+            </button>
+          )}
+        </div>
+        {multiple && (
+          <div className={styles.strip} ref={strip}>
+            {images.map((image, i) => (
+              <button type="button" key={image.id ?? i} className={styles.thumb} aria-current={i === index}
+                onClick={() => goTo(i)} aria-label={`Ver foto ${i + 1}`}>
+                <ListingThumbnail url={image.url} alt="" className={styles.thumbImage} />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {listingId && (
+        <footer className={styles.footer}>
+          <div className={styles.meta}>
+            {location && <div className={styles.location}><MapPin size={17} /><span>{location}</span></div>}
+            {priceLabel && <strong>{priceLabel}</strong>}
+          </div>
+          <FavoriteButton listingId={listingId} size={21} className={styles.favorite} />
+          <Link href={listingHref(listingId, returnTo)} className={styles.cta} onClick={onClose}
+            onNavigate={returnTo ? () => rememberCatalogCard("imovel-" + listingId) : undefined}>
+            Ver anúncio <ArrowUpRight size={17} />
+          </Link>
+        </footer>
+      )}
+    </dialog>
+  );
 }
