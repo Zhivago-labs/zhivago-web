@@ -15,22 +15,25 @@ import { ShowcasePublicPage, showcaseMetadata } from "@/components/showcase/Show
 
 type Params = { params: Promise<{ id: string }> };
 type SearchParams = { searchParams: Promise<Record<string, string | string[] | undefined>> };
-export async function generateMetadata({ params }: Params): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Params & SearchParams): Promise<Metadata> {
   const { id } = await params;
+  const personal = (await searchParams).perfil === "pessoal";
   // Integrante de imobiliária: a vitrine da imobiliária (canônica no endereço curto, se publicado).
-  const view = await getShowcaseByUser(id);
+  const view = personal ? null : await getShowcaseByUser(id);
   if (view) return showcaseMetadata(view, `/imobiliaria/${id}`);
-  const profile = await getAgencyProfile(id);
+  const profile = await getAgencyProfile(id, personal);
   return { title: profile ? profile.organization?.name || (profile.user.accountType === "AGENCY" ? profile.user.companyName || profile.user.name : profile.user.name) : "Perfil não encontrado" };
 }
 export default async function AgencyPage({ params, searchParams }: Params & SearchParams) {
   const { id } = await params;
+  // Anúncio próprio de quem também está numa equipe: o perfil é o da pessoa, não o da imobiliária.
+  const personal = (await searchParams).perfil === "pessoal";
   // Links já compartilhados continuam valendo: a imobiliária vê a vitrine nova (publicada ou, sem
   // configuração, a apresentação padrão derivada dos dados públicos). Sem imobiliária, segue o perfil
   // individual de sempre, abaixo.
-  const view = await getShowcaseByUser(id);
+  const view = personal ? null : await getShowcaseByUser(id);
   if (view) return <ShowcasePublicPage view={view} basePath={`/imobiliaria/${id}`} searchParams={await searchParams} />;
-  const profile = await getAgencyProfile(id);
+  const profile = await getAgencyProfile(id, personal);
   if (!profile) notFound();
   const viewer = await getSessionUser();
   const { user, organization: org } = profile;
@@ -52,7 +55,7 @@ export default async function AgencyPage({ params, searchParams }: Params & Sear
   const contactHint = profile.listings.length
     ? "Para conversar, abra um imóvel abaixo e use “Conversar com o anunciante”."
     : `${business ? "Esta imobiliária" : "Este anunciante"} ainda não tem imóveis publicados nem contato direto.`;
-  const canEdit = !!viewer && canEditShowcase(profile, viewer);
+  const canEdit = !!viewer && !personal && canEditShowcase(profile, viewer);
   const responsible = org?.members.find(member => member.role === "OWNER")?.user ?? user;
   const since = new Date(org?.createdAt || user.createdAt).toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(word => word[0]).join("");

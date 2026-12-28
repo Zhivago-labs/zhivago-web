@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { CalendarRange, MessageCircle, Lock } from "@/components/icons";
+import { usePersonalAction } from "@/components/profile/PersonalAction";
 import { useChatSocket } from "@/components/chat/ChatSocketProvider";
 import { RentalBookingCalendar } from "./RentalBookingCalendar";
 import { getPublicApiUrl } from "@/lib/public-api";
@@ -25,6 +26,7 @@ export function BookingRequestForm({ terms, onChatOpened }: { terms: BookingTerm
   const minimum = Math.max(1, terms.minimumNights ?? 1);
   const router = useRouter();
   const { token, openSidebar } = useChatSocket();
+  const { ensurePersonal, notice, profile } = usePersonalAction();
   const [startDate, setStartDate] = useState<string | null>(null);
   const [endDate, setEndDate] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -55,12 +57,15 @@ export function BookingRequestForm({ terms, onChatOpened }: { terms: BookingTerm
       return;
     }
 
+    // No perfil da imobiliária: avisa e mantém as datas escolhidas; nada é enviado pela troca.
+    if (!ensurePersonal()) return;
+
     setPending(true);
     setError(null);
     requestKey.current ??= globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
     try {
-      const res = await authFetch(`${getPublicApiUrl()}/listings/${listingId}/bookings`, {
+      const res = await authFetch(`${getPublicApiUrl()}/listings/${listingId}/bookings?context=${profile}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
@@ -141,7 +146,8 @@ export function BookingRequestForm({ terms, onChatOpened }: { terms: BookingTerm
       )}
       <small>O anunciante precisa confirmar a solicitação. Pagamento e eventuais devoluções são combinados diretamente com ele.</small>
 
-      {error && <p className={styles.error}>{error}</p>}
+      {error && <p className={styles.error} role="alert">{error}</p>}
+      {notice}
 
       {/* O Chat só é liberado após a escolha da data */}
       <button

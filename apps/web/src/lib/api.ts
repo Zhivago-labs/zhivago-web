@@ -67,8 +67,9 @@ export interface AgencyProfile {
   coverBlur?: string | null;
 }
 
-export async function getAgencyProfile(id: string): Promise<AgencyProfile | null> {
-  const res = await fetch(`${getApiUrl()}/users/${id}`, { cache: "no-store" });
+/** `personal`: só a pessoa e os imóveis dela, mesmo que faça parte de uma imobiliária. */
+export async function getAgencyProfile(id: string, personal = false): Promise<AgencyProfile | null> {
+  const res = await fetch(`${getApiUrl()}/users/${id}${personal ? "?context=personal" : ""}`, { cache: "no-store" });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Falha ao buscar perfil (${res.status})`);
   return res.json();

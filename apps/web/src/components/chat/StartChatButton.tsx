@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { MessageCircle } from "@/components/icons";
+import { usePersonalAction } from "@/components/profile/PersonalAction";
 import { useChatSocket } from "./ChatSocketProvider";
 import { getPublicApiUrl } from "@/lib/public-api";
 import styles from "./StartChatButton.module.css";
@@ -13,6 +14,7 @@ import { authFetch } from "@/lib/browser-token";
 export function StartChatButton({ listingId, label = "Chat" }: { listingId: string; label?: string }) {
   const router = useRouter();
   const { token, openSidebar } = useChatSocket();
+  const { ensurePersonal, notice, profile } = usePersonalAction();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,11 +24,13 @@ export function StartChatButton({ listingId, label = "Chat" }: { listingId: stri
       return;
     }
 
+    if (!ensurePersonal()) return;
+
     setLoading(true);
     setError(null);
 
     try {
-      const res = await authFetch(`${getPublicApiUrl()}/conversations`, {
+      const res = await authFetch(`${getPublicApiUrl()}/conversations?context=${profile}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -63,7 +67,8 @@ export function StartChatButton({ listingId, label = "Chat" }: { listingId: stri
         <MessageCircle size={18} />
         {loading ? "Abrindo…" : label}
       </button>
-      {error && <p className={styles.error}>{error}</p>}
+      {error && <p className={styles.error} role="alert">{error}</p>}
+      {notice}
     </div>
   );
 }

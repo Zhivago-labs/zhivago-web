@@ -18,7 +18,7 @@ export async function startConversationAction(
 
   let conversationId: string;
   try {
-    const res = await fetch(`${getApiUrl()}/conversations`, {
+    const res = await fetch(`${getApiUrl()}/conversations?context=personal`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ listingId }),

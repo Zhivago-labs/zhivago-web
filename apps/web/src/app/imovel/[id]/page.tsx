@@ -35,7 +35,9 @@ import {
 import type { Listing } from "@zhivago/shared";
 import { getListing, getSimilarListings } from "@/lib/api";
 import { brl, formatPrice, IPTU_ESTIMATE_LABEL, monthlyIptu, monthlyRentTotal, priceUnit } from "@/lib/price";
-import { getSessionUser } from "@/lib/session";
+import { getSessionUser, getToken } from "@/lib/session";
+import { getMyOrganization } from "@/lib/organizations-api";
+import profileStyles from "@/components/profile/Profile.module.css";
 import { StartChatButton } from "@/components/chat/StartChatButton";
 import { BookingRequestForm } from "@/components/listing/BookingRequestForm";
 import { MobileRentTrigger } from "@/components/listing/MobileRentTrigger";
@@ -329,12 +331,15 @@ export default async function ListingPage({ params, searchParams }: Params & { s
 
   if (!listing) notFound();
 
-  const [user, url] = await Promise.all([getSessionUser(), pageUrl(listing.id)]);
+  const [user, url, token] = await Promise.all([getSessionUser(), pageUrl(listing.id), getToken()]);
+  // Vínculo ativo com a imobiliária que anuncia: o servidor recusa a negociação; aqui a tela explica.
+  const membership = user && token && listing.organizationId ? await getMyOrganization(token).catch(() => null) : null;
+  const ownOrganization = !!membership && membership.organization.id === listing.organizationId;
   const whatsapp = listingWhatsApp(listing, url);
   // Só cliente logado gera registro de intenção (o servidor ainda ignora a própria equipe).
   const trackWhatsApp = !!user && !!listing.organization;
   // Só com sessão: sem login, user?.id e owner?.id (imóvel de imobiliária) seriam ambos undefined.
-  const isOwner = !!user && (user.id === listing.owner?.id || (!!listing.agentId && user.id === listing.agentId));
+  const isOwner = !!user && user.id === listing.owner?.id;
 
   // Imóvel de organização (B2B) não tem `owner` (fica null) — o "anunciante" público é a própria
   // organização, representada pelo corretor responsável (`agent`) como contato/link de perfil.
@@ -345,7 +350,8 @@ export default async function ListingPage({ params, searchParams }: Params & { s
         isAgency: listing.owner.accountType === "AGENCY",
         // Verificação documental é da imobiliária (mesma regra do cartão); pessoa física não tem selo.
         verified: listing.owner.accountType === "AGENCY" && (listing.owner.verified ?? false),
-        profileHref: `/imobiliaria/${listing.owner.id}`,
+        // Quem também está numa equipe tem outro perfil público, o da imobiliária: aqui vale o pessoal.
+        profileHref: `/imobiliaria/${listing.owner.id}${listing.owner.accountType === "AGENCY" ? "" : "?perfil=pessoal"}`,
         since: memberSince(listing.owner.createdAt),
         activeListings: listing.owner._count?.listings ?? null,
         creci: listing.owner.creci ?? null,
@@ -404,6 +410,13 @@ export default async function ListingPage({ params, searchParams }: Params & { s
     </span>
   );
 
+  const ownOrganizationNotice = (
+    <div id="sua-imobiliaria" className={profileStyles.notice} role="note">
+      <strong>Imóvel da sua imobiliária</strong>
+      <p>Você está vinculado à imobiliária responsável por este imóvel. Não é possível iniciar uma negociação pessoal neste anúncio.</p>
+    </div>
+  );
+
   // CTA principal: diária reserva pelo formulário (que já abre o chat); venda e mensal abrem a conversa.
   const contactCta = isOwner ? null : closedButton ? closedButton : !user ? (
     <Link href={`/login?next=/imovel/${id}`} className={styles.primaryButton}>
@@ -414,7 +427,7 @@ export default async function ListingPage({ params, searchParams }: Params & { s
     <span className={styles.disabledButton} title="A administração modera a plataforma e não participa de negociações">
       Administradores não alugam nem compram
     </span>
-  ) : isDaily ? (
+  ) : ownOrganization ? ownOrganizationNotice : isDaily ? (
     listing.status === "APPROVED" && <BookingRequestForm terms={bookingTerms} />
   ) : (
     <div className={styles.chatCta}>
@@ -428,7 +441,7 @@ export default async function ListingPage({ params, searchParams }: Params & { s
       <MessageCircle size={18} />
       Entrar para conversar
     </Link>
-  ) : isOwner || user.role === "ADMIN" || closedLabel ? null : (
+  ) : isOwner || user.role === "ADMIN" || ownOrganization ? null : (
     <div className={styles.chatCta}>
       <StartChatButton listingId={listing.id} label="Conversar com o anunciante" />
     </div>
@@ -748,7 +761,9 @@ export default async function ListingPage({ params, searchParams }: Params & { s
             <Link href={`/login?next=/imovel/${id}`} className={styles.footerButton}>
               {isDaily ? "Reservar" : "Contato"}
             </Link>
-          ) : user.role === "ADMIN" ? null : isDaily ? (
+          ) : user.role === "ADMIN" ? null : ownOrganization ? (
+            <a href="#sua-imobiliaria" className={styles.disabledButton} style={{ cursor: "pointer" }}>Imóvel da sua imobiliária</a>
+          ) : isDaily ? (
             listing.status === "APPROVED" && <MobileRentTrigger terms={bookingTerms} />
           ) : (
             <StartChatButton listingId={listing.id} label="Contato" />

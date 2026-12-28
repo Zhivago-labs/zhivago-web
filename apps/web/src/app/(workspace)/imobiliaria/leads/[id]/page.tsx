@@ -68,6 +68,8 @@ export default async function LeadDetailPage({ params, searchParams }: Params) {
   const [assignees, impact] = canManage
     ? await Promise.all([getLeadAssignees(token), currentAssignment ? getTransferImpact(token, lead.id) : Promise.resolve(null)])
     : [[], null];
+  // Quem é o próprio cliente desta oportunidade nunca pode atendê-la (a API também recusa).
+  const transferTargets = assignees.map((a) => a.userId === lead.user.id ? { ...a, eligible: false, ineligibleReason: "é o cliente desta oportunidade" } : a);
   const me = assignees.find((a) => a.memberId === lead.viewer.memberId);
   const taskMembers = assignees.map((a) => ({ memberId: a.memberId, name: a.name }));
 
@@ -213,7 +215,7 @@ export default async function LeadDetailPage({ params, searchParams }: Params) {
           {canManage && (
             <section className={styles.section}>
               <h2 className={styles.sectionTitle}>{currentAssignment ? "Transferir" : "Atribuir responsável"}</h2>
-              <TransferLeadForm leadId={lead.id} currentBrokerMemberId={currentAssignment?.brokerId ?? null} assignees={assignees} impact={impact} />
+              <TransferLeadForm leadId={lead.id} currentBrokerMemberId={currentAssignment?.brokerId ?? null} assignees={transferTargets} impact={impact} />
             </section>
           )}
         </aside>
