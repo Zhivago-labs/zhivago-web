@@ -6,6 +6,10 @@ http.createServer(async(req,res)=>{
  let raw='';for await(const chunk of req)raw+=chunk;
  if(req.url==='/auth/register'||req.url==='/auth/login'){res.end(JSON.stringify({token:'local-test-token',user}));return;}
  if(req.url==='/auth/me'){res.end(JSON.stringify(user));return;}
+ if(req.url==='/auth/browser-token'){res.end(JSON.stringify({token:'local-test-token'}));return;}
+ if(req.url==='/catalog/home'){res.end(JSON.stringify({featured:[],modalities:[],cities:[],suggestions:[],total:0}));return;}
+ if(req.url==='/catalog/regions'){res.end(JSON.stringify({regions:[],cities:[]}));return;}
+ if(req.url.startsWith('/catalog/search')){res.end(JSON.stringify({listings:[],total:0,page:1,pageSize:24,totalPages:1,modality:null,priceUnit:null,stay:null,ignored:[]}));return;}
  if(req.url==='/organizations/me'){res.statusCode=404;res.end('{}');return;}
  if(req.url==='/listings'&&req.method==='POST'){res.statusCode=400;res.end(JSON.stringify({error:'Publicação desativada no teste local.'}));return;}
  if(req.url?.includes('unread')){res.end(JSON.stringify({count:0}));return;}

@@ -1,0 +1,11 @@
+.section { background: var(--pink); color: #ffffff; }
+.section :focus-visible { outline-color: #ffffff; }
+.inner { display: flex; align-items: center; justify-content: space-between; gap: 40px 64px; padding-top: 72px; padding-bottom: 72px; }
+.inner h2 { max-width: 18ch; }
+.actions { display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
+.login { padding: 12px; font-size: 16px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 860px) {
+  .inner { flex-direction: column; align-items: flex-start; padding-top: 56px; padding-bottom: 56px; }
+  .actions { align-items: stretch; }
+}
+@media (max-width: 480px) { .actions { width: 100%; } .login { text-align: center; } }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Search } from "@/components/icons";
 import shared from "./shared.module.css";
@@ -9,10 +10,10 @@ import styles from "./HomeHero.module.css";
 type Operation = "" | "venda" | "aluguel" | "temporada";
 
 const OPERATIONS: { value: Operation; label: string }[] = [
-  { value: "", label: "Todos" },
   { value: "venda", label: "Comprar" },
   { value: "aluguel", label: "Alugar" },
   { value: "temporada", label: "Temporada" },
+  { value: "", label: "Todos" },
 ];
 
 // Faixas por operação — compra, aluguel mensal e diária têm escalas de preço diferentes.
@@ -39,7 +40,7 @@ const PRICE_RANGES: Record<Exclude<Operation, "">, { value: string; label: strin
 
 export function HomeHero({ suggestions }: { suggestions: string[] }) {
   const router = useRouter();
-  const [operation, setOperation] = useState<Operation>("");
+  const [operation, setOperation] = useState<Operation>("venda");
   const [price, setPrice] = useState("");
 
   // Monta a URL só com o que foi preenchido. Sem JS, o form ainda funciona como GET normal.
@@ -63,51 +64,57 @@ export function HomeHero({ suggestions }: { suggestions: string[] }) {
 
   return (
     <header className={styles.hero}>
-      <div className={`${shared.wrap} ${styles.heroWrap}`}>
-       <div className={styles.stage}>
-        {/* Ilustração do próprio site (litoral, cidade, serra e interior): o "palco" da busca. */}
-        <picture className={styles.art}>
-          <source type="image/avif" sizes="(max-width: 1240px) 100vw, 1240px"
-            srcSet="/images/system/auth-bg-1024.avif 1024w, /images/system/auth-bg-1920.avif 1920w" />
-          <source type="image/webp" sizes="(max-width: 1240px) 100vw, 1240px"
-            srcSet="/images/system/auth-bg-1024.webp 1024w, /images/system/auth-bg-1920.webp 1920w" />
-          <img src="/images/system/auth-bg-1920.jpg" sizes="(max-width: 1240px) 100vw, 1240px"
-            srcSet="/images/system/auth-bg-1024.jpg 1024w, /images/system/auth-bg-1920.jpg 1920w"
-            alt="" fetchPriority="high" decoding="async" />
-        </picture>
+      <div className={styles.photo}>
+        <Image
+          src="/images/landing/casa-piscina.jpg"
+          alt="Casa contemporânea com deque de madeira, espreguiçadeiras e piscina na Praia do Forte, Bahia"
+          fill
+          sizes="(max-width: 760px) 100vw, 50vw"
+          preload
+        />
+      </div>
 
-        <div className={styles.inner}>
-        <h1 className={styles.title}>Encontre seu próximo imóvel. Fale direto com quem anuncia.</h1>
-        <p className={styles.sub}>Casas e apartamentos para comprar, alugar ou ficar por temporada, em um só lugar.</p>
+      <div className={`${shared.wrap} ${styles.inner}`}>
+        <div className={styles.copy}>
+          <h1 className={styles.title}>Seu próximo imóvel começa aqui.</h1>
+          <p className={styles.sub}>Comprar, alugar ou ficar por temporada.</p>
+        </div>
 
         <form action="/imoveis" method="GET" className={styles.search} onSubmit={handleSubmit} role="search">
-          <fieldset className={styles.operations}>
-            <legend className={styles.srOnly}>O que você procura?</legend>
-            {OPERATIONS.map((item) => (
-              <label key={item.label} className={styles.operation} data-active={operation === item.value}>
-                <input
-                  type="radio"
-                  name="categoria"
-                  value={item.value}
-                  checked={operation === item.value}
-                  onChange={() => {
-                    setOperation(item.value);
-                    setPrice("");
-                  }}
-                />
-                {item.label}
-              </label>
-            ))}
-          </fieldset>
+          <div className={styles.top}>
+            <fieldset className={styles.operations}>
+              <legend className={shared.srOnly}>O que você procura?</legend>
+              {OPERATIONS.map((item) => (
+                <label key={item.label} className={styles.operation} data-active={operation === item.value}>
+                  <input
+                    type="radio"
+                    name="categoria"
+                    value={item.value}
+                    checked={operation === item.value}
+                    onChange={() => {
+                      setOperation(item.value);
+                      setPrice("");
+                    }}
+                  />
+                  {item.label}
+                </label>
+              ))}
+            </fieldset>
+            {!operation && (
+              <p id="home-preco-hint" className={styles.hint}>
+                Para filtrar por preço, escolha uma modalidade.
+              </p>
+            )}
+          </div>
 
           <div className={styles.fields}>
-            <div className={`${styles.field} ${styles.fieldWhere}`}>
-              <label htmlFor="home-q">Onde</label>
+            <div className={styles.field}>
+              <label htmlFor="home-q">Localização</label>
               <input
                 id="home-q"
                 name="q"
                 type="text"
-                placeholder="Cidade, bairro ou região"
+                placeholder="Cidade ou bairro"
                 list={suggestions.length > 0 ? "home-locations" : undefined}
                 autoComplete="off"
               />
@@ -129,7 +136,7 @@ export function HomeHero({ suggestions }: { suggestions: string[] }) {
               </select>
             </div>
 
-            <div className={styles.field}>
+            <div className={styles.field} data-disabled={!operation}>
               <label htmlFor="home-preco">Faixa de preço</label>
               <select
                 id="home-preco"
@@ -138,7 +145,7 @@ export function HomeHero({ suggestions }: { suggestions: string[] }) {
                 disabled={!operation}
                 aria-describedby={!operation ? "home-preco-hint" : undefined}
               >
-                <option value="">{operation ? "Qualquer valor" : "Escolha a operação antes"}</option>
+                <option value="">Qualquer valor</option>
                 {operation &&
                   PRICE_RANGES[operation].map((range) => (
                     <option key={range.value} value={range.value}>
@@ -146,21 +153,14 @@ export function HomeHero({ suggestions }: { suggestions: string[] }) {
                     </option>
                   ))}
               </select>
-              {!operation && (
-                <span id="home-preco-hint" className={styles.srOnly}>
-                  Escolha comprar, alugar ou temporada para filtrar por preço.
-                </span>
-              )}
             </div>
 
-            <button type="submit" className={styles.submit}>
-              <Search size={18} aria-hidden="true" />
-              <span>Buscar</span>
+            <button type="submit" className={`${shared.btnPink} ${styles.submit}`}>
+              <Search size={20} aria-hidden="true" />
+              Buscar imóveis
             </button>
           </div>
         </form>
-        </div>
-       </div>
       </div>
     </header>
   );

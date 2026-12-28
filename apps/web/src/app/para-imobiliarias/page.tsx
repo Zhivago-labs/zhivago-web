@@ -1,43 +1,42 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { LandingNav } from "@/components/landing/LandingNav";
-import { CrmSection } from "@/components/landing/CrmSection";
+import { BusinessHero } from "@/components/landing/business/BusinessHero";
+import { JourneySection } from "@/components/landing/business/JourneySection";
+import { ShowcaseSection } from "@/components/landing/business/ShowcaseSection";
+import { TeamSection } from "@/components/landing/business/TeamSection";
+import { StartSection } from "@/components/landing/business/StartSection";
+import { FinalCta } from "@/components/landing/business/FinalCta";
+import { BUSINESS_FAQ } from "@/components/landing/business/business-faq";
+import { FaqSection } from "@/components/landing/FaqSection";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { fraunces, inter } from "@/components/landing/fonts";
-import shared from "@/components/landing/shared.module.css";
+import { getSessionUser } from "@/lib/session";
 import rootStyles from "../page.module.css";
-import styles from "./page.module.css";
 
 export const metadata: Metadata = {
   title: "Para imobiliárias",
   description:
-    "Publique os imóveis da sua imobiliária no Zhivago e organize leads, equipe e negociações em um CRM integrado ao marketplace.",
+    "Publique os imóveis da sua imobiliária no Zhivago, tenha uma vitrine com a sua marca e organize leads, equipe e negociações em um CRM integrado ao marketplace.",
 };
 
-export default function ParaImobiliariasPage() {
+export default async function ParaImobiliariasPage() {
+  // Diferente da home, esta página não redireciona quem já entrou: só troca "Entrar" pelo caminho da conta.
+  const user = await getSessionUser();
+  const account = user
+    ? user.accountType === "AGENCY" && user.role !== "ADMIN" ? { href: "/dashboard", label: "Meu painel" } : { href: "/imoveis", label: "Ver imóveis" }
+    : undefined;
+
   return (
     <div className={`${rootStyles.landingRoot} ${fraunces.variable} ${inter.variable}`}>
-      <LandingNav />
+      <LandingNav current="/para-imobiliarias" account={account} />
       <main>
-        <header className={styles.intro}>
-          <div className={shared.wrap}>
-            <div className={shared.sectionKicker}>Zhivago para imobiliárias</div>
-            <h1 className={styles.title}>Seus imóveis no marketplace e seus leads organizados no mesmo lugar.</h1>
-            <p className={styles.sub}>
-              Publique sua carteira, convide sua equipe e acompanhe cada interessado do primeiro contato até o
-              fechamento.
-            </p>
-            <div className={styles.ctas}>
-              <Link href="/cadastro?tipo=imobiliaria" className={shared.btnPrimary}>
-                Criar conta de imobiliária
-              </Link>
-              <Link href="/login" className={shared.btnSecondary}>
-                Já tenho conta
-              </Link>
-            </div>
-          </div>
-        </header>
-        <CrmSection />
+        <BusinessHero signedIn={!!user} />
+        <JourneySection />
+        <ShowcaseSection />
+        <TeamSection />
+        <StartSection />
+        <FaqSection items={BUSINESS_FAQ} title="Perguntas de imobiliárias" />
+        <FinalCta signedIn={!!user} />
       </main>
       <LandingFooter />
     </div>

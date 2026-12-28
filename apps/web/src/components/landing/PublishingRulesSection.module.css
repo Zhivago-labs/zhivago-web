@@ -1,0 +1,10 @@
+.section { padding: 0 0 88px; }
+.title { padding-top: 48px; border-top: 1px solid var(--line); font-size: clamp(26px, 2.6vw, 34px); line-height: 1.12; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 48px; margin-top: 32px; list-style: none; }
+.icon { color: var(--pink); }
+.grid h3 { margin: 12px 0 6px; font-size: 18px; font-weight: 600; }
+.grid p { max-width: 40ch; font-size: 16px; line-height: 1.55; color: var(--slate); }
+.links { margin-top: 32px; font-size: 15px; line-height: 1.6; color: var(--slate); }
+.links a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.links a:hover { color: var(--pink-deep); }
+@media (max-width: 660px) { .section { padding-bottom: 60px; } .grid { grid-template-columns: minmax(0, 1fr); } }

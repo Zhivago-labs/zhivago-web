@@ -1,0 +1,4 @@
+.section { background: var(--paper-2); }
+.head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 16px 64px; margin-bottom: 40px; }
+.head p { margin: 0; }
+@media (max-width: 800px) { .head { grid-template-columns: minmax(0, 1fr); margin-bottom: 28px; } }

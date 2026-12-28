@@ -1,0 +1,50 @@
+.inner { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; }
+.copy { padding-right: 36px; }
+.title { font-size: clamp(36px, 4.1vw, 56px); line-height: 1.04; }
+.title span { display: block; }
+.copy a { margin-top: 20px; }
+
+.photo { position: relative; height: 580px; border-radius: 8px; overflow: hidden; background: #d9d3c6; }
+.photo img { object-fit: cover; object-position: 40% 50%; }
+
+.chat {
+  position: relative;
+  margin-left: -48px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(18, 21, 28, 0.08), 0 18px 36px -18px rgba(18, 21, 28, 0.35);
+}
+
+.switch { display: flex; gap: 4px; padding: 4px; border-radius: 8px; background: var(--paper-2); }
+.switch button { flex: 1; min-height: 40px; border: 0; border-radius: 6px; background: none; color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+.switch button[aria-pressed="true"] { background: #ffffff; color: var(--pink-deep); box-shadow: 0 1px 2px rgba(18, 21, 28, 0.16); }
+
+.head { display: flex; align-items: center; gap: 12px; padding: 16px 4px 14px; border-bottom: 1px solid var(--line); }
+.head img { width: 52px; height: 52px; border-radius: 6px; object-fit: cover; }
+.head strong { display: block; font-size: 15.5px; }
+.head span { display: block; margin-top: 2px; font-size: 13.5px; color: var(--slate); }
+
+/* Altura mínima igual à conversa mais longa: trocar de modalidade não faz a página pular. */
+.messages { display: flex; flex-direction: column; gap: 10px; min-height: 348px; padding: 16px 4px; list-style: none; }
+.me, .them { max-width: 86%; padding: 11px 14px; border-radius: 12px; font-size: 15px; line-height: 1.45; }
+.me { align-self: flex-end; background: #fde4e9; border-bottom-right-radius: 3px; }
+.them { align-self: flex-start; background: #f1efeb; border-bottom-left-radius: 3px; }
+
+.card { display: flex; gap: 12px; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: 8px; }
+.card svg { flex-shrink: 0; margin-top: 2px; color: var(--pink); }
+.card span, .card small { display: block; font-size: 13.5px; line-height: 1.4; color: var(--slate); }
+.card strong { display: block; font-size: 17px; line-height: 1.4; }
+.caption { padding: 12px 4px 0; border-top: 1px solid var(--line); font-size: 13px; color: var(--slate); }
+
+@media (max-width: 1080px) {
+  .inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: 36px; }
+  .copy { grid-column: 1 / -1; padding: 0; }
+  .title span { display: inline; }
+}
+@media (max-width: 700px) {
+  .inner { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
+  .title span { display: block; }
+  .photo { height: 260px; margin-top: 28px; }
+  .chat { margin: -56px 12px 0; }
+}

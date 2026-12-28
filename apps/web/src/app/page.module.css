@@ -1,52 +1,41 @@
 /*
- * Paleta e espaçamentos exclusivos da landing page — deliberadamente distintos dos tokens
- * globais (--accent, --foreground, --background...) usados no restante do app. Ficam
- * escopados a `.landingRoot` (não `:root`) para não vazar pra nenhuma outra rota; os
- * componentes em `components/landing/*` herdam essas variáveis por cascata do DOM.
+ * Paleta das páginas institucionais (home e /para-imobiliarias). Fica escopada a `.landingRoot`
+ * (não `:root`) para não vazar para outras rotas; os componentes de `components/landing/*` herdam
+ * estas variáveis. O rosa é o mesmo do resto do site (--brand-pink).
  */
 .landingRoot {
   --ink: #12151c;
-  --ink-soft: #1c212c;
+  --night: #0b1628;
+  --night-2: #13213a;
+  --pink: var(--brand-pink);
+  --pink-deep: var(--brand-pink-hover);
   --paper-2: #f3ecdf;
-  --coral: #ff385c;
-  --coral-deep: #c41e3a;
-  --slate: #5b6472;
-  --slate-light: #8891a0;
-  --sand: #e7ddc9;
-  --line: rgba(18, 21, 28, 0.1);
-  --line-dark: rgba(251, 247, 241, 0.14);
-  --ok: #2f9e6a;
-  --warn: #d98a1f;
-  --bad: #e5484d;
-  --neutral: #7c8794;
+  --slate: #525b69;
+  --line: rgba(18, 21, 28, 0.13);
+  --line-strong: #cfc5b4;
+  --line-dark: rgba(251, 247, 241, 0.16);
 
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-landing-sans), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  /* `clip` corta vazamento lateral sem criar área de rolagem: com `hidden` o menu não grudava. */
+  overflow-x: clip;
 }
 
-.landingRoot :where(h1, h2, h3) {
+:where(.landingRoot h1, .landingRoot h2) {
   font-family: var(--font-landing-serif), Georgia, serif;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
   margin: 0;
+  text-wrap: balance;
+}
+
+.landingRoot :where(section) {
+  scroll-margin-top: 84px;
 }
 
 .landingRoot :focus-visible {
-  outline: 2px solid var(--coral-deep);
+  outline: 2px solid var(--pink-deep);
   outline-offset: 3px;
-}
-
-.wrap {
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 0 32px;
-}
-
-@media (max-width: 640px) {
-  .wrap {
-    padding: 0 20px;
-  }
 }

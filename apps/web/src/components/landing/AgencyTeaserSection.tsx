@@ -1,24 +1,23 @@
+import Image from "next/image";
 import Link from "next/link";
 import shared from "./shared.module.css";
 import styles from "./AgencyTeaserSection.module.css";
 
-/** Chamada curta para o produto B2B — o detalhe do CRM fica em /para-imobiliarias. */
+/** Chamada curta para o produto B2B — o detalhe fica em /para-imobiliarias. */
 export function AgencyTeaserSection() {
   return (
     <section className={styles.section} aria-labelledby="agency-title">
       <div className={`${shared.wrap} ${styles.inner}`}>
         <div>
-          <h2 id="agency-title" className={`${shared.sectionTitle} ${styles.title}`}>
-            Para imobiliárias
-          </h2>
+          <h2 id="agency-title" className={shared.sectionTitle}>Você tem uma imobiliária?</h2>
           <p className={styles.text}>
-            Publique seus imóveis, organize seus leads e acompanhe suas negociações com as ferramentas do Zhivago.
+            Publique a carteira, tenha uma vitrine com a sua marca e acompanhe cada interessado com a equipe no CRM.
           </p>
+          <Link href="/para-imobiliarias" className={shared.btnWhite}>Conhecer o Zhivago para imobiliárias</Link>
         </div>
-        <Link href="/para-imobiliarias" className={styles.cta}>
-          Conhecer solução para imobiliárias
-          <span aria-hidden="true">→</span>
-        </Link>
+        <div className={styles.photo}>
+          <Image src="/images/landing/casa-fachada.jpg" alt="Fachada de casa contemporânea em pedra e madeira" fill sizes="(max-width: 860px) 100vw, 40vw" />
+        </div>
       </div>
     </section>
   );

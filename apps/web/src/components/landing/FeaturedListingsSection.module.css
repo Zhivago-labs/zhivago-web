@@ -1,67 +1,14 @@
-.section {
-  padding: 56px 0 72px;
-}
+.section { padding: 48px 0 88px; }
+.head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; margin-bottom: 28px; }
 
-/* Mais larga que o resto da home (1160px) — mesma largura da página de explorar, cabem 4 cards
-   por fila em vez de 3. */
-.wideWrap {
-  max-width: 1400px;
-}
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px 28px; list-style: none; }
 
-.head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 24px;
-}
+.empty { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; padding: 32px 0; border-top: 1px solid var(--line); font-size: 17px; line-height: 1.5; color: var(--slate); }
 
-.viewAll {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.viewAll:hover {
-  color: var(--coral-deep);
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 24px;
-}
-
-.state {
-  margin: 0;
-  font-size: 15px;
-  color: var(--slate);
-}
-
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 32px;
-  border: 1px dashed #d4c8b3;
-  border-radius: 16px;
-  background: #ffffff;
-}
-
-@media (max-width: 560px) {
-  .section {
-    padding: 40px 0 56px;
-  }
-
-  .head {
-    flex-direction: column;
-    align-items: flex-start;
-  }
+@media (max-width: 960px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 20px; } }
+@media (max-width: 600px) {
+  .section { padding: 44px 0 60px; }
+  .grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  /* No celular, quatro bastam: o resto está em "Ver todos os imóveis". */
+  .grid li:nth-child(n + 5) { display: none; }
 }

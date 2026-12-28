@@ -1,0 +1,5 @@
+.section { padding: 88px 0; background: var(--night); color: #ffffff; }
+.head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 16px 64px; margin-bottom: 36px; }
+.sub { font-size: 17px; line-height: 1.55; color: #c6cedb; }
+.note { margin-top: 16px; font-size: 14px; color: #a9b4c5; }
+@media (max-width: 800px) { .section { padding: 60px 0; } .head { grid-template-columns: minmax(0, 1fr); margin-bottom: 28px; } }
