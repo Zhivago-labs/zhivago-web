@@ -8,6 +8,7 @@ import { ChatSidebar } from "@/components/chat/ChatSidebar";
 import { FloatingChatButton } from "@/components/chat/FloatingChatButton";
 import { getPublicApiUrl } from "@/lib/public-api";
 import { getBrowserToken } from "@/lib/session";
+import { tokenUserId } from "@/lib/browser-token";
 import { FavoritesProvider } from "@/components/favorites/FavoritesContext";
 import "./globals.css";
 
@@ -42,7 +43,7 @@ export default async function RootLayout({
   return (
     <html lang="pt-BR" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body>
-        <FavoritesProvider>
+        <FavoritesProvider token={token} userId={token ? tokenUserId(token) : null}>
           <ChatSocketProvider token={token}>
             <ConditionalHeader>
               <SiteHeader />

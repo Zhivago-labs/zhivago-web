@@ -24,7 +24,7 @@ export function PersonalActivity({ name }: { name: string }) {
         <li>
           <Link href="/favoritos">
             <Heart size={20} aria-hidden="true" />
-            <span><strong>Favoritos</strong><small>{favorites.length === 0 ? "Nenhum imóvel salvo ainda" : `${favorites.length} ${favorites.length === 1 ? "imóvel salvo" : "imóveis salvos"} neste navegador`}</small></span>
+            <span><strong>Favoritos</strong><small>{favorites.length === 0 ? "Nenhum imóvel salvo ainda" : `${favorites.length} ${favorites.length === 1 ? "imóvel salvo" : "imóveis salvos"}`}</small></span>
             <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </li>
@@ -56,7 +56,7 @@ export function PersonalActivity({ name }: { name: string }) {
           <h2>Tem um imóvel para anunciar?</h2>
           <p>Use esta mesma conta. Os números do anúncio aparecem aqui depois do primeiro cadastro.</p>
         </div>
-        <Link href="/anuncios/novo"><Plus size={16} aria-hidden="true" />Anunciar imóvel</Link>
+        <Link href="/meus-anuncios/novo"><Plus size={16} aria-hidden="true" />Anunciar imóvel</Link>
       </section>
     </div>
   );

@@ -21,6 +21,9 @@ function decode(token: string): { userId: string | null; exp: number } {
   }
 }
 
+/** De quem é a chave (só para separar listas na tela; quem confere a chave é o servidor). */
+export const tokenUserId = (token: string) => decode(token).userId;
+
 /** Chave válida para agora, partindo da que a página trouxe (`seed`). */
 export async function freshToken(seed: string): Promise<string> {
   if (typeof window === "undefined") return seed;
