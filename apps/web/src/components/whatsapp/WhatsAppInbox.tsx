@@ -17,12 +17,10 @@ import { STAGE_LABELS, STAGE_TONES, fmtDateTime } from "@/components/workspace/w
 import styles from "./WhatsAppInbox.module.css";
 import { authFetch } from "@/lib/browser-token";
 
-type Filter = "all" | "unread" | "organization" | "personal";
+type Filter = "all" | "unread";
 const FILTERS: { key: Filter; label: string }[] = [
   { key: "all", label: "Tudo" },
   { key: "unread", label: "Não lidas" },
-  { key: "organization", label: "Atendimento" },
-  { key: "personal", label: "Pessoais" },
 ];
 
 type LoadedDetail =
@@ -102,11 +100,7 @@ export function WhatsAppInbox({ initialConversationId, companyName }: { initialC
 
   const items = useMemo(() => {
     const list = conversations ?? [];
-    const scoped = list.filter((c) =>
-      filter === "all" ? true
-        : filter === "unread" ? (c._count?.messages ?? 0) > 0
-          : filter === "organization" ? c.inboxScope === "organization"
-            : c.inboxScope !== "organization");
+    const scoped = list.filter((c) => filter === "all" || (c._count?.messages ?? 0) > 0);
     const q = query.trim().toLowerCase();
     if (!q) return scoped;
     return scoped.filter((c) => {
@@ -119,8 +113,6 @@ export function WhatsAppInbox({ initialConversationId, companyName }: { initialC
     const list = conversations ?? [];
     return {
       unread: list.filter((c) => (c._count?.messages ?? 0) > 0).length,
-      organization: list.filter((c) => c.inboxScope === "organization" && (c._count?.messages ?? 0) > 0).length,
-      personal: list.filter((c) => c.inboxScope !== "organization" && (c._count?.messages ?? 0) > 0).length,
     };
   }, [conversations]);
 
@@ -170,16 +162,18 @@ export function WhatsAppInbox({ initialConversationId, companyName }: { initialC
   const participants = currentDetail?.conversation?.participants ?? activeItem?.participants ?? [];
   const customerId = activeItem?.lead?.userId ?? currentDetail?.conversation?.customerId ?? null;
   const other = (customerId ? participants.find((p) => p.id === customerId) : undefined) ?? counterpart(participants, activeItem, user?.id);
+  // Link de uma conversa particular aberto dentro do CRM: ela não se mistura com os atendimentos.
+  const isPersonal = currentDetail?.conversation?.inboxScope === "personal";
   const isTeamView = currentDetail?.conversation?.viewerMode === "team" || activeItem?.viewerMode === "team";
-  const title = other?.name ?? (activeItem ? "Aguardando atendimento" : "");
+  const title = isPersonal ? "Conversa pessoal" : other?.name ?? (activeItem ? "Aguardando atendimento" : "");
   const subtitle = activeItem
-    ? `${activeItem.property.name}${activeItem.lead ? ` · ${STAGE_LABELS[activeItem.lead.status] ?? activeItem.lead.status}` : activeItem.inboxScope === "organization" ? "" : " · pessoal"}${isTeamView ? " · acompanhando (só leitura)" : ""}`
+    ? `${activeItem.property.name}${activeItem.lead ? ` · ${STAGE_LABELS[activeItem.lead.status] ?? activeItem.lead.status}` : ""}${isTeamView ? " · acompanhando (só leitura)" : ""}`
     : currentDetail?.conversation
       ? `${currentDetail.conversation.property.name}${isTeamView ? " · acompanhando (só leitura)" : ""}`
       : "";
 
   return (
-    <div className={styles.app} data-chat-open={activeId ? "" : undefined} data-info-open={activeId && showInfo ? "" : undefined} data-info-default={infoPref === null ? "" : undefined}>
+    <div className={styles.app} data-chat-open={activeId ? "" : undefined} data-info-open={activeId && showInfo && !isPersonal ? "" : undefined} data-info-default={infoPref === null ? "" : undefined}>
       {/* ─── Lista de conversas ─── */}
       <aside className={styles.sidebar} aria-label="Conversas">
         <header className={styles.sideHead}>
@@ -295,6 +289,11 @@ export function WhatsAppInbox({ initialConversationId, companyName }: { initialC
                 <div className={styles.chatLoading} aria-busy="true"><span /><span /><span /></div>
               ) : !currentDetail.conversation ? (
                 <div className={styles.chatError} role="alert"><p>{currentDetail.error}</p><button type="button" onClick={() => select(null)}>Voltar para a lista</button></div>
+              ) : isPersonal ? (
+                <div className={styles.chatError} role="status">
+                  <p>Esta conversa é do seu perfil pessoal e não faz parte dos atendimentos da {companyName}.</p>
+                  <Link className={styles.infoButton} href={`/dashboard?openChat=${encodeURIComponent(currentDetail.id)}`}>Alternar para perfil pessoal</Link>
+                </div>
               ) : (
                 <ChatConversation
                   key={currentDetail.id}
@@ -313,7 +312,7 @@ export function WhatsAppInbox({ initialConversationId, companyName }: { initialC
       </section>
 
       {/* ─── Dados do contato / oportunidade ─── */}
-      {activeId && showInfo && (
+      {activeId && showInfo && !isPersonal && (
         <aside id="wa-info" className={styles.info} aria-label="Dados do contato">
           <header className={styles.infoHead}>
             <button type="button" onClick={() => setInfoPref(false)} aria-label="Fechar dados do contato"><Xmark width={18} height={18} /></button>
@@ -362,7 +361,7 @@ export function WhatsAppInbox({ initialConversationId, companyName }: { initialC
               <section className={styles.infoCard}>
                 <h3>Imóvel</h3>
                 <p className={styles.oppListing}><strong>{activeItem?.property.name}</strong></p>
-                <p className={styles.muted}>{activeItem?.inboxScope === "organization" ? "Sem oportunidade vinculada." : "Conversa pessoal: não entra no CRM da imobiliária."}</p>
+                <p className={styles.muted}>Este atendimento ainda não tem oportunidade vinculada.</p>
                 {activeItem && <Link className={styles.infoButton} href={`/imovel/${activeItem.propertyId}`}>Ver anúncio</Link>}
               </section>
             )}

@@ -214,7 +214,7 @@ export function ContactPreview({ userId, selectedLeadId, focusListings, backHref
               </p>
               <div className={styles.actionLinks}>
                 {selected.conversationId ? (
-                  <button type="button" className={styles.secondaryBtn} onClick={() => openSidebar(selected.conversationId!, "organization")}>
+                  <button type="button" className={styles.secondaryBtn} onClick={() => openSidebar(selected.conversationId!)}>
                     <ChatBubble width={16} height={16} aria-hidden="true" />Abrir conversa
                   </button>
                 ) : (

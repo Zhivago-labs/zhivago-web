@@ -8,6 +8,8 @@ import { Bell, ClipboardCheck, HomeSimple, Group, ViewColumns3, Building, ChatBu
 import type { MyOrganization } from "@/lib/organizations-api";
 import type { SessionUser } from "@/lib/session";
 import { logoutAction } from "@/lib/actions/auth";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { ProfileSwitcher } from "@/components/profile/ProfileSwitcher";
 import { useChatSocket } from "@/components/chat/ChatSocketProvider";
 import logoImage from "../../../public/images/system/logo-440.webp";
 import styles from "./Workspace.module.css";
@@ -76,11 +78,12 @@ export function WorkspaceShell({ membership, user, hasSeason, initialCollapsed =
   const fullBleed = pathname === "/empresa/mensagens";
   return <div className={`${styles.shell} ${collapsed ? styles.collapsed : ""} ${fullBleed ? styles.fullBleed : ""}`} data-workspace="true">
     <a href="#workspace-content" className={styles.skip}>Ir para o conteúdo</a>
-    <div className={styles.mobileBar}><Link href="/empresa">Zhivago · {company.name}</Link><button type="button" aria-expanded={open} aria-controls="company-navigation" aria-label={open ? "Fechar navegação" : "Abrir navegação"} onClick={() => setOpen(!open)}>{open ? <Xmark /> : <Menu />}</button></div>
+    <div className={styles.mobileBar}><Link href="/empresa">Zhivago · {company.name}</Link><div className={styles.mobileBell}><NotificationBell /></div><button type="button" aria-expanded={open} aria-controls="company-navigation" aria-label={open ? "Fechar navegação" : "Abrir navegação"} onClick={() => setOpen(!open)}>{open ? <Xmark /> : <Menu />}</button></div>
     <div ref={menuRef} id="company-navigation" role={open ? "dialog" : "complementary"} aria-modal={open || undefined} aria-label="Menu da imobiliária" className={`${styles.sidebar} ${open ? styles.sidebarOpen : ""}`}>
       <div className={styles.sidebarTop}>
         {open && <button className={styles.closeMenu} type="button" onClick={() => setOpen(false)} aria-label="Fechar menu"><Xmark aria-hidden="true" /></button>}
         <Link href="/empresa" onNavigate={() => setOpen(false)} className={styles.brand}><Image priority src={logoImage} unoptimized alt="Zhivago" width={132} height={40} /></Link>
+        <div className={styles.sidebarBell}><NotificationBell placement="sidebar" /></div>
         <button type="button" className={styles.collapseToggle} onClick={toggleCollapsed} aria-expanded={!collapsed} aria-controls="company-navigation" aria-label={collapsed ? "Expandir menu lateral" : "Recolher menu lateral"} title={collapsed ? "Expandir menu" : "Recolher menu"}>
           {collapsed ? <NavArrowRight width={18} height={18} aria-hidden="true" /> : <NavArrowLeft width={18} height={18} aria-hidden="true" />}
         </button>
@@ -103,7 +106,7 @@ export function WorkspaceShell({ membership, user, hasSeason, initialCollapsed =
         </div>
       ))}</nav>
       <Link href="/imoveis" onNavigate={() => setOpen(false)} className={styles.publicLink} title={tip("Voltar ao site público")} aria-label={collapsed ? "Voltar ao site público" : undefined}><ArrowLeft width={18} height={18} aria-hidden="true" /><span className={styles.label}>Voltar ao site público</span></Link>
-      <details className={styles.personal}><summary title={tip(user.name)} aria-label={collapsed ? `Conta pessoal de ${user.name}` : undefined}>{user.avatar ? <Image unoptimized src={user.avatar} alt="" width={32} height={32} /> : <User width={24} height={24} />}<span className={styles.label}>{user.name}<small>Minha conta</small></span></summary><Link href="/configuracoes" onNavigate={() => setOpen(false)}>Minha conta<LinkPending /></Link><Link href="/imoveis-comprados" onNavigate={() => setOpen(false)}>Propostas e acordos</Link><form action={logoutAction}><button type="submit"><LogOut width={18} height={18} />Sair</button></form></details>
+      <details className={styles.personal} onToggle={(e) => { if (!e.currentTarget.open) return; if (collapsed) toggleCollapsed(); e.currentTarget.scrollIntoView({ block: "end" }); }}><summary title={tip(user.name)} aria-label={collapsed ? `Conta pessoal de ${user.name}` : undefined}>{user.avatar ? <Image unoptimized src={user.avatar} alt="" width={32} height={32} /> : <User width={24} height={24} />}<span className={styles.label}>{user.name}<small>Trocar de perfil ou sair</small></span></summary><ProfileSwitcher userName={user.name} onNavigate={() => setOpen(false)} /><Link href="/configuracoes" onNavigate={() => setOpen(false)}>Minha conta<LinkPending /></Link><form action={logoutAction}><button type="submit"><LogOut width={18} height={18} />Sair</button></form></details>
     </div>
     {open && <button className={styles.scrim} aria-label="Fechar navegação" onClick={() => setOpen(false)} />}
     <div id="workspace-content" tabIndex={-1} className={styles.content}><WorkspaceRoleContext value={identity}>{children}</WorkspaceRoleContext></div>

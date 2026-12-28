@@ -40,8 +40,8 @@ function NotificationItem({
   );
 }
 
-export function NotificationBell() {
-  const { notifications, unreadNotificationCount, markNotificationRead, markAllNotificationsRead } =
+export function NotificationBell({ placement }: { placement?: "sidebar" }) {
+  const { membership, profile, notifications, unreadNotificationCount, markNotificationRead, markAllNotificationsRead } =
     useChatSocket();
   const [isOpen, setIsOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -73,9 +73,9 @@ export function NotificationBell() {
       </button>
 
       {isOpen && (
-        <div className={styles.dropdown}>
+        <div className={`${styles.dropdown} ${placement === "sidebar" ? styles.dropdownSidebar : ""}`}>
           <div className={styles.dropdownHeader}>
-            <span className={styles.dropdownTitle}>Notificações</span>
+            <span className={styles.dropdownTitle}>Notificações{membership && <small>{profile === "organization" ? membership.name : "Perfil pessoal"}</small>}</span>
             <button
               type="button"
               className={styles.markAllButton}

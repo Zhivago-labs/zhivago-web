@@ -55,6 +55,11 @@
   z-index: 200;
 }
 
+.dropdownTitle small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); }
+/* Barra lateral do CRM: o painel sai para a direita, por cima do conteúdo, sem ser cortado pela barra. */
+.dropdownSidebar { position: fixed; top: 52px; right: auto; left: calc(var(--workspace-sidebar-w, 228px) + 8px); }
+@media (max-width: 480px) { .dropdown { position: fixed; top: 60px; right: 12px; left: 12px; width: auto; } }
+
 .dropdownHeader {
   display: flex;
   align-items: center;

@@ -6,12 +6,12 @@ import { MessageCircle } from "@/components/icons";
 import { useChatSocket } from "./ChatSocketProvider";
 import styles from "./FloatingChatButton.module.css";
 
-const HIDDEN_ROUTES = ["/", "/para-imobiliarias", "/login", "/cadastro", "/esqueci-senha", "/redefinir-senha", "/boas-vindas", "/anuncios/novo", "/admin"];
+const HIDDEN_ROUTES = ["/", "/para-imobiliarias", "/login", "/cadastro", "/esqueci-senha", "/redefinir-senha", "/boas-vindas", "/anuncios/novo", "/meus-anuncios/novo", "/admin"];
 
 export function FloatingChatButton() {
   const pathname = usePathname();
-  const { openSidebar, unreadCount, isSidebarOpen, defaultInbox, isAgencyMember, workspaceActive } = useChatSocket();
-  const label = isAgencyMember ? "Conversas" : defaultInbox === "organization" ? "Mensagens da imobiliária" : "Mensagens da conta";
+  const { openSidebar, unreadCount, isSidebarOpen, profile, membership, workspaceActive } = useChatSocket();
+  const label = profile === "organization" ? "Conversas da imobiliária" : membership ? "Mensagens pessoais" : "Mensagens da conta";
   const [photoViewerOpen, setPhotoViewerOpen] = useState(false);
 
   useEffect(() => {
@@ -28,7 +28,7 @@ export function FloatingChatButton() {
 
   // Oculta se estiver nas telas de auth, se o chat já estiver aberto ou se o visualizador de fotos estiver ativo
   // O assistente de edição já tem o próprio botão Mensagens na barra de ações (como o cadastro).
-  const isListingEditor = /^\/anuncios\/[^/]+\/editar$/.test(pathname);
+  const isListingEditor = /^\/(meus-)?anuncios\/[^/]+\/editar$/.test(pathname);
   // Na área da imobiliária a navegação lateral já tem "Conversas" (com contador).
   const inWorkspace = workspaceActive;
   if (HIDDEN_ROUTES.includes(pathname) || isListingEditor || isSidebarOpen || photoViewerOpen || inWorkspace || pathname === "/empresa/mensagens") {

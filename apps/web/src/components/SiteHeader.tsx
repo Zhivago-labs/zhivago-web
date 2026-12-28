@@ -7,14 +7,12 @@ import styles from "./SiteHeader.module.css";
 
 export async function SiteHeader() {
   const user = await getSessionUser();
-  // Contas de imobiliária são "back-office" — não navegam o marketplace público,
-  // então o link "Explorar" (que só as devolveria pro dashboard) fica escondido.
-  const isAgencyAccount = user?.accountType === "AGENCY" && user.role !== "ADMIN";
 
   return (
     <header className={styles.header}>
       <div className={styles.container}>
-        <Link href="/" className={styles.logo}>
+        {/* Com login, "/" levaria ao painel; o logo mantém o perfil em uso nesta aba. */}
+        <Link href={user ? "/imoveis" : "/"} className={styles.logo}>
           <Image
             src={logoImage} unoptimized
             alt="Zhivago, início"
@@ -25,7 +23,7 @@ export async function SiteHeader() {
           />
         </Link>
 
-        <HeaderNav user={user} isAgencyAccount={isAgencyAccount} />
+        <HeaderNav user={user} />
       </div>
     </header>
   );

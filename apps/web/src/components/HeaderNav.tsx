@@ -21,6 +21,7 @@ import {
 import { UserMenu } from "@/components/UserMenu";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { logoutAction } from "@/lib/actions/auth";
+import { ProfileSwitcher } from "@/components/profile/ProfileSwitcher";
 import { useChatSocket } from "@/components/chat/ChatSocketProvider";
 import styles from "./SiteHeader.module.css";
 
@@ -31,12 +32,15 @@ interface HeaderNavProps {
     role: string;
     accountType?: string;
   } | null;
-  isAgencyAccount: boolean;
 }
 
-export function HeaderNav({ user, isAgencyAccount }: HeaderNavProps) {
+export function HeaderNav({ user }: HeaderNavProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { openSidebar, unreadCount } = useChatSocket();
+  const { openSidebar, unreadCount, membership, profile } = useChatSocket();
+  const professional = profile === "organization";
+  // Cada perfil anuncia em seu próprio nome (o endereço define a titularidade).
+  const newListing = professional ? "/anuncios/novo" : "/meus-anuncios/novo";
+  const canAdvertise = !professional || ["OWNER", "ADMIN", "BROKER"].includes(membership?.role ?? "");
 
   // Fechar menu mobile em resize para tela desktop
   useEffect(() => {
@@ -53,23 +57,26 @@ export function HeaderNav({ user, isAgencyAccount }: HeaderNavProps) {
     <>
       {/* NAVEGAÇÃO DESKTOP */}
       <nav className={styles.navDesktop}>
-        {!isAgencyAccount && (
-          <>
-            <Link href="/imoveis" className={styles.navLink}>
-              <Compass size={16} />
-              <span>Explorar</span>
-            </Link>
-            <Link href="/favoritos" className={styles.navLink}>
-              <Heart size={16} />
-              <span>Favoritos</span>
-            </Link>
-          </>
+        <Link href="/imoveis" className={styles.navLink}>
+          <Compass size={16} />
+          <span>Explorar</span>
+        </Link>
+        {professional ? (
+          <Link href="/empresa" className={styles.navLink}>
+            <LayoutDashboard size={16} />
+            <span>Voltar ao CRM</span>
+          </Link>
+        ) : (
+          <Link href="/favoritos" className={styles.navLink}>
+            <Heart size={16} />
+            <span>Favoritos</span>
+          </Link>
         )}
 
         {user ? (
           <>
-            {user.role !== "ADMIN" && (
-              <Link href="/anuncios/novo" className={styles.navPrimary}>
+            {user.role !== "ADMIN" && canAdvertise && (
+              <Link href={newListing} className={styles.navPrimary}>
                 <Plus size={16} />
                 <span>Anunciar</span>
               </Link>
@@ -121,17 +128,15 @@ export function HeaderNav({ user, isAgencyAccount }: HeaderNavProps) {
             </div>
 
             <div className={styles.mobileNavLinks}>
-              {!isAgencyAccount && (
-                <>
-                  <Link href="/imoveis" className={styles.mobileNavLink} onClick={() => setMobileOpen(false)}>
-                    <Compass size={18} />
-                    <span>Explorar Imóveis</span>
-                  </Link>
-                  <Link href="/favoritos" className={styles.mobileNavLink} onClick={() => setMobileOpen(false)}>
-                    <Heart size={18} />
-                    <span>Meus Favoritos</span>
-                  </Link>
-                </>
+              <Link href="/imoveis" className={styles.mobileNavLink} onClick={() => setMobileOpen(false)}>
+                <Compass size={18} />
+                <span>Explorar Imóveis</span>
+              </Link>
+              {!professional && (
+                <Link href="/favoritos" className={styles.mobileNavLink} onClick={() => setMobileOpen(false)}>
+                  <Heart size={18} />
+                  <span>Meus Favoritos</span>
+                </Link>
               )}
 
               {user ? (
@@ -154,6 +159,7 @@ export function HeaderNav({ user, isAgencyAccount }: HeaderNavProps) {
                     </div>
                     <NotificationBell />
                   </div>
+                  <ProfileSwitcher userName={user.name} onNavigate={() => setMobileOpen(false)} />
 
                   <button
                     type="button"
@@ -164,27 +170,27 @@ export function HeaderNav({ user, isAgencyAccount }: HeaderNavProps) {
                     }}
                   >
                     <MessageCircle size={18} />
-                    <span>Mensagens</span>
+                    <span>{professional ? "Conversas" : "Mensagens"}</span>
                     {unreadCount > 0 && <span className={styles.mobileBadge}>{unreadCount}</span>}
                   </button>
 
-                  <Link href="/dashboard" className={styles.mobileNavLink} onClick={() => setMobileOpen(false)}>
+                  <Link href={professional ? "/empresa" : "/dashboard"} className={styles.mobileNavLink} onClick={() => setMobileOpen(false)}>
                     <LayoutDashboard size={18} />
-                    <span>Dashboard</span>
+                    <span>{professional ? "Visão geral" : "Dashboard"}</span>
                   </Link>
 
                   {user.role !== "ADMIN" && (
-                    <Link href="/meus-anuncios" className={styles.mobileNavLink} onClick={() => setMobileOpen(false)}>
+                    <Link href={professional ? "/empresa/imoveis" : "/meus-anuncios"} className={styles.mobileNavLink} onClick={() => setMobileOpen(false)}>
                       <Building2 size={18} />
-                      <span>Meus Anúncios</span>
+                      <span>{professional ? "Imóveis da imobiliária" : "Meus Anúncios"}</span>
                     </Link>
                   )}
 
-                  <Link href="/imoveis-comprados" className={styles.mobileNavLink} onClick={() => setMobileOpen(false)}>
+                  {!professional && <Link href="/imoveis-comprados" className={styles.mobileNavLink} onClick={() => setMobileOpen(false)}>
                     <Building2 size={18} /><span>Propostas e acordos</span>
-                  </Link>
+                  </Link>}
 
-                  {user.accountType !== "AGENCY" && user.role !== "ADMIN" && (
+                  {!professional && user.role !== "ADMIN" && (
                     <Link href="/minhas-reservas" className={styles.mobileNavLink} onClick={() => setMobileOpen(false)}>
                       <CalendarRange size={18} />
                       <span>Minhas Reservas</span>
@@ -198,7 +204,7 @@ export function HeaderNav({ user, isAgencyAccount }: HeaderNavProps) {
                     </Link>
                   )}
 
-                  {user.accountType === "AGENCY" && user.role !== "ADMIN" && (
+                  {user.accountType === "AGENCY" && user.role !== "ADMIN" && !membership && (
                     <Link href="/configuracoes/imobiliaria" className={styles.mobileNavLink} onClick={() => setMobileOpen(false)}>
                       <Store size={18} />
                       <span>Minha imobiliária</span>
@@ -210,8 +216,8 @@ export function HeaderNav({ user, isAgencyAccount }: HeaderNavProps) {
                     <span>Configurações</span>
                   </Link>
 
-                  {user.role !== "ADMIN" && (
-                    <Link href="/anuncios/novo" className={styles.mobileNavPrimary} onClick={() => setMobileOpen(false)}>
+                  {user.role !== "ADMIN" && canAdvertise && (
+                    <Link href={newListing} className={styles.mobileNavPrimary} onClick={() => setMobileOpen(false)}>
                       <Plus size={18} />
                       <span>Anunciar Imóvel</span>
                     </Link>

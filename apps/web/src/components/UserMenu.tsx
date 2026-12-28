@@ -5,6 +5,7 @@ import Link from "next/link";
 import { LayoutDashboard, Building2, Settings, LogOut, User, ChevronDown, Shield, CalendarRange, MessageCircle, Store } from "@/components/icons";
 import { logoutAction } from "@/lib/actions/auth";
 import { PushNotificationOptIn } from "@/components/PushNotificationOptIn";
+import { ProfileSwitcher } from "@/components/profile/ProfileSwitcher";
 import { useChatSocket } from "@/components/chat/ChatSocketProvider";
 import styles from "./UserMenu.module.css";
 
@@ -20,7 +21,9 @@ interface UserMenuProps {
 export function UserMenu({ user }: UserMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const { openSidebar, unreadCount } = useChatSocket();
+  const { openSidebar, unreadCount, membership, profile } = useChatSocket();
+  // Perfil da imobiliária: atalhos do CRM. As páginas pessoais ficam no perfil pessoal.
+  const professional = profile === "organization";
 
   const firstName = user.name.split(" ")[0];
 
@@ -70,15 +73,17 @@ export function UserMenu({ user }: UserMenuProps) {
 
           <div className={styles.divider} />
 
+          {membership && <><ProfileSwitcher userName={user.name} onNavigate={() => setIsOpen(false)} /><div className={styles.divider} /></>}
+
           <div className={styles.links}>
             {user.role !== "ADMIN" && (
               <Link
-                href="/dashboard"
+                href={professional ? "/empresa" : "/dashboard"}
                 className={styles.dropdownLink}
                 onClick={() => setIsOpen(false)}
               >
                 <LayoutDashboard size={16} />
-                <span>Dashboard</span>
+                <span>{professional ? "Visão geral" : "Dashboard"}</span>
               </Link>
             )}
 
@@ -92,26 +97,26 @@ export function UserMenu({ user }: UserMenuProps) {
               }}
             >
               <MessageCircle size={16} />
-              <span>Mensagens</span>
+              <span>{professional ? "Conversas" : "Mensagens"}</span>
               {unreadCount > 0 && <span className={styles.unreadBadge}>{unreadCount}</span>}
             </button>
 
             {user.role !== "ADMIN" && (
               <Link
-                href="/meus-anuncios"
+                href={professional ? "/empresa/imoveis" : "/meus-anuncios"}
                 className={styles.dropdownLink}
                 onClick={() => setIsOpen(false)}
               >
                 <Building2 size={16} />
-                <span>Meus Anúncios</span>
+                <span>{professional ? "Imóveis da imobiliária" : "Meus Anúncios"}</span>
               </Link>
             )}
 
-            <Link href="/imoveis-comprados" className={styles.dropdownLink} onClick={() => setIsOpen(false)}>
+            {!professional && <Link href="/imoveis-comprados" className={styles.dropdownLink} onClick={() => setIsOpen(false)}>
               <Building2 size={16} /><span>Propostas e acordos</span>
-            </Link>
+            </Link>}
 
-            {user.accountType !== "AGENCY" && user.role !== "ADMIN" && (
+            {!professional && user.role !== "ADMIN" && (
               <Link
                 href="/minhas-reservas"
                 className={styles.dropdownLink}
@@ -133,7 +138,7 @@ export function UserMenu({ user }: UserMenuProps) {
               </Link>
             )}
 
-            {user.accountType === "AGENCY" && user.role !== "ADMIN" && (
+            {user.accountType === "AGENCY" && user.role !== "ADMIN" && !membership && (
               <Link
                 href="/configuracoes/imobiliaria"
                 className={styles.dropdownLink}

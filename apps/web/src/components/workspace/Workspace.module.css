@@ -56,6 +56,7 @@
 /* ─── Barra lateral recolhível (desktop) ─── */
 .sidebar { overscroll-behavior:contain; }
 .sidebarTop { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.sidebarBell { margin-left:auto; } .mobileBell { margin-left:auto; }
 .collapseToggle { display:grid; place-items:center; width:28px; height:28px; flex-shrink:0; border:0; border-radius:7px; background:none; color:var(--muted); cursor:pointer; }
 .collapseToggle:hover { color:var(--side-text); background:var(--side-hover); }
 @media(min-width:901px) {
@@ -63,7 +64,7 @@
   .collapsed .content { margin-left:64px; }
   .collapsed .label, .collapsed .navTitle { display:none; }
   .collapsed .brand { display:none; }
-  .collapsed .sidebarTop { justify-content:center; }
+  .collapsed .sidebarTop { flex-direction:column; justify-content:center; } .collapsed .sidebarBell { margin:0; }
   .collapsed .companyIdentity { justify-content:center; padding:0; }
   .collapsed .newListing { padding:0; }
   .collapsed .sidebar nav a, .collapsed .publicLink { justify-content:center; padding-left:0; padding-right:0; }
@@ -239,12 +240,12 @@ a.row:hover > svg:last-child { color:var(--accent); transform:translateX(2px); }
 @media(max-width:900px) {
   .content { margin-left:0; padding-top:56px; }
   .content :focus-visible { scroll-margin-top:72px; }
-  .collapseToggle { display:none; }
+  .collapseToggle, .sidebarBell { display:none; }
   .sidebar { visibility:hidden; z-index:1101; width:min(304px, 88vw); }
   .sidebarOpen { visibility:visible; }
   .sidebar nav a { min-height:44px; }
   .mobileBar { display:flex; align-items:center; justify-content:space-between; gap:16px; position:fixed; inset:0 0 auto; height:56px; background:var(--side-bg); color:var(--side-text); border-bottom:1px solid var(--crm-line); z-index:1100; padding:6px 12px 6px 16px; font-size:14px; font-weight:600; }
-  .mobileBar button, .closeMenu { display:grid; place-items:center; width:44px; height:44px; flex-shrink:0; background:none; border:0; color:inherit; cursor:pointer; }
+  .mobileBar > button, .closeMenu { display:grid; place-items:center; width:44px; height:44px; flex-shrink:0; background:none; border:0; color:inherit; cursor:pointer; }
   .scrim { display:block; position:fixed; inset:0; background:#0005; z-index:1100; border:0; }
 }
 .skip { position:fixed; top:8px; left:8px; z-index:1102; padding:12px; background:var(--card-bg); border-radius:var(--radius-md); transform:translateY(-160%); }

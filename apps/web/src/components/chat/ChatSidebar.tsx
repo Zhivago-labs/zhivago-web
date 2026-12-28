@@ -10,7 +10,6 @@ import { avatarUrl, messagePreview } from "./chat-utils";
 import { getPublicApiUrl } from "@/lib/public-api";
 import { fetchMessagePage, type MessagePage } from "@/lib/chat-messages";
 import type { ConversationDetail, ChatMessage } from "@/lib/chat-api";
-import { inboxItems, inboxLabels, unreadMessages, type InboxFilter } from "@/lib/chat-inbox";
 import styles from "./ChatSidebar.module.css";
 import { authFetch } from "@/lib/browser-token";
 
@@ -27,20 +26,19 @@ function formatTime(value: string): string {
 
 function ChatParamListener() {
   const searchParams = useSearchParams();
-  const { openSidebar, isAgencyMember } = useChatSocket();
+  const { openSidebar, membership } = useChatSocket();
 
   useEffect(() => {
     const openChatParam = searchParams.get("openChat");
-    // Espera saber se é imobiliária: o destino (gaveta ou central de Conversas) depende disso.
-    if (openChatParam && isAgencyMember !== null) {
-      const filter = window.location.pathname === "/empresa/mensagens" ? "organization" : undefined;
-      openSidebar(openChatParam === "true" ? undefined : openChatParam, filter);
+    // Espera saber o vínculo: em página neutra, o perfil (gaveta ou central de Conversas) depende dele.
+    if (openChatParam && membership !== undefined) {
+      openSidebar(openChatParam === "true" ? undefined : openChatParam);
       // Limpa a URL silenciosamente sem causar reload nem re-render na aplicação
       const url = new URL(window.location.href);
       url.searchParams.delete("openChat");
       window.history.replaceState(null, "", url.pathname + url.search);
     }
-  }, [searchParams, openSidebar, isAgencyMember]);
+  }, [searchParams, openSidebar, membership]);
 
   return null;
 }
@@ -95,23 +93,23 @@ type LoadedDetail =
 export function ChatSidebar() {
   const {
     isSidebarOpen,
-    activeConversationId: requestedId,
+    activeConversationId,
     token,
     user,
     closeSidebar,
     selectConversation,
-    conversations, inboxFilter, setInboxFilter, defaultInbox, refreshUnreadCount, inboxError,
-    isAgencyMember,
+    conversations, refreshUnreadCount, inboxError,
+    profile, membership,
   } = useChatSocket();
 
-  const scoped = useMemo(() => inboxItems(conversations ?? [], inboxFilter), [conversations, inboxFilter]);
-  const activeConversationId = inboxFilter === "all" || scoped.some(c => c.id === requestedId) ? requestedId : null;
+  // A gaveta é a caixa pessoal; a da imobiliária fica na central de Conversas do CRM.
+  const scoped = useMemo(() => conversations ?? [], [conversations]);
   const [detail, setDetail] = useState<LoadedDetail | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     if (isSidebarOpen) refreshUnreadCount();
-  }, [isSidebarOpen, requestedId, refreshUnreadCount]);
+  }, [isSidebarOpen, activeConversationId, refreshUnreadCount]);
 
   // Detalhe da conversa ativa: busca de novo a cada abertura da sidebar e a cada troca de
   // conversa. O cleanup descarta o que estava carregado, então a tela mostra o skeleton em vez da
@@ -179,7 +177,7 @@ export function ChatSidebar() {
         <ChatParamListener />
       </Suspense>
 
-      {isSidebarOpen && !isAgencyMember && (
+      {isSidebarOpen && profile === "personal" && (
         <div className={styles.overlay} onClick={closeSidebar}>
           <aside className={styles.drawer} onClick={(e) => e.stopPropagation()} aria-label="Mensagens">
             {/* Cabeçalho da Sidebar */}
@@ -209,7 +207,7 @@ export function ChatSidebar() {
                       ? activeConversation
                         ? activeOther?.name ?? "Aguardando atendimento"
                         : "Carregando…"
-                      : inboxLabels[inboxFilter]}
+                      : membership ? "Mensagens pessoais" : "Mensagens"}
                   </h2>
                   {!activeConversationId && conversations && conversations.length > 0 && (
                     <span className={styles.subtitle}>
@@ -219,9 +217,7 @@ export function ChatSidebar() {
                   {activeConversationId && activeConversation && !activeOther && (
                     <span className={styles.subtitle}>Um corretor vai responder em breve</span>
                   )}
-                  {activeConversation && conversations && <span className={styles.subtitle}>
-                    {inboxLabels[conversations.find(c => c.id === activeConversationId)?.inboxScope ?? "other"]}
-                  </span>}
+                  {activeConversation && membership && <span className={styles.subtitle}>Perfil pessoal</span>}
                 </div>
               </div>
 
@@ -269,18 +265,9 @@ export function ChatSidebar() {
               ) : (
                 /* Visualização da Lista de Conversas com Busca */
                 <div className={styles.listContainer}>
-                  <div className={styles.inboxFilters} role="group" aria-label="Caixa de mensagens">
-                    {(["all", "personal", "organization"] as const).filter(filter =>
-                      filter !== "organization" || defaultInbox === "organization" || user?.accountType === "AGENCY" || conversations?.some(c => c.inboxScope === filter)
-                    ).map((filter: InboxFilter) => {
-                      const unread = unreadMessages(conversations ?? [], filter);
-                      return <button type="button" key={filter} aria-pressed={filter === inboxFilter}
-                        aria-label={`${inboxLabels[filter]}, ${unread} não lidas`}
-                        onClick={() => { selectConversation(null); setInboxFilter(filter); setSearchQuery(""); }}>
-                        {filter === "all" ? "Todas" : inboxLabels[filter]}{unread > 0 ? ` (${unread})` : ""}
-                      </button>;
-                    })}
-                  </div>
+                  {membership && <p className={styles.boxNote}>
+                    Aqui ficam só as conversas do seu perfil pessoal: {membership.name} não tem acesso a elas. Se você falar com outra imobiliária, o contato entra no CRM dela, porque é ela quem anuncia.
+                  </p>}
                   <label htmlFor="chat-inbox-search" className={styles.searchLabel}>Buscar por pessoa ou imóvel</label>
                   <div className={styles.searchWrapper}>
                     <Search size={16} className={styles.searchIcon} />
@@ -321,7 +308,7 @@ export function ChatSidebar() {
                         <>
                           <h3 className={styles.emptyTitle}>Sua caixa de entrada está vazia</h3>
                           <span className={styles.emptySubtext}>
-                            {inboxFilter === "organization" ? "Os atendimentos da imobiliária em que você participa aparecerão aqui." : "As conversas deste contexto aparecerão aqui."}
+                            Quando você falar com um anunciante, ou alguém escrever sobre um imóvel seu, a conversa aparece aqui.
                           </span>
                         </>
                       )}
@@ -369,7 +356,7 @@ export function ChatSidebar() {
 
                               <div className={styles.propertyTag}>
                                 <Building2 size={12} />
-                                <span>{c.property.name} · {inboxLabels[c.inboxScope ?? "other"]}</span>
+                                <span>{c.property.name}</span>
                               </div>
                             </div>
                           </button>

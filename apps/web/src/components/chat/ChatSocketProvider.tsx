@@ -1,9 +1,10 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { ConversationListItem } from "@/lib/chat-api";
-import { unreadMessages, type InboxFilter } from "@/lib/chat-inbox";
+import { unreadMessages } from "@/lib/chat-inbox";
+import { activeProfile, profileOfPath, readTabProfile, subscribeTabProfile, writeTabProfile, type Profile } from "@/lib/profile";
 import { io, type Socket } from "socket.io-client";
 import { getPublicApiUrl } from "@/lib/public-api";
 import type { SessionUser } from "@/lib/session";
@@ -16,34 +17,37 @@ export interface AppNotification {
   type: string;
   isRead: boolean;
   createdAt: string;
+  /** Recebida como integrante da imobiliária; sem isso, é assunto pessoal. */
+  organizationId?: string | null;
 }
+
+/** Vínculo ativo com imobiliária, para o seletor de perfil. */
+export interface ActiveMembership { role: string; organizationId: string; name: string; logo: string | null }
 
 interface ChatSocketContextValue {
   socket: Socket | null;
   /** Se o socket está conectado agora — a tela de conversa mostra "Reconectando…" quando não. */
   isConnected: boolean;
   unreadCount: number;
-  inboxFilter: InboxFilter;
-  defaultInbox: InboxFilter;
+  /** Perfil em uso nesta aba (lib/profile.ts): decide caixa de mensagens, avisos e menus. */
+  profile: Profile;
+  /** Troca o perfil desta aba, sem sair da conta. */
+  switchProfile: (profile: Profile) => void;
   conversations: ConversationListItem[] | null;
   inboxError: boolean;
   /** A área da imobiliária (barra lateral com Conversas) está montada. */
   workspaceActive: boolean;
   setWorkspaceActive: (active: boolean) => void;
-  setInboxFilter: (filter: InboxFilter) => void;
   refreshUnreadCount: () => void;
   isSidebarOpen: boolean;
   activeConversationId: string | null;
   token: string | null;
   user: SessionUser | null;
-  /**
-   * Membro ativo de uma imobiliária: usa a central de Conversas (estilo WhatsApp) em
-   * /empresa/mensagens no lugar da gaveta. `null` enquanto não se sabe.
-   */
-  isAgencyMember: boolean | null;
+  /** Vínculo ativo; `null` sem vínculo e `undefined` enquanto não se sabe. */
+  membership: ActiveMembership | null | undefined;
   /** Endereço da central de Conversas, já apontando para a conversa quando houver. */
   messagesHref: (conversationId?: string) => string;
-  openSidebar: (conversationId?: string, filter?: InboxFilter) => void;
+  openSidebar: (conversationId?: string) => void;
   closeSidebar: () => void;
   selectConversation: (id: string | null) => void;
   notifications: AppNotification[];
@@ -53,23 +57,24 @@ interface ChatSocketContextValue {
   markAllNotificationsRead: () => void;
 }
 
+const NO_NOTIFICATIONS: AppNotification[] = [];
+
 const ChatSocketContext = createContext<ChatSocketContextValue>({
   socket: null,
   isConnected: false,
   unreadCount: 0,
-  inboxFilter: "all",
-  defaultInbox: "all",
+  profile: "personal",
+  switchProfile: () => {},
   conversations: null,
   inboxError: false,
   workspaceActive: false,
   setWorkspaceActive: () => {},
-  setInboxFilter: () => {},
   refreshUnreadCount: () => {},
   isSidebarOpen: false,
   activeConversationId: null,
   token: null,
   user: null,
-  isAgencyMember: null,
+  membership: undefined,
   messagesHref: () => "/empresa/mensagens",
   openSidebar: () => {},
   closeSidebar: () => {},
@@ -98,42 +103,62 @@ export function ChatSocketProvider({
   const [isConnected, setIsConnected] = useState(false);
   const [workspaceActive, setWorkspaceActive] = useState(false);
   const pathname = usePathname();
-  const companyRoute = pathname === "/empresa" || pathname.startsWith("/empresa/") ||
-    (workspaceActive && (pathname === "/equipe" || pathname === "/imobiliaria" || pathname.startsWith("/imobiliaria/leads/") ||
-      pathname.startsWith("/anuncios") || pathname === "/configuracoes/imobiliaria"));
-  const defaultInbox: InboxFilter = companyRoute ? "organization" : "all";
-  const [inboxFilter, setInboxFilter] = useState<InboxFilter>("all");
-  const [inbox, setInbox] = useState<{ token: string; items: ConversationListItem[] } | null>(null);
+  const [membershipState, setMembership] = useState<{ token: string; value: ActiveMembership | null } | null>(null);
+  const membership = !token ? null : membershipState?.token === token ? membershipState.value : undefined;
+  const tabProfile = useSyncExternalStore<Profile>(subscribeTabProfile, readTabProfile, () => "personal");
+  const profile = activeProfile(pathname, workspaceActive, tabProfile, !!membership);
+  // Entrar numa área fixa o perfil da aba, para as páginas neutras seguirem de onde a pessoa veio.
+  const routeProfile = profileOfPath(pathname, workspaceActive);
+  const routeRef = useRef(routeProfile);
+  useEffect(() => { routeRef.current = routeProfile; }, [routeProfile]);
+  useEffect(() => { if (!token) writeTabProfile("personal"); else if (routeProfile) writeTabProfile(routeProfile); }, [routeProfile, token]);
+  // Tudo que é carregado leva o perfil junto: trocar de perfil nunca mostra a lista do outro.
+  const scope = `${token}:${profile}`;
+  const scopeRef = useRef(scope);
+  const [inbox, setInbox] = useState<{ scope: string; items: ConversationListItem[] } | null>(null);
   const [inboxError, setInboxError] = useState(false);
   const latestInboxRequest = useRef<symbol | null>(null);
-  const conversations = inbox && inbox.token === token ? inbox.items : null;
-  const unreadCount = unreadMessages(conversations ?? [], defaultInbox);
+  const conversations = inbox && inbox.scope === scope ? inbox.items : null;
+  const unreadCount = unreadMessages(conversations ?? []);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [user, setUser] = useState<SessionUser | null>(null);
-  const [notifications, setNotifications] = useState<AppNotification[]>([]);
-  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
-  const [membership, setMembership] = useState<{ token: string; member: boolean } | null>(null);
-  // Dentro da área da imobiliária já se sabe que é membro, mesmo antes da consulta voltar.
-  const isAgencyMember = workspaceActive ? true : membership && membership.token === token ? membership.member : null;
+  const [notificationBox, setNotificationBox] = useState<{ scope: string; items: AppNotification[] } | null>(null);
+  const notifications = notificationBox && notificationBox.scope === scope ? notificationBox.items : NO_NOTIFICATIONS;
+  const unreadNotificationCount = notifications.filter((n) => !n.isRead).length;
+  const updateNotifications = useCallback((change: (items: AppNotification[]) => AppNotification[]) =>
+    setNotificationBox((box) => box && { ...box, items: change(box.items) }), []);
   const router = useRouter();
+
+  /** Perdeu o vínculo (saiu, foi removido): sai da área da imobiliária na hora, com explicação. */
+  const onMembershipLost = useCallback(() => {
+    if (token) setMembership({ token, value: null });
+    writeTabProfile("personal");
+    setIsSidebarOpen(false);
+    if (routeRef.current === "organization") router.replace("/dashboard?aviso=sem-vinculo");
+  }, [router, token]);
+
+  const switchProfile = useCallback((next: Profile) => {
+    writeTabProfile(next);
+    setIsSidebarOpen(false);
+    setActiveConversationId(null);
+  }, []);
 
   const messagesHref = useCallback((conversationId?: string) =>
     `/empresa/mensagens${conversationId ? `?c=${encodeURIComponent(conversationId)}` : ""}`, []);
 
-  const openSidebar = useCallback((conversationId?: string, filter: InboxFilter = defaultInbox) => {
-    if (isAgencyMember) {
-      // Imobiliária: o chat é a central de Conversas. Nos editores de anúncio abre em outra aba
+  const openSidebar = useCallback((conversationId?: string) => {
+    if (profile === "organization") {
+      // Perfil da imobiliária: o chat é a central de Conversas. Nos editores de anúncio abre em outra aba
       // para não perder o que está sendo preenchido.
       const href = messagesHref(conversationId);
       if (/^\/anuncios\/(novo|[^/]+\/editar)/.test(window.location.pathname)) window.open(href, "_blank", "noopener");
       else router.push(href);
       return;
     }
-    setInboxFilter(filter);
     setActiveConversationId(conversationId ?? null);
     setIsSidebarOpen(true);
-  }, [defaultInbox, isAgencyMember, messagesHref, router]);
+  }, [profile, messagesHref, router]);
 
   const closeSidebar = useCallback(() => {
     setIsSidebarOpen(false);
@@ -147,73 +172,84 @@ export function ChatSocketProvider({
     if (!token) return;
     const current = Symbol();
     latestInboxRequest.current = current;
-    authFetch(`${getPublicApiUrl()}/conversations`, {
+    authFetch(`${getPublicApiUrl()}/conversations?context=${profile}`, {
       headers: { Authorization: `Bearer ${token}` },
     })
-      .then((res) => {
+      .then(async (res) => {
+        if (res.status === 403 && (await res.json().catch(() => null))?.code === "NO_ACTIVE_MEMBERSHIP") { onMembershipLost(); return []; }
         if (!res.ok) throw new Error("Falha ao carregar mensagens");
         return res.json();
       })
       .then((items: ConversationListItem[]) => {
         if (current !== latestInboxRequest.current) return;
-        setInbox({ token, items });
+        setInbox({ scope, items });
         setInboxError(false);
       })
       .catch(() => { if (current === latestInboxRequest.current) setInboxError(true); });
-  }, [token]);
+  }, [token, profile, scope, onMembershipLost]);
 
   const refreshNotifications = useCallback(() => {
-    if (!token) {
-      setNotifications([]);
-      setUnreadNotificationCount(0);
-      return;
-    }
-    authFetch(`${getPublicApiUrl()}/notifications`, {
+    if (!token) return;
+    authFetch(`${getPublicApiUrl()}/notifications?context=${profile}`, {
       headers: { Authorization: `Bearer ${token}` },
     })
       .then((res) => (res.ok ? res.json() : []))
       .then((data: AppNotification[]) => {
-        setNotifications(data);
-        setUnreadNotificationCount(data.filter((n) => !n.isRead).length);
+        // Resposta de um perfil que a pessoa já trocou não entra na tela.
+        if (scopeRef.current === scope) setNotificationBox({ scope, items: data });
       })
       .catch(() => {});
-  }, [token]);
+  }, [token, profile, scope]);
 
   const markNotificationRead = useCallback(
     (id: string) => {
       if (!token) return;
-      setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
-      setUnreadNotificationCount((prev) => Math.max(0, prev - 1));
+      updateNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
       authFetch(`${getPublicApiUrl()}/notifications/${id}/read`, {
         method: "PUT",
         headers: { Authorization: `Bearer ${token}` },
       }).catch(() => {});
     },
-    [token]
+    [token, updateNotifications]
   );
 
   const markAllNotificationsRead = useCallback(() => {
     if (!token) return;
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-    setUnreadNotificationCount(0);
-    authFetch(`${getPublicApiUrl()}/notifications/read-all`, {
+    updateNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    authFetch(`${getPublicApiUrl()}/notifications/read-all?context=${profile}`, {
       method: "PUT",
       headers: { Authorization: `Bearer ${token}` },
     }).catch(() => {});
-  }, [token]);
+  }, [token, profile, updateNotifications]);
+
+  // Vínculo ativo: só ele torna o perfil profissional disponível no seletor.
+  const refreshMembership = useCallback(async () => {
+    if (!token) return;
+    try {
+      const res = await authFetch(`${getPublicApiUrl()}/organizations/me`, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.status === 404) { onMembershipLost(); return; }
+      const data = res.ok ? await res.json() : null;
+      if (data?.organization) setMembership({ token, value: { role: data.role, organizationId: data.organization.id, name: data.organization.name, logo: data.organization.logo ?? null } });
+      else setMembership((current) => current?.token === token ? current : { token, value: null });
+    } catch {
+      setMembership((current) => current?.token === token ? current : { token, value: null });
+    }
+  }, [token, onMembershipLost]);
+
+  // Primeira carga e troca de perfil: busca a caixa e os avisos do perfil em uso.
+  useEffect(() => {
+    scopeRef.current = scope;
+    if (!token) return;
+    queueMicrotask(() => { refreshUnreadCount(); refreshNotifications(); });
+  }, [scope, token, refreshUnreadCount, refreshNotifications]);
+
+  // O socket é um só para a conta inteira; os ouvintes usam sempre a versão atual destas funções.
+  const live = useRef({ refreshUnreadCount, refreshNotifications, refreshMembership });
+  useEffect(() => { live.current = { refreshUnreadCount, refreshNotifications, refreshMembership }; }, [refreshUnreadCount, refreshNotifications, refreshMembership]);
 
   useEffect(() => {
     if (!token) return;
-
-    queueMicrotask(() => {
-      refreshUnreadCount();
-      refreshNotifications();
-    });
-
-    // Vínculo com imobiliária: decide entre a central de Conversas e a gaveta de chat.
-    authFetch(`${getPublicApiUrl()}/organizations/me`, { headers: { Authorization: `Bearer ${token}` } })
-      .then(async (res) => setMembership({ token, member: res.ok && !!(await res.json().catch(() => null))?.organization }))
-      .catch(() => setMembership({ token, member: false }));
+    queueMicrotask(() => { void live.current.refreshMembership(); });
 
     // Carrega perfil do usuário
     authFetch(`${getPublicApiUrl()}/auth/me`, {
@@ -226,22 +262,25 @@ export function ChatSocketProvider({
     // A chave é pedida a cada (re)conexão: depois de 30 minutos a reconexão usa uma renovada.
     const seed = token;
     const newSocket = io(getPublicApiUrl(), { auth: (cb) => { void freshToken(seed).then((t) => cb({ token: t })); } });
-    newSocket.on("receiveMessage", () => refreshUnreadCount());
-    newSocket.on("messagesRead", refreshUnreadCount);
-    newSocket.on("conversationUpdated", refreshUnreadCount);
+    const refreshInbox = () => live.current.refreshUnreadCount();
+    newSocket.on("receiveMessage", refreshInbox);
+    newSocket.on("messagesRead", refreshInbox);
+    newSocket.on("conversationUpdated", refreshInbox);
+    newSocket.on("membershipChanged", () => { void live.current.refreshMembership(); });
     // Só admins recebem: nova denúncia → a Central de Conversas do /admin atualiza a lista.
-    newSocket.on("conversationReported", refreshUnreadCount);
+    newSocket.on("conversationReported", refreshInbox);
     // Reconexão (o Cloud Run derruba conexões longas): o que chegou enquanto estava desconectado
     // não é reenviado pelo servidor — o contador se recalcula aqui e cada tela de conversa aberta
     // ressincroniza as próprias mensagens no mesmo evento.
     newSocket.on("connect", () => {
       setIsConnected(true);
-      refreshUnreadCount();
+      refreshInbox();
     });
     newSocket.on("disconnect", () => setIsConnected(false));
     newSocket.on("receiveNotification", (notification: AppNotification) => {
-      setNotifications((prev) => [notification, ...prev]);
-      setUnreadNotificationCount((prev) => prev + 1);
+      // Só entra na lista do perfil a que pertence; a do outro perfil recarrega quando for aberta.
+      const target = `${token}:${notification.organizationId ? "organization" : "personal"}`;
+      setNotificationBox((box) => box?.scope === target && !box.items.some((n) => n.id === notification.id) ? { ...box, items: [notification, ...box.items] } : box);
     });
     queueMicrotask(() => {
       setSocket(newSocket);
@@ -257,10 +296,8 @@ export function ChatSocketProvider({
       setInboxError(false);
       setActiveConversationId(null);
       setIsSidebarOpen(false);
-      setNotifications([]);
-      setUnreadNotificationCount(0);
+      setNotificationBox(null);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
   return (
@@ -269,9 +306,9 @@ export function ChatSocketProvider({
         socket,
         isConnected,
         unreadCount,
-        defaultInbox,
-        inboxFilter,
-        setInboxFilter,
+        profile,
+        switchProfile,
+        membership,
         conversations,
         inboxError,
         workspaceActive,
@@ -281,7 +318,6 @@ export function ChatSocketProvider({
         activeConversationId,
         token,
         user,
-        isAgencyMember,
         messagesHref,
         openSidebar,
         closeSidebar,

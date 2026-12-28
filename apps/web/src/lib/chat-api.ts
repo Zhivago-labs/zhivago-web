@@ -53,6 +53,8 @@ export interface ChatCommand {
 
 export interface ConversationDetail {
   id: string;
+  /** Caixa em que a conversa vive para quem abriu. */
+  inboxScope?: "organization" | "personal";
   propertyId: string;
   isReported: boolean;
   isClosed: boolean;

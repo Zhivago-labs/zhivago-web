@@ -430,7 +430,7 @@ export function ContactsView({ data, kind, userId, organizationId, isManager, br
                   <td data-col="actions">
                     <span className={styles.rowActions}>
                       {opp.conversationId && (
-                        <button type="button" className={styles.iconButton} onClick={() => openSidebar(opp.conversationId!, "organization")} aria-label={`Abrir conversa com ${opp.customer.name} sobre ${opp.listing.name}`} title="Abrir conversa">
+                        <button type="button" className={styles.iconButton} onClick={() => openSidebar(opp.conversationId!)} aria-label={`Abrir conversa com ${opp.customer.name} sobre ${opp.listing.name}`} title="Abrir conversa">
                           <ChatBubble width={16} height={16} aria-hidden="true" />
                         </button>
                       )}
