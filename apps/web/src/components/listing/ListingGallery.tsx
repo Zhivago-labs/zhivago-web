@@ -2,14 +2,17 @@
 
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Maximize2 } from "@/components/icons";
+import { fadeInPhoto, photoPreview, thumbnailUrl } from "@/lib/images";
 import { useSmoothImage } from "@/lib/useSmoothImage";
 import { ImageLoadingIndicator } from "./ImageLoadingIndicator";
+import { ListingThumbnail } from "./ListingThumbnail";
 import { PropertyPhotoViewer } from "./PropertyPhotoViewer";
 import styles from "./ListingGallery.module.css";
 
 interface GalleryImage {
   id: string;
   url: string;
+  blur?: string | null;
 }
 
 const THUMB_COUNT = 4;
@@ -39,6 +42,10 @@ export function ListingGallery({
     total > 1 ? [images[(index + 1) % total]?.url, images[(index - 1 + total) % total]?.url] : []
   );
 
+  // Quem veio da lista já tem a miniatura baixada: ela aparece na hora e a foto grande entra por cima.
+  const shownPhoto = images.find((photo) => photo.url === shownSrc);
+  const preview = photoPreview(shownPhoto?.blur, thumbnailUrl(shownPhoto?.url));
+
   const openViewer = (indexToOpen: number, trigger: HTMLButtonElement) => {
     trigger.focus({ preventScroll: true });
     setViewerInitialIndex(indexToOpen);
@@ -65,9 +72,9 @@ export function ListingGallery({
     <>
       <div className={`${styles.gallery} ${thumbs.length === 0 ? styles.galleryOnlyMain : ""}`}>
         <div className={styles.main}>
-          <button type="button" className={styles.openPhoto} onClick={e => openViewer(index, e.currentTarget)} aria-label="Abrir fotos em tela cheia">
+          <button type="button" className={styles.openPhoto} style={preview} onClick={e => openViewer(index, e.currentTarget)} aria-label="Abrir fotos em tela cheia">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={shownSrc} alt={`${alt} - Foto ${index + 1}`} className={styles.img} />
+            <img ref={fadeInPhoto} fetchPriority="high" src={shownSrc} alt={`${alt} - Foto ${index + 1}`} className={styles.img} />
             {children}
           </button>
           <ImageLoadingIndicator visible={photoLoading} />
@@ -109,8 +116,7 @@ export function ListingGallery({
                   onClick={e => (isLast ? openViewer(photoIndex, e.currentTarget) : setIndex(photoIndex))}
                   aria-label={isLast ? `Ver mais ${hiddenCount} fotos` : `Ver foto ${photoIndex + 1}`}
                 >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={photo.url} alt={`${alt} - Foto ${photoIndex + 1}`} className={styles.img} />
+                  <ListingThumbnail url={photo.url} blur={photo.blur} alt={`${alt} - Foto ${photoIndex + 1}`} className={styles.img} />
                   {isLast && <span className={styles.moreOverlay}>+{hiddenCount} fotos</span>}
                 </button>
               );
@@ -124,6 +130,7 @@ export function ListingGallery({
         onClose={() => setViewerOpen(false)}
         images={images}
         initialIndex={viewerInitialIndex}
+        previewSrc={thumbnailUrl(images[viewerInitialIndex]?.url)}
         title={alt}
       />
     </>

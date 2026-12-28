@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { getSessionUser } from "@/lib/session";
 import { HeaderNav } from "@/components/HeaderNav";
+import logoImage from "../../public/images/system/logo-440.webp";
 import styles from "./SiteHeader.module.css";
 
 export async function SiteHeader() {
@@ -15,7 +16,7 @@ export async function SiteHeader() {
       <div className={styles.container}>
         <Link href="/" className={styles.logo}>
           <Image
-            src="/images/system/logo.png"
+            src={logoImage} unoptimized
             alt="Zhivago, início"
             width={146}
             height={44}

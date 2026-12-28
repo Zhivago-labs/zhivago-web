@@ -5,6 +5,7 @@ import shared from "../shared.module.css";
 import { CrmFrame } from "./CrmFrame";
 import { LeadCard } from "./LeadCard";
 import { DEMO_AGENCY, LEADS, STAGES } from "./demo-data";
+import { PHOTOS } from "../photos";
 import styles from "./BusinessHero.module.css";
 
 export function BusinessHero({ signedIn }: { signedIn: boolean }) {
@@ -46,7 +47,7 @@ export function BusinessHero({ signedIn }: { signedIn: boolean }) {
               <div className={styles.showcase}>
                 <p className={styles.bar}>{DEMO_AGENCY}<span>Imóveis</span><span>Contato</span></p>
                 <div className={styles.cover}>
-                  <Image src="/images/landing/casa-piscina.jpg" alt="" fill sizes="(max-width: 760px) 80vw, 400px" loading="eager" />
+                  <Image src={PHOTOS.piscina} placeholder="blur" alt="" fill sizes="(max-width: 760px) 80vw, 400px" loading="eager" />
                   <p>Encontre seu lugar.</p>
                   <div className={styles.search}><MapPin size={15} />Cidade ou bairro<b><Search size={15} /></b></div>
                 </div>

@@ -120,7 +120,7 @@ function Talks() {
       </ul>
       <div className={styles.thread} aria-live="polite">
         <div className={styles.linked}>
-          <Image src={listing.image} alt="" width={56} height={42} sizes="56px" />
+          <Image src={listing.image} placeholder="blur" alt="" width={56} height={42} sizes="56px" />
           <span><strong>{talk.name}</strong>{listing.name}</span>
         </div>
         {talk.messages.map((message) => <p key={message.text} data-mine={message.mine ?? false}>{message.text}</p>)}

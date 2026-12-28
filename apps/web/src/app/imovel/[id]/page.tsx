@@ -294,7 +294,7 @@ async function SimilarListings({ listingId, fromShowcase, returnTo, preserveRetu
           const itemArea = item.privateArea ?? item.totalArea;
           return (
             <Link key={item.id} href={listingHref(item.id, preserveReturn ? returnTo : undefined)} className={styles.similarCard}>
-              <ListingThumbnail url={item.images[0]?.url} alt={item.name} className={styles.similarImg} />
+              <ListingThumbnail url={item.images[0]?.url} blur={item.images[0]?.blur} alt={item.name} className={styles.similarImg} />
               <span className={styles.similarPrice}>{formatPrice(item)}</span>
               <span className={styles.similarName}>{item.name}</span>
               <span className={styles.similarSpecs}>

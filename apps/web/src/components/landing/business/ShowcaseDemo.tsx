@@ -7,6 +7,7 @@ import { BLOCK_LABELS, resolveTheme, type BlockType, type TemplateKey } from "@/
 import { FONTS, themeStyle } from "@/lib/showcase-theme";
 import shared from "../shared.module.css";
 import { DEMO_AGENCY, DEMO_LISTINGS, TEMPLATES } from "./demo-data";
+import { PHOTOS } from "../photos";
 import styles from "./ShowcaseDemo.module.css";
 
 const COLORS = [
@@ -17,7 +18,7 @@ const COLORS = [
 ];
 const BLOCKS: BlockType[] = ["differentials", "gallery", "form"];
 const LISTINGS = [DEMO_LISTINGS.piscina, DEMO_LISTINGS.jardim, DEMO_LISTINGS.sala];
-const GALLERY = ["casa-varanda", "casa-sala", "casa-fachada"];
+const GALLERY = ["varanda", "sala", "fachada"] as const;
 
 /** Prévia com o mesmo tema do produto (themeStyle/FONTS), sobre dados de exemplo. */
 export function ShowcaseDemo({ qr }: { qr: { size: number; path: string } }) {
@@ -89,7 +90,7 @@ export function ShowcaseDemo({ qr }: { qr: { size: number; path: string } }) {
           >
             <p className={styles.brand}><b aria-hidden="true">IH</b>{DEMO_AGENCY}</p>
             <div className={styles.cover}>
-              <Image src={DEMO_LISTINGS.piscina.image} alt="Casa com piscina, imóvel de exemplo na capa da vitrine" fill sizes="(max-width: 960px) 100vw, 760px" />
+              <Image src={DEMO_LISTINGS.piscina.image} placeholder="blur" alt="Casa com piscina, imóvel de exemplo na capa da vitrine" fill sizes="(max-width: 960px) 100vw, 760px" />
               <div>
                 <p className={styles.coverTitle}>Encontre seu lugar.</p>
                 <span className={styles.cta}>Ver imóveis</span>
@@ -100,7 +101,7 @@ export function ShowcaseDemo({ qr }: { qr: { size: number; path: string } }) {
               <ul className={styles.listings} data-layout={theme.featuredLayout}>
                 {LISTINGS.map((listing) => (
                   <li key={listing.name}>
-                    <Image src={listing.image} alt="" width={320} height={214} sizes="(max-width: 600px) 60vw, 260px" />
+                    <Image src={listing.image} placeholder="blur" alt="" width={320} height={214} sizes="(max-width: 600px) 60vw, 260px" />
                     <span>{listing.name}</span>
                   </li>
                 ))}
@@ -115,7 +116,7 @@ export function ShowcaseDemo({ qr }: { qr: { size: number; path: string } }) {
                 <div className={styles.block}>
                   <p className={styles.heading}>Galeria</p>
                   <div className={styles.gallery}>
-                    {GALLERY.map((name) => <Image key={name} src={`/images/landing/${name}.jpg`} alt="" width={320} height={200} sizes="260px" />)}
+                    {GALLERY.map((name) => <Image key={name} src={PHOTOS[name]} placeholder="blur" alt="" width={320} height={200} sizes="260px" />)}
                   </div>
                 </div>
               )}

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Search } from "@/components/icons";
 import { LocationCombobox } from "./LocationCombobox";
 import shared from "./shared.module.css";
+import { PHOTOS } from "./photos";
 import styles from "./HomeHero.module.css";
 
 type Operation = "" | "venda" | "aluguel" | "temporada";
@@ -67,7 +68,7 @@ export function HomeHero({ suggestions }: { suggestions: string[] }) {
     <header className={styles.hero}>
       <div className={styles.photo}>
         <Image
-          src="/images/landing/casa-piscina.jpg"
+          src={PHOTOS.piscina} placeholder="blur"
           alt="Casa contemporânea com deque de madeira, espreguiçadeiras e piscina na Praia do Forte, Bahia"
           fill
           sizes="(max-width: 760px) 100vw, 50vw"

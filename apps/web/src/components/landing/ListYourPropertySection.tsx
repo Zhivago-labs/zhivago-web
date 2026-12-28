@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import shared from "./shared.module.css";
+import { PHOTOS } from "./photos";
 import styles from "./ListYourPropertySection.module.css";
 
 const STEPS = [
@@ -15,7 +16,7 @@ export function ListYourPropertySection() {
     <section className={styles.section} id="anunciar" aria-labelledby="owners-title">
       <div className={styles.photo}>
         <Image
-          src="/images/landing/casa-jardim.jpg"
+          src={PHOTOS.jardim} placeholder="blur"
           alt="Casa branca de janelas azuis e amarelas com jardim e vasos de planta na entrada"
           fill
           sizes="(max-width: 860px) 100vw, 50vw"

@@ -1,4 +1,5 @@
 import type { ShowcaseTemplate } from "@/lib/showcase-api";
+import { PHOTOS } from "../photos";
 
 /**
  * Dados de exemplo das demonstrações de /para-imobiliarias. Nada aqui vem de clientes. O mesmo
@@ -6,12 +7,11 @@ import type { ShowcaseTemplate } from "@/lib/showcase-api";
  */
 export const DEMO_AGENCY = "Imobiliária Horizonte";
 
-const photo = (name: string) => `/images/landing/${name}.jpg`;
 export const DEMO_LISTINGS = {
-  piscina: { name: "Casa com piscina", image: photo("casa-piscina") },
-  jardim: { name: "Casa com jardim", image: photo("casa-jardim") },
-  sala: { name: "Casa de pé-direito duplo", image: photo("casa-sala") },
-  amarela: { name: "Casa na vila", image: photo("casa-amarela") },
+  piscina: { name: "Casa com piscina", image: PHOTOS.piscina },
+  jardim: { name: "Casa com jardim", image: PHOTOS.jardim },
+  sala: { name: "Casa de pé-direito duplo", image: PHOTOS.sala },
+  amarela: { name: "Casa na vila", image: PHOTOS.amarela },
 } as const;
 export type DemoListing = keyof typeof DEMO_LISTINGS;
 

@@ -957,7 +957,7 @@ export function ListingsExplorer({
               <Link key={listing.id} id={"recente-" + listing.id}
                 href={listingHref(listing.id, showcase ? undefined : catalogPath + "#recente-" + listing.id)}
                 onNavigate={() => rememberCatalogCard("recente-" + listing.id)} className={styles.recentCard}>
-                <ListingThumbnail url={listing.images[0]?.url} alt={listing.name} className={styles.recentImage} />
+                <ListingThumbnail url={listing.images[0]?.url} blur={listing.images[0]?.blur} alt={listing.name} className={styles.recentImage} />
                 <div className={styles.recentInfo}>
                   <span className={styles.recentName}>{listing.name}</span>
                   <span className={styles.recentLocation}>{catalogRegion(listing) || "Região não informada"}</span>

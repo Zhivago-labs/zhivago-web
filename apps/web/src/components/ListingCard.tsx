@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { advertiserName } from "@/lib/advertiser";
 import Link from "next/link";
 import { BedDouble, Droplet, Car, Maximize2, BadgeCheck, ChevronLeft, ChevronRight, Images } from "@/components/icons";
@@ -9,8 +9,8 @@ import type { CatalogStay } from "@/lib/catalog";
 import { brl, formatPrice, monthlyRentTotal, priceUnit } from "@/lib/price";
 import { catalogRegion } from "@/lib/catalog-region";
 import { listingHref, rememberCatalogCard } from "@/lib/catalog-navigation";
-import { thumbnailImgProps, thumbnailUrl } from "@/lib/images";
-import { useSmoothImage } from "@/lib/useSmoothImage";
+import { fadeInPhoto, photoPreview, thumbnailImgProps, thumbnailUrl } from "@/lib/images";
+import { preloadImage, useSmoothImage } from "@/lib/useSmoothImage";
 import { ImageLoadingIndicator } from "@/components/listing/ImageLoadingIndicator";
 import { FavoriteButton } from "@/components/favorites/FavoriteButton";
 import { ModerateListingTrigger } from "@/components/admin/ModerateListingModal";
@@ -114,6 +114,18 @@ export function ListingCard({
   const { shownSrc, loading: photoLoading } = useSmoothImage(thumbnailUrl(currentImage?.url), neighborThumbs);
   const shownImage = images.find((img) => thumbnailUrl(img.url) === shownSrc) ?? currentImage;
 
+  const preview = photoPreview(images[0]?.blur);
+
+  // Mouse parado no card costuma virar clique: a foto grande já vai baixando para o anúncio abrir pronto.
+  const intent = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(intent.current), []);
+  const anticipate = {
+    onPointerEnter: (event: React.PointerEvent) => {
+      if (event.pointerType === "mouse") intent.current = setTimeout(() => void preloadImage(images[0]?.url), 120);
+    },
+    onPointerLeave: () => clearTimeout(intent.current),
+  };
+
   // ── Dados do card de exploração ──
   const operationLabel = OPERATION_LABELS[listing.operationType] ?? (listing.category === "venda" ? "Venda" : "Aluguel");
   const periodLabel = priceUnit(listing.operationType);
@@ -163,14 +175,16 @@ export function ListingCard({
   if (explore) {
     return (
       <>
-        <article className={styles.ex}>
+        <article className={styles.ex} {...anticipate}>
           <div
             className={styles.exMedia}
+            style={preview}
             onClick={handleOpenPhotos}
             onMouseEnter={hasMultiple && !warm ? () => setWarm(true) : undefined}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {images.length > 0 ? <img
+              ref={fadeInPhoto}
               {...thumbnailImgProps(shownImage?.url)}
               alt={listing.name}
               className={styles.exImage}
@@ -264,15 +278,17 @@ export function ListingCard({
 
   return (
     <>
-      <div className={`${styles.card} ${horizontal ? styles.cardRow : ""}`}>
+      <div className={`${styles.card} ${horizontal ? styles.cardRow : ""}`} {...anticipate}>
         <div
           className={styles.imageWrap}
+          style={preview}
           onClick={handleOpenPhotos}
           onMouseEnter={hasMultiple && !warm ? () => setWarm(true) : undefined}
           title={images.length ? "Clique para abrir as fotos" : undefined}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {images.length > 0 ? <img
+            ref={fadeInPhoto}
             {...thumbnailImgProps(shownImage?.url)}
             alt={listing.name}
             className={styles.image}

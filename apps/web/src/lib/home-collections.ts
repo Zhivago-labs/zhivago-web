@@ -14,7 +14,7 @@ const COLLECTIONS: { title: string; filters: Record<string, string> }[] = [
 ];
 const MAX_COLLECTIONS = 4;
 
-export interface HomeCollection { title: string; href: string; count: number; image: string | null }
+export interface HomeCollection { title: string; href: string; count: number; image: { url: string; blur?: string | null } }
 
 /** Contagem e foto de cada coleção; as vazias (ou que falharem) ficam de fora. */
 export async function getHomeCollections(): Promise<HomeCollection[]> {
@@ -25,7 +25,7 @@ export async function getHomeCollections(): Promise<HomeCollection[]> {
       const res = await fetch(`${getApiUrl()}/catalog/search?${query}&porPagina=6`, { next: { revalidate: 300 } });
       if (!res.ok) return null;
       const { total, listings } = (await res.json()) as { total: number; listings: CatalogListing[] };
-      return { title, href: `/imoveis?${query}`, count: total, images: listings.flatMap((l) => l.images?.[0]?.url ?? []) };
+      return { title, href: `/imoveis?${query}`, count: total, images: listings.flatMap((l) => l.images?.[0] ?? []) };
     } catch {
       return null;
     }
@@ -38,8 +38,8 @@ export async function getHomeCollections(): Promise<HomeCollection[]> {
     .slice(0, MAX_COLLECTIONS)
     .map((r) => {
       const { images, ...collection } = r!;
-      const image = images.find((url) => !used.has(url)) ?? images[0]!;
-      used.add(image);
+      const image = images.find((photo) => !used.has(photo.url)) ?? images[0]!;
+      used.add(image.url);
       return { ...collection, image };
     });
 }

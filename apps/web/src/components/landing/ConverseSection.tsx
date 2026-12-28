@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, Handshake } from "@/components/icons";
 import shared from "./shared.module.css";
+import { PHOTOS } from "./photos";
 import styles from "./ConverseSection.module.css";
 
 type Step = { from: "me" | "them"; text: string } | { card: "offer" | "stay"; title: string; value: string; status: string };
@@ -70,7 +71,7 @@ export function ConverseSection() {
 
         <div className={styles.photo}>
           <Image
-            src="/images/landing/casa-varanda.jpg"
+            src={PHOTOS.varanda} placeholder="blur"
             alt="Varanda com pergolado de madeira, sofás claros e jardim ao fundo"
             fill
             sizes="(max-width: 760px) 100vw, 45vw"
@@ -86,7 +87,7 @@ export function ConverseSection() {
             ))}
           </div>
           <div className={styles.head}>
-            <Image src="/images/landing/casa-piscina.jpg" alt="" width={52} height={52} sizes="52px" />
+            <Image src={PHOTOS.piscina} placeholder="blur" alt="" width={52} height={52} sizes="52px" />
             <div>
               <strong>Luciana, corretora</strong>
               <span>{talk.listing}</span>

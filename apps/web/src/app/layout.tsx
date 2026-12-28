@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { preconnect } from "react-dom";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SiteHeader } from "@/components/SiteHeader";
 import { ConditionalHeader } from "@/components/ConditionalHeader";
 import { ChatSocketProvider } from "@/components/chat/ChatSocketProvider";
 import { ChatSidebar } from "@/components/chat/ChatSidebar";
 import { FloatingChatButton } from "@/components/chat/FloatingChatButton";
+import { getPublicApiUrl } from "@/lib/public-api";
 import { getBrowserToken } from "@/lib/session";
 import { FavoritesProvider } from "@/components/favorites/FavoritesContext";
 import "./globals.css";
@@ -32,6 +34,8 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // As fotos dos anúncios vêm da API: a conexão já abre com a página, antes da primeira foto.
+  preconnect(new URL(getPublicApiUrl()).origin);
   // Só a chave curta vai para a página (o chat ao vivo e as chamadas do navegador usam ela).
   const token = await getBrowserToken();
 

@@ -6,7 +6,7 @@ export function LeadCard({ lead, highlight = false, eager = false }: { lead: Dem
   const listing = DEMO_LISTINGS[lead.listing];
   return (
     <div className={styles.card} data-highlight={highlight}>
-      <Image src={listing.image} alt="" width={240} height={135} sizes="240px" loading={eager ? "eager" : "lazy"} />
+      <Image src={listing.image} placeholder="blur" alt="" width={240} height={135} sizes="240px" loading={eager ? "eager" : "lazy"} />
       <strong>{lead.name}</strong>
       <span>{listing.name}</span>
       <small data-sla={lead.sla}>{SLA_LABEL[lead.sla]}</small>

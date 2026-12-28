@@ -9,6 +9,7 @@ import type { MyOrganization } from "@/lib/organizations-api";
 import type { SessionUser } from "@/lib/session";
 import { logoutAction } from "@/lib/actions/auth";
 import { useChatSocket } from "@/components/chat/ChatSocketProvider";
+import logoImage from "../../../public/images/system/logo-440.webp";
 import styles from "./Workspace.module.css";
 import { ROLE_LABELS } from "@/lib/role-labels";
 import { SIDEBAR_COOKIE } from "./sidebar-cookie";
@@ -79,7 +80,7 @@ export function WorkspaceShell({ membership, user, hasSeason, initialCollapsed =
     <div ref={menuRef} id="company-navigation" role={open ? "dialog" : "complementary"} aria-modal={open || undefined} aria-label="Menu da imobiliária" className={`${styles.sidebar} ${open ? styles.sidebarOpen : ""}`}>
       <div className={styles.sidebarTop}>
         {open && <button className={styles.closeMenu} type="button" onClick={() => setOpen(false)} aria-label="Fechar menu"><Xmark aria-hidden="true" /></button>}
-        <Link href="/empresa" onNavigate={() => setOpen(false)} className={styles.brand}><Image priority src="/images/system/logo.png" alt="Zhivago" width={132} height={40} /></Link>
+        <Link href="/empresa" onNavigate={() => setOpen(false)} className={styles.brand}><Image priority src={logoImage} unoptimized alt="Zhivago" width={132} height={40} /></Link>
         <button type="button" className={styles.collapseToggle} onClick={toggleCollapsed} aria-expanded={!collapsed} aria-controls="company-navigation" aria-label={collapsed ? "Expandir menu lateral" : "Recolher menu lateral"} title={collapsed ? "Expandir menu" : "Recolher menu"}>
           {collapsed ? <NavArrowRight width={18} height={18} aria-hidden="true" /> : <NavArrowLeft width={18} height={18} aria-hidden="true" />}
         </button>

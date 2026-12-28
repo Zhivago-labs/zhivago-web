@@ -267,6 +267,10 @@ button.frame {
   .thumb { width: 60px; height: 44px; }
 }
 
+/* Só avisa se a foto demorar: na maioria das trocas ela já está pronta. */
+.late { animation: appear 0.2s 0.4s both; }
+@keyframes appear { from { opacity: 0; } }
+
 @media (prefers-reduced-motion: no-preference) {
   .strip { scroll-behavior: smooth; }
 }

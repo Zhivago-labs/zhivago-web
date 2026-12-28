@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import shared from "./shared.module.css";
+import { PHOTOS } from "./photos";
 import styles from "./AgencyTeaserSection.module.css";
 
 /** Chamada curta para o produto B2B — o detalhe fica em /para-imobiliarias. */
@@ -16,7 +17,7 @@ export function AgencyTeaserSection() {
           <Link href="/para-imobiliarias" className={shared.btnWhite}>Conhecer o Zhivago para imobiliárias</Link>
         </div>
         <div className={styles.photo}>
-          <Image src="/images/landing/casa-fachada.jpg" alt="Fachada de casa contemporânea em pedra e madeira" fill sizes="(max-width: 860px) 100vw, 40vw" />
+          <Image src={PHOTOS.fachada} placeholder="blur" alt="Fachada de casa contemporânea em pedra e madeira" fill sizes="(max-width: 860px) 100vw, 40vw" />
         </div>
       </div>
     </section>

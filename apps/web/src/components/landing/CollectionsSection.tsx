@@ -15,7 +15,7 @@ export function CollectionsSection({ collections }: { collections: HomeCollectio
           {collections.map((item) => (
             <li key={item.href}>
               <Link href={item.href} className={styles.item}>
-                <ListingThumbnail url={item.image ?? undefined} alt="" className={styles.image} />
+                <ListingThumbnail url={item.image.url} blur={item.image.blur} alt="" className={styles.image} />
                 <span className={styles.title}>{item.title}</span>
                 <span className={styles.count}>{item.count} {item.count === 1 ? "imóvel" : "imóveis"}</span>
               </Link>

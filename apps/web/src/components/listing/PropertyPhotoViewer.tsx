@@ -19,6 +19,7 @@ import styles from "./PropertyPhotoViewer.module.css";
 export interface PhotoViewerImage {
   id?: string;
   url: string;
+  blur?: string | null;
 }
 
 interface PropertyPhotoViewerProps {
@@ -183,7 +184,7 @@ function Viewer({
             {images.map((image, i) => (
               <button type="button" key={image.id ?? i} className={styles.tile} onClick={() => goTo(i)}
                 aria-label={`Abrir foto ${i + 1}`} aria-current={index === i}>
-                <ListingThumbnail url={image.url} alt="" className={styles.thumbImage} />
+                <ListingThumbnail url={image.url} blur={image.blur} alt="" className={styles.thumbImage} />
                 <span>{i + 1}</span>
               </button>
             ))}
@@ -227,7 +228,7 @@ function Viewer({
               aria-label="Próxima foto" title="Próxima foto (→)"><ChevronRight size={24} /></button>
           )}
           <ImageLoadingIndicator visible={loading && !shown} />
-          {loading && shown && <span className={styles.notice} role="status">Carregando foto…</span>}
+          {loading && shown && <span className={`${styles.notice} ${styles.late}`} role="status">Carregando foto…</span>}
           {failed && (
             <div role="alert" className={styles.notice}>
               Foto {index + 1} indisponível.
@@ -245,7 +246,7 @@ function Viewer({
             {images.map((image, i) => (
               <button type="button" key={image.id ?? i} className={styles.thumb} aria-current={i === index}
                 onClick={() => goTo(i)} aria-label={`Ver foto ${i + 1}`}>
-                <ListingThumbnail url={image.url} alt="" className={styles.thumbImage} />
+                <ListingThumbnail url={image.url} blur={image.blur} alt="" className={styles.thumbImage} />
               </button>
             ))}
           </div>

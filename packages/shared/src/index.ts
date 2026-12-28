@@ -209,6 +209,8 @@ export interface ListingImage {
   id: string;
   url: string;
   order: number;
+  /** Prévia borrada minúscula (data URI) para mostrar enquanto a foto baixa. */
+  blur?: string | null;
 }
 
 // CRM B2B — Fase 2 (ver docs/crm-b2b-organizacoes-leads.md): Lead nasce quando um usuário

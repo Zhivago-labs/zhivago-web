@@ -3,13 +3,14 @@ import { getImageProps } from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "@/components/icons";
 import { fraunces, inter } from "@/components/landing/fonts";
+import { PHOTOS } from "@/components/landing/photos";
 import rootStyles from "@/app/page.module.css";
 import styles from "./AuthLayout.module.css";
 
 const PANELS = {
-  home: { src: "/images/landing/casa-varanda.jpg", position: "42% 50%", phrase: "Seu lugar começa aqui." },
-  signup: { src: "/images/landing/casa-sala.jpg", position: "58% 50%", phrase: "Seu lugar começa aqui." },
-  agency: { src: "/images/landing/casa-fachada.jpg", position: "62% 50%", phrase: "Sua imobiliária, conectada desde o primeiro contato." },
+  home: { src: PHOTOS.varanda, position: "42% 50%", phrase: "Seu lugar começa aqui." },
+  signup: { src: PHOTOS.sala, position: "58% 50%", phrase: "Seu lugar começa aqui." },
+  agency: { src: PHOTOS.fachada, position: "62% 50%", phrase: "Sua imobiliária, conectada desde o primeiro contato." },
 } as const;
 
 /** Ponto transparente: no celular o painel some e nenhuma foto é baixada. */
@@ -35,7 +36,7 @@ export function AuthLayout({ panel = "home", title, subtitle, topAction, childre
 }) {
   const { src, position, phrase } = PANELS[panel];
   // A foto preenche a altura da tela, então a largura útil dela depende também da altura.
-  const { props: photo } = getImageProps({ src, alt: "", width: 1600, height: 1067, sizes: "max(55vw, 150vh)" });
+  const { props: photo } = getImageProps({ src, alt: "", placeholder: "blur", sizes: "max(55vw, 150vh)", style: { objectFit: "cover", objectPosition: position } });
   const logo = <>zhiv<span>a</span>go</>;
 
   return (
@@ -73,9 +74,9 @@ export function AuthLayout({ panel = "home", title, subtitle, topAction, childre
       </div>
 
       <div className={styles.panel}>
-        <picture key={src}>
+        <picture key={src.src}>
           <source media="(min-width: 960px)" srcSet={photo.srcSet} sizes={photo.sizes} />
-          <img src={BLANK} alt="" fetchPriority="high" style={{ objectPosition: position }} />
+          <img src={BLANK} alt="" fetchPriority="high" style={photo.style} />
         </picture>
         <p className={styles.phrase}>{phrase}</p>
       </div>
