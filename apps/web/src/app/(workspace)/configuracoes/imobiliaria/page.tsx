@@ -5,7 +5,7 @@ import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { getAgencyProfile } from "@/lib/api";
 import { canEditShowcase } from "@/lib/showcase";
 import { ShowcaseForm } from "./ShowcaseForm";
-import styles from "../page.module.css";
+import styles from "@/app/configuracoes/page.module.css";
 
 export const metadata: Metadata = { title: "Configurações da imobiliária — Zhivago" };
 

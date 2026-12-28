@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Building2, Plus, Upload } from "@/components/icons";
 import type { OwnedListing } from "@/lib/listings-api";
 import { OwnerListingCard } from "./OwnerListingCard";
-import styles from "@/app/(workspace)/dashboard/page.module.css";
+import styles from "@/app/dashboard/page.module.css";
 
 type Props = {
   initialListings: OwnedListing[];
@@ -57,7 +57,7 @@ export function OwnerListingsSection({
                 Importar em lote
               </Link>
             )}
-            <Link href="/anuncios/novo" className={styles.newButton}>
+            <Link href="/meus-anuncios/novo" className={styles.newButton}>
               <Plus size={16} />
               Novo Anúncio
             </Link>
@@ -114,7 +114,7 @@ export function OwnerListingsSection({
             {initialListings.length === 0
               ? "Você ainda não possui nenhum imóvel cadastrado. "
               : "Nenhum imóvel encontrado para este filtro. "}
-            <Link href="/anuncios/novo" className={styles.link}>
+            <Link href="/meus-anuncios/novo" className={styles.link}>
               Anunciar um imóvel
             </Link>
             .

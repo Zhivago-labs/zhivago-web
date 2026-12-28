@@ -386,8 +386,10 @@ function NewBuildingInlineForm({ onCreated, onCancel }: { onCreated: (b: Buildin
 
 /* ───────────────────────── Formulário ───────────────────────── */
 
-export function NewListingForm({ myOrg, buildings, userId, listing, returnTo }: {
+export function NewListingForm({ myOrg, buildings, userId, userName, listing, returnTo }: {
+  /** Preenchido: o anúncio é da imobiliária. Nulo: é da pessoa, mesmo que ela tenha vínculo. */
   myOrg: MyOrganization | null;
+  userName: string;
   buildings: BuildingOption[];
   userId: string;
   /** Quando informado, o assistente edita este anúncio em vez de criar um novo. */
@@ -444,6 +446,7 @@ export function NewListingForm({ myOrg, buildings, userId, listing, returnTo }: 
   const operationType = modality === "venda" ? "SALE" : modality === "mensal" ? "MONTHLY_RENT" : "DAILY_RENT";
 
   const isOrg = !!myOrg;
+  const advertiser = myOrg ? `${myOrg.organization.name} (imobiliária)` : `${userName} (perfil pessoal)`;
 
   // A etapa 5 (Atendimento/CRM) só existe pra conta de organização.
   const steps = useMemo(
@@ -848,6 +851,7 @@ export function NewListingForm({ myOrg, buildings, userId, listing, returnTo }: 
       <input type="hidden" name="amenities" value={JSON.stringify(amenities)} />
       <input type="hidden" name="features" value={JSON.stringify(features)} />
       <input type="hidden" name="neighborhood" value={neighborhood} />
+      {!isEdit && <input type="hidden" name="context" value={isOrg ? "organization" : "personal"} />}
       {isEdit && (
         <>
           <input type="hidden" name="id" value={listing.id} />
@@ -1480,6 +1484,9 @@ export function NewListingForm({ myOrg, buildings, userId, listing, returnTo }: 
               </section>
 
               <div className={styles.side}>
+                <p className={`${styles.note} ${styles.advertiserNote}`}>
+                  <strong>{isEdit ? "Anúncio em nome de" : "Será anunciado em nome de"} {advertiser}.</strong> {isOrg ? "O imóvel pertence à carteira da imobiliária e os contatos entram no CRM dela." : "O imóvel e os contatos ficam no seu perfil pessoal; nenhuma imobiliária tem acesso."}
+                </p>
                 {pending ? (
                   <p className={styles.publishing} role="status">
                     <LoaderCircle size={18} className={styles.spin} aria-hidden="true" />

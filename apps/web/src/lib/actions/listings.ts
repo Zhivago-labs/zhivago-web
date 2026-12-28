@@ -21,7 +21,9 @@ export async function createListingAction(
   formData: FormData
 ): Promise<ListingFormState> {
   const token = await getToken();
-  if (!token) redirect("/login?next=/anuncios/novo");
+  // Em nome de quem: vem da página (pessoal ou da imobiliária) e o servidor confere o vínculo.
+  const profile = formData.get("context") === "organization" ? "organization" : "personal";
+  if (!token) redirect(`/login?next=${profile === "organization" ? "/anuncios/novo" : "/meus-anuncios/novo"}`);
 
   const name = String(formData.get("name") ?? "").trim();
   const price = String(formData.get("price") ?? "");
@@ -165,7 +167,7 @@ export async function createListingAction(
   }
 
   try {
-    const res = await fetch(`${getApiUrl()}/listings`, {
+    const res = await fetch(`${getApiUrl()}/listings?context=${profile}`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
       body: payload,
@@ -179,7 +181,7 @@ export async function createListingAction(
   }
 
   revalidatePath("/dashboard");
-  redirect("/dashboard");
+  redirect(profile === "organization" ? "/empresa/imoveis" : "/meus-anuncios");
 }
 
 export async function updateListingAction(
@@ -410,7 +412,7 @@ export async function duplicateListingAction(
 
   const duplicate = await res.json();
   revalidatePath("/dashboard");
-  redirect(`/anuncios/${duplicate.id}/editar`);
+  redirect(duplicate.organizationId ? `/anuncios/${duplicate.id}/editar` : `/meus-anuncios/${duplicate.id}/editar`);
 }
 
 export async function deleteListingAction(
@@ -731,7 +733,7 @@ export async function createBookingAction(
 
   let conversationId: string | undefined;
   try {
-    const res = await fetch(`${getApiUrl()}/listings/${listingId}/bookings`, {
+    const res = await fetch(`${getApiUrl()}/listings/${listingId}/bookings?context=personal`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({

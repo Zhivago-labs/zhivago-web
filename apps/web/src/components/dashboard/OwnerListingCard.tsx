@@ -90,7 +90,7 @@ export function OwnerListingCard({
           </div>
 
           <div className={styles.actions}>
-            <Link href={`/anuncios/${listing.id}/editar`} className={styles.editButton}>
+            <Link href={`/meus-anuncios/${listing.id}/editar`} className={styles.editButton}>
               <Edit3 size={13} />
               <span>Editar</span>
             </Link>

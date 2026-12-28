@@ -10,12 +10,14 @@ export const metadata: Metadata = { title: "Importar anúncios em lote" };
 export default async function ImportListingsPage() {
   const { user, membership } = await getAuthenticatedWorkspace("/anuncios/importar");
 
+  const back = user.role === "ADMIN" ? { href: "/imoveis", label: "Voltar aos imóveis" } : membership ? { href: "/empresa/imoveis", label: "Voltar aos imóveis da imobiliária" } : { href: "/dashboard", label: "Voltar ao dashboard" };
+
   if (membership ? !["OWNER", "ADMIN", "BROKER"].includes(membership.role) : user.accountType !== "AGENCY") {
     return (
       <main className={styles.main}>
-        <Link href={user.role === "ADMIN" ? "/imoveis" : "/dashboard"} className={styles.backLink}>
+        <Link href={back.href} className={styles.backLink}>
           <ArrowLeft size={15} />
-          {user.role === "ADMIN" ? "Voltar aos imóveis" : "Voltar ao dashboard"}
+          {back.label}
         </Link>
         <p>Seu acesso não permite importar anúncios. A importação exige permissão para criar imóveis na imobiliária.</p>
       </main>
@@ -24,9 +26,9 @@ export default async function ImportListingsPage() {
 
   return (
     <main className={styles.main}>
-      <Link href={user.role === "ADMIN" ? "/imoveis" : "/dashboard"} className={styles.backLink}>
+      <Link href={back.href} className={styles.backLink}>
         <ArrowLeft size={15} />
-        {user.role === "ADMIN" ? "Voltar aos imóveis" : "Voltar ao dashboard"}
+        {back.label}
       </Link>
       <h1 className={styles.title}>Importar anúncios em lote</h1>
       <ImportListingsForm />

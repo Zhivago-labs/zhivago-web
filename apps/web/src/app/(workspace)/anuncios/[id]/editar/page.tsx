@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "@/components/icons";
 import { getAuthenticatedWorkspace } from "@/lib/workspace";
 import { getListing } from "@/lib/api";
@@ -18,18 +18,18 @@ export default async function EditListingPage({ params }: Params) {
 
   const listing = await getListing(id, token);
   if (!listing) notFound();
+  // Imóvel próprio, mesmo de quem faz parte de uma equipe, se edita no perfil pessoal.
+  if (!listing.organizationId && listing.owner?.id === user.id) redirect(`/meus-anuncios/${id}/editar`);
 
+  // Mesma regra de `canManageOrgListing` no backend: OWNER/ADMIN de qualquer imóvel da própria
+  // organização, ou o BROKER responsável por este imóvel específico.
+  const isOrgManager = !!myOrg && listing.organizationId === myOrg.organization.id && (myOrg.role === "OWNER" || myOrg.role === "ADMIN");
+  const isAssignedBroker = !!myOrg && listing.organizationId === myOrg.organization.id && listing.agentId === user.id;
+  if (!isOrgManager && !isAssignedBroker) notFound();
 
-  // Mesma regra de `canManageOrgListing` no backend: dono (pessoa física), ou OWNER/ADMIN de
-  // qualquer imóvel da própria organização, ou o BROKER responsável por este imóvel específico.
-  const isOwner = listing.owner?.id === user.id;
-  const isOrgManager = !!listing.organizationId && !!myOrg && (myOrg.role === "OWNER" || myOrg.role === "ADMIN");
-  const isAssignedBroker = !!listing.organizationId && listing.agentId === user.id;
-  if (!isOwner && !isOrgManager && !isAssignedBroker) notFound();
-
-  const buildings = myOrg ? await getOrganizationBuildings(token) : [];
+  const buildings = await getOrganizationBuildings(token);
   // Volta para a lista de onde a pessoa gerencia os anúncios.
-  const back = myOrg ? { href: "/empresa/imoveis", label: "Voltar aos imóveis da imobiliária" } : { href: "/meus-anuncios", label: "Voltar aos meus anúncios" };
+  const back = { href: "/empresa/imoveis", label: "Voltar aos imóveis da imobiliária" };
 
   return (
     <main className={styles.main}>
@@ -46,6 +46,7 @@ export default async function EditListingPage({ params }: Params) {
 
       <NewListingForm
         userId={user.id}
+        userName={user.name}
         myOrg={myOrg}
         buildings={buildings.map((b) => ({ id: b.id, name: b.name, address: b.address }))}
         listing={listing}

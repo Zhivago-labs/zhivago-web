@@ -1,5 +1,4 @@
 import { ErrorState } from "@/components/ErrorState";
-import { redirect } from "next/navigation";
 import { getMyOrganization } from "@/lib/organizations-api";
 import type { Metadata } from "next";
 import { requireAuth } from "@/lib/session";
@@ -11,14 +10,15 @@ export const metadata: Metadata = { title: "Meus Anúncios | Zhivago" };
 
 export default async function MyListingsPage() {
   const { token, user } = await requireAuth("/meus-anuncios");
-  if (await getMyOrganization(token)) redirect("/empresa/imoveis");
-  const isAgency = user.accountType === "AGENCY";
+  // Só os imóveis da pessoa. Os da imobiliária ficam em /empresa/imoveis, no perfil profissional.
+  const membership = await getMyOrganization(token);
+  const isAgency = user.accountType === "AGENCY" && !membership;
 
   let listings: OwnedListing[] = [];
   let loadError = false;
 
   try {
-    listings = await getMyListings(token);
+    listings = await getMyListings(token, "personal");
   } catch {
     loadError = true;
   }

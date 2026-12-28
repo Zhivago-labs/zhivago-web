@@ -1428,6 +1428,9 @@
   line-height: 1.5;
 }
 
+.advertiserNote { padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card-bg); font-size: 13.5px; }
+.advertiserNote strong { display: block; color: var(--foreground); }
+
 .publishing {
   display: flex;
   align-items: center;

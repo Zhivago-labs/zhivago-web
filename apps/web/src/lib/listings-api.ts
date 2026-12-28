@@ -1,5 +1,6 @@
 import { getApiUrl } from "@/lib/api";
 import type { ListingImage } from "@zhivago/shared";
+import type { Profile } from "@/lib/profile";
 
 export interface OwnedListing {
   operationType?: "SALE" | "MONTHLY_RENT" | "DAILY_RENT";
@@ -32,8 +33,9 @@ export interface OwnedListing {
   updatedAt: string;
 }
 
-export async function getMyListings(token: string): Promise<OwnedListing[]> {
-  const res = await fetch(`${getApiUrl()}/me/listings`, {
+/** O perfil da tela define de quem são os anúncios; o servidor confere o vínculo. */
+export async function getMyListings(token: string, profile: Profile): Promise<OwnedListing[]> {
+  const res = await fetch(`${getApiUrl()}/me/listings?context=${profile}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
   });
@@ -52,8 +54,8 @@ export interface MyStats {
   occupancy?: { rate: number; bookedNights: number; availableNights: number; windowDays: number } | null;
 }
 
-export async function getMyStats(token: string): Promise<MyStats> {
-  const res = await fetch(`${getApiUrl()}/users/me/stats`, {
+export async function getMyStats(token: string, profile: Profile): Promise<MyStats> {
+  const res = await fetch(`${getApiUrl()}/users/me/stats?context=${profile}`, {
     headers: { Authorization: `Bearer ${token}` },
     cache: "no-store",
   });

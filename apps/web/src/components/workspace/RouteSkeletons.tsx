@@ -10,7 +10,7 @@ import wizard from "@/components/listings/NewListingForm.module.css";
 import booking from "@/components/dashboard/ReceivedBookingItem.module.css";
 import funnel from "@/app/(workspace)/imobiliaria/page.module.css";
 import lead from "@/app/(workspace)/imobiliaria/leads/[id]/page.module.css";
-import settings from "@/app/(workspace)/configuracoes/page.module.css";
+import settings from "@/app/configuracoes/page.module.css";
 import listingPage from "@/app/(workspace)/anuncios/novo/page.module.css";
 import importPage from "@/app/(workspace)/anuncios/listing-form.module.css";
 import { RouteLoading } from "./navigation-status";

@@ -252,7 +252,7 @@ function MoreMenu({ label, children }: { label: string; children: ReactNode }) {
 
 function ListingActions({ listing, notify, onDiscount, compact }: { listing: OwnedListing; notify: Notify; onDiscount: () => void; compact?: boolean }) {
   const isPublic = ["APPROVED", "SOLD", "RENTED"].includes(listing.status);
-  const editHref = `/anuncios/${listing.id}/editar`;
+  const editHref = `/meus-anuncios/${listing.id}/editar`;
 
   const primary =
     listing.status === "DRAFT" ? (
@@ -345,7 +345,7 @@ function ListingCard({ listing, notify, onDiscount }: { listing: OwnedListing; n
   const { label } = modalityOf(listing);
   return (
     <article className={styles.card}>
-      <Link href={`/anuncios/${listing.id}/editar`} className={styles.cover} aria-label={`Editar ${listing.name}`}>
+      <Link href={`/meus-anuncios/${listing.id}/editar`} className={styles.cover} aria-label={`Editar ${listing.name}`}>
         {listing.images[0] ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img {...thumbnailImgProps(listing.images[0].url)} alt="" loading="lazy" decoding="async" />
@@ -361,7 +361,7 @@ function ListingCard({ listing, notify, onDiscount }: { listing: OwnedListing; n
           <span className={styles.age} suppressHydrationWarning>Criado {ago(listing.createdAt)}</span>
         </div>
         <PriceLine listing={listing} />
-        <h3 className={styles.title}><Link href={`/anuncios/${listing.id}/editar`}>{listing.name}</Link></h3>
+        <h3 className={styles.title}><Link href={`/meus-anuncios/${listing.id}/editar`}>{listing.name}</Link></h3>
         <p className={styles.place}><MapPin size={14} aria-hidden="true" />{placeOf(listing)}</p>
 
         {listing.status === "REJECTED" && (
@@ -386,14 +386,14 @@ function ListingRow({ listing, notify, onDiscount }: { listing: OwnedListing; no
   return (
     <div className={styles.row} role="row">
       <div className={styles.rowMain} role="cell">
-        <Link href={`/anuncios/${listing.id}/editar`} className={styles.rowThumb} tabIndex={-1} aria-hidden="true">
+        <Link href={`/meus-anuncios/${listing.id}/editar`} className={styles.rowThumb} tabIndex={-1} aria-hidden="true">
           {listing.images[0] ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img {...thumbnailImgProps(listing.images[0].url)} alt="" loading="lazy" decoding="async" />
           ) : <Camera size={18} />}
         </Link>
         <div className={styles.rowText}>
-          <Link href={`/anuncios/${listing.id}/editar`} className={styles.rowTitle}>{listing.name}</Link>
+          <Link href={`/meus-anuncios/${listing.id}/editar`} className={styles.rowTitle}>{listing.name}</Link>
           <span className={styles.rowSub}>{label} · {placeOf(listing)}</span>
           {listing.status === "REJECTED" && <span className={styles.rowReject}><CircleAlert size={13} aria-hidden="true" />{listing.rejectReason?.trim() || "Motivo não informado"}</span>}
         </div>
@@ -464,7 +464,7 @@ export function MyListingsView({ listings, isAgency }: { listings: OwnedListing[
           {isAgency && (
             <Link href="/anuncios/importar" className={styles.btnSecondary}><Upload size={16} aria-hidden="true" />Importar em lote</Link>
           )}
-          <Link href="/anuncios/novo" className={styles.btnPrimary}><Plus size={16} aria-hidden="true" />Anunciar imóvel</Link>
+          <Link href="/meus-anuncios/novo" className={styles.btnPrimary}><Plus size={16} aria-hidden="true" />Anunciar imóvel</Link>
         </div>
       </header>
 
@@ -479,7 +479,7 @@ export function MyListingsView({ listings, isAgency }: { listings: OwnedListing[
             <li><span>2</span><div><strong>Capriche nas fotos</strong><p>Fotos claras atraem mais interessados.</p></div></li>
             <li><span>3</span><div><strong>Acompanhe por aqui</strong><p>Visualizações, contatos e ajustes rápidos.</p></div></li>
           </ol>
-          <Link href="/anuncios/novo" className={styles.btnPrimary}><Plus size={16} aria-hidden="true" />Anunciar meu primeiro imóvel</Link>
+          <Link href="/meus-anuncios/novo" className={styles.btnPrimary}><Plus size={16} aria-hidden="true" />Anunciar meu primeiro imóvel</Link>
         </section>
       ) : (
         <>
@@ -525,7 +525,7 @@ export function MyListingsView({ listings, isAgency }: { listings: OwnedListing[
                       <span>{l.status === "REJECTED" ? `Rejeitado: ${l.rejectReason?.trim() || "motivo não informado"}` : "Rascunho: ainda não aparece na busca."}</span>
                     </div>
                     {l.status === "REJECTED" ? (
-                      <Link href={`/anuncios/${l.id}/editar`} className={`${styles.btnSecondary} ${styles.btnSmall}`}>Corrigir</Link>
+                      <Link href={`/meus-anuncios/${l.id}/editar`} className={`${styles.btnSecondary} ${styles.btnSmall}`}>Corrigir</Link>
                     ) : (
                       <ActionButton action={publishListingAction} listingId={l.id} className={`${styles.btnSecondary} ${styles.btnSmall}`} pendingLabel="Publicando…" successText={`“${l.name}” foi enviado para publicação.`} notify={notify}>
                         <Send size={14} aria-hidden="true" />Publicar

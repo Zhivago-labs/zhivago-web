@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { requireAuth } from "@/lib/session";
 import { getApiUrl } from "@/lib/api";
@@ -32,12 +31,6 @@ async function getMyBookings(token: string): Promise<GuestBookingData[] | null> 
 
 export default async function MinhasReservasPage() {
   const { token, user } = await requireAuth("/minhas-reservas");
-
-  // Contas do tipo Imobiliária / CNPJ acompanham reservas recebidas pelo Dashboard —
-  // exceto quando é um admin usando essa conta, mesma exceção aplicada no resto do app.
-  if (user.accountType === "AGENCY" && user.role !== "ADMIN") {
-    redirect("/dashboard");
-  }
 
   const bookings = await getMyBookings(token);
 
