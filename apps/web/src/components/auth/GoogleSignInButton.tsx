@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { FirebaseError } from "firebase/app";
 import { getGoogleIdToken, isFirebaseConfigured } from "@/lib/firebase-client";
 import { firebaseLoginAction } from "@/lib/actions/auth";
+import { leaveTo } from "@/lib/leave-to";
 import shared from "@/components/landing/shared.module.css";
 import { FormAlert } from "./AuthFields";
 import styles from "./AuthForm.module.css";
@@ -46,6 +47,7 @@ export function GoogleSignInButton({ next, agency }: { next?: string; agency?: b
     // Em caso de sucesso a action redireciona (escolha do tipo de uso ou área da conta).
     startTransition(async () => {
       const result = await firebaseLoginAction(idToken, next, agency);
+      if (result && "redirectTo" in result) return leaveTo(result.redirectTo);
       if (result?.error) setError(result.error);
     });
   }

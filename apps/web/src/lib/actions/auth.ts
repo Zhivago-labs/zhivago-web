@@ -5,10 +5,13 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getApiUrl } from "@/lib/api";
 import { TOKEN_COOKIE } from "@/lib/session";
+import { homeHref } from "@/lib/workspace";
 import { requestToJoin } from "@/lib/actions/join-requests";
 
 /** `field`: campo do formulário a que o erro se refere, quando dá para saber. */
 export type AuthFormState = { error: string; field?: string } | undefined;
+/** `redirectTo`: deu certo; a tela segue para lá com `leaveTo` (lib/leave-to.ts explica por quê). */
+export type SignInResult = AuthFormState | { redirectTo: string };
 
 async function setAuthCookie(token: string): Promise<void> {
   const cookieStore = await cookies();
@@ -39,7 +42,7 @@ function extractErrorField(data: unknown): string | undefined {
 export async function loginAction(
   _prevState: AuthFormState,
   formData: FormData
-): Promise<AuthFormState> {
+): Promise<SignInResult> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
 
@@ -68,13 +71,13 @@ export async function loginAction(
   }
 
   await setAuthCookie(token);
-  redirect(safeRedirectTarget(formData.get("next"), isAgencyAccount ? "/dashboard" : "/imoveis"));
+  return { redirectTo: safeRedirectTarget(formData.get("next"), await homeHref({ accountType: isAgencyAccount ? "AGENCY" : "INDIVIDUAL", role: "USER" }, token)) };
 }
 
 export async function registerAction(
   _prevState: AuthFormState,
   formData: FormData
-): Promise<AuthFormState> {
+): Promise<SignInResult> {
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
@@ -124,7 +127,7 @@ export async function registerAction(
   }
 
   await setAuthCookie(token);
-  redirect(safeRedirectTarget(formData.get("next"), accountType === "AGENCY" ? "/dashboard" : "/imoveis"));
+  return { redirectTo: safeRedirectTarget(formData.get("next"), await homeHref({ accountType, role: "USER" }, token)) };
 }
 
 /**
@@ -132,7 +135,7 @@ export async function registerAction(
  * Conta nova cai na escolha do tipo de uso (/boas-vindas), já no perfil marcado no cadastro (`agency`);
  * conta existente segue a regra normal.
  */
-export async function firebaseLoginAction(idToken: string, next?: string, agency?: boolean): Promise<AuthFormState> {
+export async function firebaseLoginAction(idToken: string, next?: string, agency?: boolean): Promise<SignInResult> {
   if (!idToken) {
     return { error: "Não foi possível entrar com o Google. Tente novamente." };
   }
@@ -164,16 +167,16 @@ export async function firebaseLoginAction(idToken: string, next?: string, agency
     if (agency) params.set("tipo", "imobiliaria");
     if (target) params.set("next", target);
     const query = params.toString();
-    redirect(query ? `/boas-vindas?${query}` : "/boas-vindas");
+    return { redirectTo: query ? `/boas-vindas?${query}` : "/boas-vindas" };
   }
-  redirect(target || (isAgencyAccount ? "/dashboard" : "/imoveis"));
+  return { redirectTo: target || (await homeHref({ accountType: isAgencyAccount ? "AGENCY" : "INDIVIDUAL", role: "USER" }, token)) };
 }
 
 /** Escolha do tipo de uso (pessoal ou imobiliária) de quem entrou pela 1ª vez com o Google. */
 export async function completeOnboardingAction(
   _prevState: AuthFormState,
   formData: FormData
-): Promise<AuthFormState> {
+): Promise<SignInResult> {
   const accountType = formData.get("accountType") === "AGENCY" ? "AGENCY" : "INDIVIDUAL";
 
   // Corretor com código de convite: não cria imobiliária. O servidor registra o pedido (o dono
@@ -214,7 +217,7 @@ export async function completeOnboardingAction(
     return { error: "Não foi possível conectar ao servidor. Tente novamente." };
   }
 
-  redirect(safeRedirectTarget(formData.get("next"), accountType === "AGENCY" ? "/dashboard" : "/imoveis"));
+  return { redirectTo: safeRedirectTarget(formData.get("next"), await homeHref({ accountType, role: "USER" }, token)) };
 }
 
 export async function logoutAction(): Promise<void> {

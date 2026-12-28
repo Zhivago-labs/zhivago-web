@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { registerAction } from "@/lib/actions/auth";
+import { leaveTo } from "@/lib/leave-to";
 import { isValidEmail } from "@/lib/auth-validation";
 import shared from "@/components/landing/shared.module.css";
 import { AgencyFields, agencyErrors } from "./AgencyFields";
@@ -62,6 +63,7 @@ export function RegisterForm({ next, initialType = "INDIVIDUAL" }: { next?: stri
     },
     submit: async (data) => {
       const result = await registerAction(undefined, data);
+      if (result && "redirectTo" in result) return leaveTo(result.redirectTo);
       if (!result?.error) return;
       const { error, field } = result;
       if (field === "email") {

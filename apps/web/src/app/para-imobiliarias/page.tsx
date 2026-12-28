@@ -10,7 +10,8 @@ import { BUSINESS_FAQ } from "@/components/landing/business/business-faq";
 import { FaqSection } from "@/components/landing/FaqSection";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { fraunces, inter } from "@/components/landing/fonts";
-import { getSessionUser } from "@/lib/session";
+import { getSessionUser, getToken } from "@/lib/session";
+import { homeHref } from "@/lib/workspace";
 import rootStyles from "../page.module.css";
 
 export const metadata: Metadata = {
@@ -23,7 +24,7 @@ export default async function ParaImobiliariasPage() {
   // Diferente da home, esta página não redireciona quem já entrou: só troca "Entrar" pelo caminho da conta.
   const user = await getSessionUser();
   const account = user
-    ? user.accountType === "AGENCY" && user.role !== "ADMIN" ? { href: "/dashboard", label: "Meu painel" } : { href: "/imoveis", label: "Ver imóveis" }
+    ? user.accountType === "AGENCY" && user.role !== "ADMIN" ? { href: await homeHref(user, await getToken()), label: "Meu painel" } : { href: "/imoveis", label: "Ver imóveis" }
     : undefined;
 
   return (

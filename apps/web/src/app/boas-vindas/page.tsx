@@ -2,7 +2,8 @@ import { safeRedirectTarget } from "@/lib/safe-redirect";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { OnboardingForm } from "@/components/auth/OnboardingForm";
-import { getSessionUserStrict } from "@/lib/session";
+import { getSessionUserStrict, getToken } from "@/lib/session";
+import { homeHref } from "@/lib/workspace";
 
 export const metadata: Metadata = {
   title: "Boas-vindas",
@@ -23,8 +24,7 @@ export default async function WelcomePage({ searchParams }: Props) {
     redirect(`/login?next=${encodeURIComponent(query ? `/boas-vindas?${query}` : "/boas-vindas")}`);
   }
   if (user.onboardingCompleted) {
-    const isAgencyAccount = user.accountType === "AGENCY" && user.role !== "ADMIN";
-    redirect(safeRedirectTarget(next, isAgencyAccount ? "/dashboard" : "/imoveis"));
+    redirect(safeRedirectTarget(next, await homeHref(user, await getToken())));
   }
 
   const safeNext = safeRedirectTarget(next, "") || undefined;

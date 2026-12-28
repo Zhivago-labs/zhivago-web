@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCatalogHome, type CatalogHome } from "@/lib/catalog";
 import { getHomeCollections } from "@/lib/home-collections";
-import { getSessionUser } from "@/lib/session";
+import { getSessionUser, getToken } from "@/lib/session";
+import { homeHref } from "@/lib/workspace";
 import { LandingNav } from "@/components/landing/LandingNav";
 import { HomeHero } from "@/components/landing/HomeHero";
 import { FeaturedListingsSection } from "@/components/landing/FeaturedListingsSection";
@@ -32,8 +33,7 @@ export default async function LandingPage() {
 
   if (user) {
     if (!user.onboardingCompleted) redirect("/boas-vindas");
-    const isAgencyAccount = user.accountType === "AGENCY" && user.role !== "ADMIN";
-    redirect(isAgencyAccount ? "/dashboard" : "/imoveis");
+    redirect(await homeHref(user, await getToken()));
   }
 
   // Resumo calculado na API (destaques com foto, contagens e fotos por modalidade e cidade,

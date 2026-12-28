@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { loginAction } from "@/lib/actions/auth";
+import { leaveTo } from "@/lib/leave-to";
 import { isValidEmail } from "@/lib/auth-validation";
 import { FormAlert, PasswordField, SubmitButton, TextField, useAuthForm } from "./AuthFields";
 import { GoogleSignInButton } from "./GoogleSignInButton";
@@ -16,6 +17,7 @@ export function LoginForm({ next }: { next?: string }) {
     // Em caso de sucesso a action redireciona (destino pedido em `next` ou a área do perfil).
     submit: async (data) => {
       const result = await loginAction(undefined, data);
+      if (result && "redirectTo" in result) return leaveTo(result.redirectTo);
       if (result?.error) setAlert(result.error);
     },
   });

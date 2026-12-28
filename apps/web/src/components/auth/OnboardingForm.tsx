@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { completeOnboardingAction, logoutAction } from "@/lib/actions/auth";
+import { leaveTo } from "@/lib/leave-to";
 import { AgencyFields, agencyErrors } from "./AgencyFields";
 import { AuthLayout } from "./AuthLayout";
 import { ChoiceGroup, FormAlert, SubmitButton, TextField, useAuthForm } from "./AuthFields";
@@ -39,6 +40,7 @@ export function OnboardingForm({ firstName, next, inviteCode, initialUsage = "IN
     },
     submit: async (data) => {
       const result = await completeOnboardingAction(undefined, data);
+      if (result && "redirectTo" in result) return leaveTo(result.redirectTo);
       if (!result?.error) return;
       if (result.field && ["companyName", "document", "creci"].includes(result.field)) setErrors({ [result.field]: result.error });
       else setAlert(result.error);
