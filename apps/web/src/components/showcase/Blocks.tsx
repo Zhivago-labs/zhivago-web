@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { MapEmbed } from "@/components/listing/MapEmbed";
 import { OpenNewWindow, Star } from "@/components/icons";
+import { photoPreview } from "@/lib/images";
 import type { SectionType, SocialNetwork, ViewBlock } from "@/lib/showcase-api";
 import { LeadForm } from "./LeadForm";
 import { ShowcaseListings } from "./ShowcaseListings";
@@ -15,8 +16,9 @@ const NETWORKS: Record<SocialNetwork, string> = { instagram: "Instagram", facebo
 export const blockAnchor = (block: { id: string; type: string }) => (block.type === "form" ? "encontre-meu-imovel" : `secao-${block.id}`);
 
 /** Conteúdo dos blocos adicionados pela imobiliária. Todo texto é exibido como texto puro. */
-export function ContentBlock({ block, headingId, organizationId, basePath, ctaHref, onWhatsApp }: {
+export function ContentBlock({ block, previews, headingId, organizationId, basePath, ctaHref, onWhatsApp }: {
   block: ContentViewBlock;
+  previews?: Record<string, string>;
   headingId: string;
   organizationId: string;
   basePath?: string;
@@ -30,7 +32,7 @@ export function ContentBlock({ block, headingId, organizationId, basePath, ctaHr
       const external = block.cta?.target === "url" || block.cta?.target === "whatsapp";
       return (
         <div className={`${styles.banner} ${block.imageUrl ? styles.bannerPhoto : ""}`}>
-          {block.imageUrl && <Image unoptimized loading="lazy" src={block.imageUrl} alt="" width={1600} height={600} />}
+          {block.imageUrl && <Image unoptimized loading="lazy" src={block.imageUrl} alt="" width={1600} height={600} style={photoPreview(previews?.[block.imageUrl])} />}
           <div>
             {heading}
             {block.text && <p>{block.text}</p>}
@@ -46,7 +48,7 @@ export function ContentBlock({ block, headingId, organizationId, basePath, ctaHr
       return <>{heading}<ul className={styles.gallery}>{block.items.map((item, index) => (
         <li key={index}><figure>
           <div className={styles.media}>{item.kind === "image"
-            ? <Image unoptimized loading="lazy" src={item.url} alt={item.caption || `Foto ${index + 1} da galeria`} width={800} height={600} />
+            ? <Image unoptimized loading="lazy" src={item.url} alt={item.caption || `Foto ${index + 1} da galeria`} width={800} height={600} style={photoPreview(previews?.[item.url])} />
             : <YoutubePlayer key={item.youtubeId} id={item.youtubeId} label={item.caption || `Vídeo ${index + 1} da galeria`} />}</div>
           {item.caption && <figcaption>{item.caption}</figcaption>}
         </figure></li>

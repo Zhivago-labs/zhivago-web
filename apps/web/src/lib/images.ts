@@ -30,16 +30,18 @@ export function thumbnailImgProps(url: string | undefined, fallback = "/placehol
  * com a página, antes de qualquer download. `sharper` é uma versão melhor que talvez já esteja no
  * cache (a miniatura, em quem veio da lista) e cobre a prévia assim que existir.
  */
-export function photoPreview(blur: string | null | undefined, sharper?: string): CSSProperties | undefined {
+export function photoPreview(blur: string | null | undefined, sharper?: string, focus: { x: number; y: number } = { x: 50, y: 50 }): CSSProperties | undefined {
   const layers: string[] = [];
   if (sharper) layers.push(`url("${sharper.replace(/["\\\n\r]/g, encodeURIComponent)}")`);
   if (blur && /^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(blur)) {
     // O SVG suaviza a prévia de 16px; o feFuncA mantém as bordas opacas.
-    const svg = `<svg xmlns='http://www.w3.org/2000/svg'><filter id='b' color-interpolation-filters='sRGB'><feGaussianBlur stdDeviation='14'/><feComponentTransfer><feFuncA type='discrete' tableValues='1 1'/></feComponentTransfer></filter><image width='100%' height='100%' preserveAspectRatio='xMidYMid slice' filter='url(#b)' href='${blur}'/></svg>`;
+    // A prévia só alinha em 3 posições por eixo; borrada, basta para seguir o ponto focal da foto.
+    const align = (value: number) => (value < 33 ? "Min" : value > 66 ? "Max" : "Mid");
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg'><filter id='b' color-interpolation-filters='sRGB'><feGaussianBlur stdDeviation='14'/><feComponentTransfer><feFuncA type='discrete' tableValues='1 1'/></feComponentTransfer></filter><image width='100%' height='100%' preserveAspectRatio='x${align(focus.x)}Y${align(focus.y)} slice' filter='url(#b)' href='${blur}'/></svg>`;
     layers.push(`url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
   }
   if (layers.length === 0) return undefined;
-  return { backgroundImage: layers.join(", "), backgroundSize: "cover", backgroundPosition: "center" };
+  return { backgroundImage: layers.join(", "), backgroundSize: "cover", backgroundPosition: `${focus.x}% ${focus.y}%` };
 }
 
 /**

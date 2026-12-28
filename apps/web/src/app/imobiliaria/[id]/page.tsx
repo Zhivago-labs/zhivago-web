@@ -4,6 +4,7 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import { MapPin, MessageCircle, Pencil } from "@/components/icons";
 import { getAgencyProfile } from "@/lib/api";
+import { photoPreview } from "@/lib/images";
 import { getSessionUser } from "@/lib/session";
 import { canEditShowcase } from "@/lib/showcase";
 import { ShowcaseTabs } from "./ShowcaseTabs";
@@ -61,7 +62,7 @@ export default async function AgencyPage({ params, searchParams }: Params & Sear
     </nav>
     <header>
       <div className={`${styles.cover} ${cover ? "" : styles.coverEmpty}`}>
-        {cover && <Image unoptimized priority src={cover} alt={`Capa de ${name}`} width={1200} height={220} className={styles.coverImage} />}
+        {cover && <Image unoptimized priority src={cover} alt={`Capa de ${name}`} width={1200} height={220} className={styles.coverImage} style={photoPreview(profile.coverBlur)} />}
       </div>
       <div className={styles.identity}>
         <div className={styles.logo}>{logo ? <Image unoptimized src={logo} alt={`Logo de ${name}`} width={104} height={104} /> : <span aria-label={name}>{initials}</span>}</div>

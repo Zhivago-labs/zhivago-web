@@ -97,7 +97,7 @@ export function ShowcaseView({
       <header id={SECTION_ANCHORS.hero} className={styles.hero} {...mark(hero)}>
         {cover ? (
           <div className={`${styles.cover} ${overlayText ? styles.coverWithText : ""}`}>
-            <CoverMedia look={look} name={name} alt={overlayText ? "" : `Capa de ${name}`} preview={preview} />
+            <CoverMedia look={look} previews={view.previews} name={name} alt={overlayText ? "" : `Capa de ${name}`} preview={preview} />
             {overlayText && <div className={styles.coverOverlay}>{heading}</div>}
           </div>
         ) : (
@@ -137,7 +137,7 @@ export function ShowcaseView({
         if (type === "hero") return null;
         if (!isCoreSection(type)) return (
           <section key={block.id} id={blockAnchor(block)} className={styles.section} {...mark(block)} aria-labelledby={(block as ContentViewBlock).title ? `sc-${block.id}` : undefined}>
-            <ContentBlock block={block as ContentViewBlock} headingId={`sc-${block.id}`} organizationId={org.id} basePath={basePath} onWhatsApp={onWhatsApp}
+            <ContentBlock block={block as ContentViewBlock} previews={view.previews} headingId={`sc-${block.id}`} organizationId={org.id} basePath={basePath} onWhatsApp={onWhatsApp}
               ctaHref={(cta) => cta.target === "url" ? cta.url : cta.target === "whatsapp" ? whatsapp : cta.target === "form" ? "#encontre-meu-imovel" : `#${SECTION_ANCHORS[cta.target]}`} />
           </section>
         );

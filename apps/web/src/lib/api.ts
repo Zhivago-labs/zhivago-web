@@ -63,6 +63,8 @@ export interface AgencyProfile {
   } | null;
   listings: Listing[];
   reviews: AgencyProfileReview[];
+  /** Prévia borrada (data URI) da capa. */
+  coverBlur?: string | null;
 }
 
 export async function getAgencyProfile(id: string): Promise<AgencyProfile | null> {

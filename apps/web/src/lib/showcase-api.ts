@@ -137,6 +137,8 @@ export interface ShowcaseView {
   };
   theme: ResolvedTheme;
   blocks: ViewBlock[];
+  /** Prévia borrada (data URI) por URL de capa, banner e galeria. Ausente em API antiga. */
+  previews?: Record<string, string>;
   seo: ShowcaseSeo;
   featured: Listing[];
   team: { name: string; avatar: string | null; role: string | null }[];
