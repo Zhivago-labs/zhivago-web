@@ -43,6 +43,7 @@
 
 .fields { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.85fr) minmax(0, 1.2fr) auto; gap: 10px; }
 .field {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -68,7 +69,9 @@
 .field select { margin-left: -4px; width: calc(100% + 8px); cursor: pointer; }
 .field input::placeholder { color: #6b7280; opacity: 1; }
 .field:hover { border-color: #a49b8c; }
-.field:focus-within { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+/* Um contorno só, no quadro do campo: cobre a borda e anula o foco rosa da página no controle interno. */
+.field:focus-within { outline: 2px solid var(--slate); outline-offset: -1px; }
+.field input:focus-visible, .field select:focus-visible { outline: none; }
 .field[data-disabled="true"] { background: #f6f2ea; border-color: var(--line); }
 .field select:disabled { color: var(--slate); opacity: 1; cursor: not-allowed; }
 .submit { min-height: 62px; white-space: nowrap; }

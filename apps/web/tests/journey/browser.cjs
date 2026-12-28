@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');const fs=require('node:fs');const pat
 module.exports=async(c,until)=>{
  const check=async(expr,msg)=>{assert(await c.eval(expr),msg);console.log('PASS',msg)};
  const wait=async(text)=>until(()=>c.eval(`document.body.innerText.toLocaleLowerCase().includes(${JSON.stringify(text)}.toLocaleLowerCase())`));
- const click=async(text)=>{await c.eval(`(()=>{const el=[...document.querySelectorAll('button,a')].find(e=>e.getClientRects().length && (e.textContent.trim()===${JSON.stringify(text)} || e.querySelector("p,[data-choice-title]")?.textContent.trim()===${JSON.stringify(text)}));if(!el)throw new Error('Missing button '+${JSON.stringify(text)});el.click()})()`);await new Promise(r=>setTimeout(r,250));};
+ const click=async(text)=>{await c.eval(`(()=>{const el=[...document.querySelectorAll('button,a')].find(e=>e.getClientRects().length && (e.textContent.trim()===${JSON.stringify(text)} || e.innerText.trim()===${JSON.stringify(text)} || e.querySelector("p,[data-choice-title]")?.textContent.trim()===${JSON.stringify(text)}));if(!el)throw new Error('Missing button '+${JSON.stringify(text)});el.click()})()`);await new Promise(r=>setTimeout(r,250));};
  const fill=async(id,value)=>{await c.eval(`(()=>{const el=document.getElementById(${JSON.stringify(id)});if(!el)throw new Error('Missing input '+${JSON.stringify(id)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)});el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));})()`);};
  await c.send('Network.clearBrowserCookies');
  await c.go('http://localhost:3100');await wait('Imóveis em destaque');

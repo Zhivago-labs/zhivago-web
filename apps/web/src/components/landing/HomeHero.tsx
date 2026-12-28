@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Search } from "@/components/icons";
+import { LocationCombobox } from "./LocationCombobox";
 import shared from "./shared.module.css";
 import styles from "./HomeHero.module.css";
 
@@ -110,21 +111,13 @@ export function HomeHero({ suggestions }: { suggestions: string[] }) {
           <div className={styles.fields}>
             <div className={styles.field}>
               <label htmlFor="home-q">Localização</label>
-              <input
+              <LocationCombobox
                 id="home-q"
                 name="q"
-                type="text"
+                label="Localização"
                 placeholder="Cidade ou bairro"
-                list={suggestions.length > 0 ? "home-locations" : undefined}
-                autoComplete="off"
+                suggestions={suggestions}
               />
-              {suggestions.length > 0 && (
-                <datalist id="home-locations">
-                  {suggestions.map((item) => (
-                    <option key={item} value={item} />
-                  ))}
-                </datalist>
-              )}
             </div>
 
             <div className={styles.field}>
