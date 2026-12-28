@@ -1,0 +1,63 @@
+.root { flex: 1; min-height: 100vh; min-height: 100svh; }
+
+.content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 0 max(20px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+}
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 68px; }
+.logo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-landing-serif), Georgia, serif;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+.logo span { color: var(--pink); }
+.back { border: 0; background: none; font: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14.5px; font-weight: 500; color: var(--slate); }
+.back:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+
+.main { flex: 1; width: 100%; max-width: 460px; margin: 0 auto; padding: 20px 0 32px; }
+.title { font-size: clamp(30px, 8.4vw, 40px); line-height: 1.08; }
+.subtitle { margin-top: 10px; font-size: 16px; line-height: 1.5; color: var(--slate); }
+
+.footer { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 24px; font-size: 14px; color: var(--slate); }
+.footer a { display: inline-flex; align-items: center; min-height: 44px; }
+.footer a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+
+.panel { display: none; }
+
+@media (min-width: 960px) {
+  .root { display: grid; grid-template-columns: minmax(0, 1fr) minmax(480px, 45%); }
+  .content { grid-column: 2; grid-row: 1; padding-inline: 40px; }
+  .top { min-height: 88px; }
+  .main { padding: clamp(16px, 5vh, 56px) 0 40px; }
+  .title { font-size: 40px; }
+
+  .panel { display: block; grid-column: 1; grid-row: 1; position: sticky; top: 0; height: 100vh; overflow: hidden; background: #4a3426; }
+  .panel img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* Escurece só o rodapé da foto, atrás da frase. */
+  .panel::after { content: ""; position: absolute; inset: 55% 0 0; background: linear-gradient(transparent, rgba(11, 16, 26, 0.72)); }
+  .phrase {
+    position: absolute;
+    left: 48px;
+    right: 48px;
+    bottom: 44px;
+    z-index: 1;
+    max-width: 14em;
+    font-family: var(--font-landing-serif), Georgia, serif;
+    font-size: clamp(34px, 3.4vw, 50px);
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    color: #ffffff;
+    text-wrap: balance;
+  }
+}

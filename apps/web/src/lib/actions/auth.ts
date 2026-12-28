@@ -7,7 +7,8 @@ import { getApiUrl } from "@/lib/api";
 import { TOKEN_COOKIE } from "@/lib/session";
 import { requestToJoin } from "@/lib/actions/join-requests";
 
-export type AuthFormState = { error: string } | undefined;
+/** `field`: campo do formulário a que o erro se refere, quando dá para saber. */
+export type AuthFormState = { error: string; field?: string } | undefined;
 
 async function setAuthCookie(token: string): Promise<void> {
   const cookieStore = await cookies();
@@ -27,6 +28,12 @@ function extractErrorMessage(data: unknown, fallback: string): string {
     if (Array.isArray(error) && error[0]?.message) return String(error[0].message);
   }
   return fallback;
+}
+
+function extractErrorField(data: unknown): string | undefined {
+  const issue = (data as { error?: { path?: unknown[] }[] } | null)?.error;
+  const field = Array.isArray(issue) ? issue[0]?.path?.[0] : undefined;
+  return typeof field === "string" ? field : undefined;
 }
 
 export async function loginAction(
@@ -108,7 +115,8 @@ export async function registerAction(
     });
     const data = await res.json();
     if (!res.ok) {
-      return { error: extractErrorMessage(data, "Erro ao cadastrar.") };
+      // 409 = e-mail já cadastrado.
+      return { error: extractErrorMessage(data, "Erro ao cadastrar."), field: res.status === 409 ? "email" : extractErrorField(data) };
     }
     token = data.token;
   } catch {
@@ -121,9 +129,10 @@ export async function registerAction(
 
 /**
  * Login/cadastro com Google: troca o ID token do Firebase (obtido no navegador) pelo JWT do backend.
- * Conta nova cai na escolha do tipo de uso (/boas-vindas); conta existente segue a regra normal.
+ * Conta nova cai na escolha do tipo de uso (/boas-vindas), já no perfil marcado no cadastro (`agency`);
+ * conta existente segue a regra normal.
  */
-export async function firebaseLoginAction(idToken: string, next?: string): Promise<AuthFormState> {
+export async function firebaseLoginAction(idToken: string, next?: string, agency?: boolean): Promise<AuthFormState> {
   if (!idToken) {
     return { error: "Não foi possível entrar com o Google. Tente novamente." };
   }
@@ -151,7 +160,11 @@ export async function firebaseLoginAction(idToken: string, next?: string): Promi
   await setAuthCookie(token);
   const target = safeRedirectTarget(next ?? null, "");
   if (needsOnboarding) {
-    redirect(target ? `/boas-vindas?next=${encodeURIComponent(target)}` : "/boas-vindas");
+    const params = new URLSearchParams();
+    if (agency) params.set("tipo", "imobiliaria");
+    if (target) params.set("next", target);
+    const query = params.toString();
+    redirect(query ? `/boas-vindas?${query}` : "/boas-vindas");
   }
   redirect(target || (isAgencyAccount ? "/dashboard" : "/imoveis"));
 }
@@ -195,7 +208,7 @@ export async function completeOnboardingAction(
     // 409 = tipo já definido (ex.: duas abas) — segue para a área da conta normalmente.
     if (!res.ok && res.status !== 409) {
       const data = await res.json().catch(() => null);
-      return { error: extractErrorMessage(data, "Não foi possível salvar sua escolha.") };
+      return { error: extractErrorMessage(data, "Não foi possível salvar sua escolha."), field: extractErrorField(data) };
     }
   } catch {
     return { error: "Não foi possível conectar ao servidor. Tente novamente." };

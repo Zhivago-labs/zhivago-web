@@ -1,220 +1,147 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { Eye, EyeOff, User, Building2 } from "@/components/icons";
 import { registerAction } from "@/lib/actions/auth";
+import { isValidEmail } from "@/lib/auth-validation";
+import shared from "@/components/landing/shared.module.css";
+import { AgencyFields, agencyErrors } from "./AgencyFields";
+import { AuthLayout } from "./AuthLayout";
+import { ChoiceGroup, FormAlert, NewPasswordFields, SubmitButton, TextField, newPasswordErrors, useAuthForm, type FieldErrors } from "./AuthFields";
 import { GoogleSignInButton } from "./GoogleSignInButton";
-import { FeedbackNotice } from "@/components/feedback/FeedbackNotice";
-import { TaxDocumentField } from "./TaxDocumentField";
 import styles from "./AuthForm.module.css";
 
-export function RegisterForm({ next, initialType = "INDIVIDUAL" }: { next?: string; initialType?: "INDIVIDUAL" | "AGENCY" }) {
-  const [state, formAction, pending] = useActionState(registerAction, undefined);
-  const [accountType, setAccountType] = useState<"INDIVIDUAL" | "AGENCY">(initialType);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  // Validação junto ao campo, enquanto digita (o servidor continua conferindo no envio).
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [passwordTouched, setPasswordTouched] = useState(false);
-  const passwordShort = password.length > 0 && password.length < 6;
-  const showPasswordError = passwordShort && passwordTouched;
-  const confirmMismatch = confirmPassword.length > 0 && confirmPassword !== password && (confirmPassword.length >= password.length || passwordTouched);
+type AccountType = "INDIVIDUAL" | "AGENCY";
+
+const PROFILES: { value: AccountType; title: string; text: string }[] = [
+  { value: "INDIVIDUAL", title: "Pessoa física", text: "Encontre, favorite e anuncie imóveis." },
+  { value: "AGENCY", title: "Imobiliária", text: "Gerencie seus imóveis, equipe, vitrine e oportunidades." },
+];
+const STEPS = ["Dados da imobiliária", "Dados de acesso"];
+const FIRST_STEP_FIELDS = ["name", "companyName", "document", "creci"];
+
+/**
+ * Pessoa física: uma etapa. Imobiliária: duas, no mesmo formulário. Os campos da outra etapa só ficam
+ * escondidos, então voltar não apaga nada; nada é enviado nem guardado antes do botão final.
+ */
+export function RegisterForm({ next, initialType = "INDIVIDUAL" }: { next?: string; initialType?: AccountType }) {
+  const [accountType, setAccountType] = useState<AccountType>(initialType);
+  const [step, setStep] = useState(1);
+  const stepTitle = useRef<HTMLHeadingElement>(null);
+  const moved = useRef(false);
+  const agency = accountType === "AGENCY";
+  const showFirst = !agency || step === 1;
+  const showAccess = !agency || step === 2;
+
+  const goTo = (target: number) => {
+    moved.current = true;
+    setStep(target);
+  };
+  useEffect(() => {
+    if (moved.current) stepTitle.current?.focus();
+  }, [step]);
+
+  const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
+
+  const { errors, setErrors, alert, setAlert, pending, formProps } = useAuthForm({
+    validate: (data) => {
+      const first: FieldErrors = {
+        ...(String(data.get("name")).trim().length < 2 ? { name: agency ? "Digite o nome do responsável." : "Digite seu nome completo." } : {}),
+        ...(agency ? agencyErrors(data) : {}),
+      };
+      if (agency && step === 1) {
+        if (Object.keys(first).length > 0) return first;
+        goTo(2);
+        return null;
+      }
+      return {
+        ...first,
+        ...(!isValidEmail(String(data.get("email"))) ? { email: "Digite um e-mail válido, como nome@email.com." } : {}),
+        ...newPasswordErrors(data, "password"),
+      };
+    },
+    submit: async (data) => {
+      const result = await registerAction(undefined, data);
+      if (!result?.error) return;
+      const { error, field } = result;
+      if (field === "email") {
+        setErrors({ email: <>{error} <Link href={loginHref}>Entrar com esta conta</Link></> });
+      } else if (field && (FIRST_STEP_FIELDS.includes(field) || field === "password")) {
+        setErrors({ [field]: error });
+        if (agency && field !== "password") goTo(1);
+      } else {
+        setAlert(error);
+      }
+    },
+  });
 
   return (
-    <form action={formAction} className={styles.form}>
-      {next && <input type="hidden" name="next" value={next} />}
+    <AuthLayout
+      panel={agency ? "agency" : "signup"}
+      title="Crie sua conta no Zhivago."
+      subtitle={showFirst ? "Escolha como você quer usar a plataforma." : undefined}
+    >
+      <form {...formProps} className={styles.form}>
+        {next && <input type="hidden" name="next" value={next} />}
 
-      {/* Hero de Marca Limpo */}
-      <div className={styles.brandHeader}>
-        <Link href="/" className={styles.logoLink} title="Ir para o início">
-          <Image
-            src="/images/system/Gemini_Generated_Image_(1).png"
-            alt="Zhivago Logo"
-            width={129}
-            height={38}
-            className={styles.brandLogo}
-            priority
-          />
-        </Link>
-        <h1 className={styles.welcomeTitle}>Crie sua conta no Zhivago</h1>
-        <p className={styles.welcomeSubtitle}>Escolha seu perfil para começar</p>
-      </div>
-
-      {/* Seleção do Tipo de Conta Estilo Airbnb Tabs */}
-      <div className={styles.airbnbTypeSelector}>
-        <button
-          type="button"
-          className={`${styles.airbnbTypeTab} ${accountType === "INDIVIDUAL" ? styles.airbnbTypeTabActive : ""}`}
-          aria-pressed={accountType === "INDIVIDUAL"}
-          onClick={() => setAccountType("INDIVIDUAL")}
-        >
-          <User size={16} />
-          <span>Pessoa Física</span>
-        </button>
-        <button
-          type="button"
-          className={`${styles.airbnbTypeTab} ${accountType === "AGENCY" ? styles.airbnbTypeTabActive : ""}`}
-          aria-pressed={accountType === "AGENCY"}
-          onClick={() => setAccountType("AGENCY")}
-        >
-          <Building2 size={16} />
-          <span>Imobiliária</span>
-        </button>
-      </div>
-      <input type="hidden" name="accountType" value={accountType} />
-
-      {/* Bloco de Inputs Agrupados Estilo Airbnb */}
-      <div className={styles.airbnbInputGroup}>
-        <div className={styles.airbnbInputField}>
-          <label htmlFor="name" className={styles.airbnbLabel}>
-            {accountType === "AGENCY" ? "Nome do Responsável" : "Nome Completo"}
-          </label>
-          <input
-            id="name"
-            name="name"
-            type="text"
-            autoComplete="name"
-            placeholder={accountType === "AGENCY" ? "Nome do gestor ou corretor" : "Como consta no seu documento"}
-            required
-            className={styles.airbnbInput}
-          />
+        <div className={styles.group} hidden={!showFirst}>
+          <ChoiceGroup name="accountType" legend="Como você quer usar o Zhivago" value={accountType} onChange={setAccountType} options={PROFILES} />
         </div>
 
-        {accountType === "AGENCY" && (
-          <>
-            <div className={styles.airbnbInputField}>
-              <label htmlFor="companyName" className={styles.airbnbLabel}>Nome Fantasia</label>
-              <input
-                id="companyName"
-                name="companyName"
-                type="text"
-                placeholder="Nome da sua imobiliária"
-                required
-                className={styles.airbnbInput}
-              />
-            </div>
-
-            <TaxDocumentField />
-
-            <div className={styles.airbnbInputField}>
-              <label htmlFor="creci" className={styles.airbnbLabel}>CRECI (opcional)</label>
-              <input
-                id="creci"
-                name="creci"
-                type="text"
-                placeholder="Registro CRECI"
-                className={styles.airbnbInput}
-              />
-            </div>
-          </>
+        {agency && (
+          <div>
+            <h2 ref={stepTitle} tabIndex={-1} className={styles.stepTitle}>
+              Etapa {step} de 2<span className={shared.srOnly}>: {STEPS[step - 1]}</span>
+            </h2>
+            <ol className={styles.steps} aria-label="Etapas do cadastro">
+              {STEPS.map((label, index) => (
+                <li key={label} aria-current={step === index + 1 ? "step" : undefined}>{label}</li>
+              ))}
+            </ol>
+          </div>
         )}
 
-        <div className={styles.airbnbInputField}>
-          <label htmlFor="email" className={styles.airbnbLabel}>E-mail de Acesso</label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            placeholder="seu@email.com"
-            required
-            className={styles.airbnbInput}
-          />
+        <div className={styles.group} hidden={!showFirst}>
+          <TextField name="name" label={agency ? "Nome do responsável" : "Nome completo"} autoComplete="name" error={errors.name} />
+          {/* Continua montado para trocar de perfil sem perder o que já foi digitado. */}
+          <div className={styles.group} hidden={!agency}>
+            <AgencyFields errors={errors} />
+          </div>
         </div>
 
-        <div className={styles.airbnbInputField}>
-          <label htmlFor="password" className={styles.airbnbLabel}>Crie uma Senha</label>
-          <div className={styles.passwordWrap}>
-            <input
-              id="password"
-              name="password"
-              type={showPassword ? "text" : "password"}
-              autoComplete="new-password"
-              placeholder="Mínimo 6 caracteres"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              onBlur={() => setPasswordTouched(true)}
-              aria-invalid={showPasswordError || undefined}
-              aria-describedby="password-hint"
-              className={styles.airbnbInput}
-            />
-            <button
-              type="button"
-              className={styles.togglePasswordBtn}
-              onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
-            >
-              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
-          </div>
-          <p id="password-hint" className={showPasswordError ? styles.fieldError : styles.fieldHint} aria-live="polite">
-            {showPasswordError ? `Senha curta: faltam ${6 - password.length} caractere${6 - password.length === 1 ? "" : "s"}.` : "Mínimo de 6 caracteres."}
+        <div className={styles.group} hidden={!showAccess}>
+          <TextField name="email" label={agency ? "E-mail de acesso" : "E-mail"} type="email" inputMode="email" autoComplete="email" error={errors.email} />
+          <NewPasswordFields name="password" label="Senha" errors={errors} />
+          <p className={styles.legal}>
+            Ao criar a conta, você aceita os{" "}
+            <a href="/termos" target="_blank" rel="noopener noreferrer">Termos de Uso</a> e a{" "}
+            <a href="/privacidade" target="_blank" rel="noopener noreferrer">Política de Privacidade</a>.
           </p>
         </div>
 
-        <div className={styles.airbnbInputField}>
-          <label htmlFor="confirmPassword" className={styles.airbnbLabel}>Confirme a Senha</label>
-          <div className={styles.passwordWrap}>
-            <input
-              id="confirmPassword"
-              name="confirmPassword"
-              type={showConfirmPassword ? "text" : "password"}
-              autoComplete="new-password"
-              placeholder="Digite a senha novamente"
-              required
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              aria-invalid={confirmMismatch || undefined}
-              aria-describedby={confirmMismatch ? "confirm-hint" : undefined}
-              className={styles.airbnbInput}
-            />
-            <button
-              type="button"
-              className={styles.togglePasswordBtn}
-              onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              aria-label={showConfirmPassword ? "Ocultar senha" : "Mostrar senha"}
-            >
-              {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
-          </div>
-          {confirmMismatch && <p id="confirm-hint" className={styles.fieldError} aria-live="polite">As senhas não conferem.</p>}
+        <FormAlert>{alert}</FormAlert>
+
+        <div className={styles.actions}>
+          <SubmitButton pending={pending} busyLabel={agency ? "Criando imobiliária…" : "Criando conta…"}>
+            {!agency ? "Concordar e criar conta" : step === 1 ? "Continuar" : "Concordar e criar imobiliária"}
+          </SubmitButton>
+          {!showFirst && (
+            <button type="button" className={`${shared.btnOutline} ${styles.secondary}`} onClick={() => goTo(1)} disabled={pending}>Voltar</button>
+          )}
         </div>
-      </div>
 
-      <p className={styles.legalDisclaimer}>
-        Ao selecionar <strong>Concordar e continuar</strong>, você aceita os{" "}
-        <a href="/termos" target="_blank" rel="noopener noreferrer">Termos de Uso</a> e a{" "}
-        <a href="/privacidade" target="_blank" rel="noopener noreferrer">Política de Privacidade</a>.
-      </p>
+        {showFirst && (
+          <>
+            <div className={styles.divider}>ou</div>
+            <GoogleSignInButton next={next} agency={agency} />
+            {agency && <p className={styles.legal}>Com o Google, você informa os dados da imobiliária logo depois de entrar.</p>}
+          </>
+        )}
 
-      {state?.error && <FeedbackNotice>{state.error}</FeedbackNotice>}
-
-      {/* Botão Coral Airbnb */}
-      <button type="submit" className={styles.airbnbButton} disabled={pending}>
-        <span>{pending ? "Criando conta…" : "Concordar e continuar"}</span>
-      </button>
-
-      <div className={styles.dividerRow}>
-        <span className={styles.dividerLine} />
-        <span className={styles.dividerText}>ou</span>
-        <span className={styles.dividerLine} />
-      </div>
-
-      <div className={styles.socialButtons}>
-        <GoogleSignInButton next={next} />
-      </div>
-
-      <div className={styles.footerRow}>
-        <span>Já possui uma conta?</span>{" "}
-        <Link href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"} className={styles.airbnbLink}>
-          Fazer login
-        </Link>
-      </div>
-    </form>
+        <p className={styles.switch}>
+          Já tem uma conta? <Link href={loginHref}>Entrar</Link>
+        </p>
+      </form>
+    </AuthLayout>
   );
 }

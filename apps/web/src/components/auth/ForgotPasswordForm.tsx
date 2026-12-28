@@ -1,82 +1,63 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { getPublicApiUrl } from "@/lib/public-api";
-import { useRouter } from "next/navigation";
-import { FeedbackNotice } from "@/components/feedback/FeedbackNotice";
+import { isValidEmail } from "@/lib/auth-validation";
+import shared from "@/components/landing/shared.module.css";
+import { AuthLayout } from "./AuthLayout";
+import { FormAlert, SubmitButton, TextField, useAuthForm } from "./AuthFields";
 import styles from "./AuthForm.module.css";
 
 export function ForgotPasswordForm() {
-  const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim()) {
-      setError("Informe o e-mail cadastrado.");
-      return;
-    }
-
-    setPending(true);
-    setError(null);
-    setSuccess(null);
-
-    try {
-      const res = await fetch(`${getPublicApiUrl()}/auth/forgot-password`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim().toLowerCase() }),
-      });
-
-      const data = await res.json().catch(() => null);
-
-      if (!res.ok) {
-        setError(data?.error ?? data?.message ?? "Não foi possível enviar o código.");
-        return;
+  const { errors, alert, setAlert, pending, formProps } = useAuthForm({
+    validate: (data) => (!isValidEmail(String(data.get("email"))) ? { email: "Digite um e-mail válido, como nome@email.com." } : {}),
+    submit: async (data) => {
+      const email = String(data.get("email")).trim().toLowerCase();
+      try {
+        const res = await fetch(`${getPublicApiUrl()}/auth/forgot-password`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+        if (res.ok) setSentTo(email);
+        else setAlert(res.status === 429 ? "Muitos pedidos seguidos. Aguarde 15 minutos e tente de novo." : "Não foi possível enviar as instruções. Tente novamente.");
+      } catch {
+        setAlert("Não foi possível conectar ao servidor. Tente novamente.");
       }
+    },
+  });
 
-      setSuccess("Código de 6 dígitos enviado! Se o e-mail estiver cadastrado, você receberá as instruções em instantes.");
-      
-      setTimeout(() => {
-        router.push(`/redefinir-senha?email=${encodeURIComponent(email.trim().toLowerCase())}`);
-      }, 1500);
-    } catch {
-      setError("Erro na conexão de rede. Tente novamente.");
-    } finally {
-      setPending(false);
-    }
-  };
+  if (sentTo) {
+    return (
+      <AuthLayout title="Confira seu e-mail">
+        {/* Mesma resposta exista ou não a conta: não revela quem é cadastrado. */}
+        <div className={styles.done}>
+          <p role="status">
+            Se houver uma conta com <strong>{sentTo}</strong>, você receberá um código de 6 dígitos para criar uma nova senha.
+          </p>
+          <ul>
+            <li>O código vale por 15 minutos.</li>
+            <li>Não chegou? Veja também a caixa de spam.</li>
+          </ul>
+          <Link href={`/redefinir-senha?email=${encodeURIComponent(sentTo)}`} className={shared.btnPink}>Digitar o código</Link>
+          <button type="button" className={`${shared.btnOutline} ${styles.secondary}`} onClick={() => setSentTo(null)}>Usar outro e-mail</button>
+          <p className={styles.switch}><Link href="/login">Voltar para o login</Link></p>
+        </div>
+      </AuthLayout>
+    );
+  }
 
   return (
-    <form onSubmit={handleSubmit} className={styles.form}>
-      <div className={styles.airbnbInputGroup}>
-        <div className={styles.airbnbInputField}>
-          <label htmlFor="email" className={styles.airbnbLabel}>E-mail Cadastrado</label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            placeholder="seu@email.com"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className={styles.airbnbInput}
-          />
-        </div>
-      </div>
-
-      {error && <FeedbackNotice>{error}</FeedbackNotice>}
-      {success && (
-        <FeedbackNotice kind="success">{success}</FeedbackNotice>
-      )}
-
-      <button type="submit" className={styles.airbnbButton} disabled={pending}>
-        <span>{pending ? "Enviando código…" : "Enviar Código de Recuperação"}</span>
-      </button>
-    </form>
+    <AuthLayout title="Recupere sua senha" subtitle="Informe o e-mail da sua conta. Enviaremos um código para você criar uma nova senha.">
+      <form {...formProps} className={styles.form}>
+        <TextField name="email" label="E-mail" type="email" inputMode="email" autoComplete="email" error={errors.email} />
+        <FormAlert>{alert}</FormAlert>
+        <SubmitButton pending={pending} busyLabel="Enviando…">Enviar instruções</SubmitButton>
+        <p className={styles.switch}><Link href="/login">Voltar para o login</Link></p>
+      </form>
+    </AuthLayout>
   );
 }

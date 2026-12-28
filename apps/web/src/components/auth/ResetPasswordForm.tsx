@@ -2,137 +2,74 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CheckCircle2 } from "@/components/icons";
 import { getPublicApiUrl } from "@/lib/public-api";
-import { FeedbackNotice } from "@/components/feedback/FeedbackNotice";
+import { isValidEmail } from "@/lib/auth-validation";
+import shared from "@/components/landing/shared.module.css";
+import { AuthLayout } from "./AuthLayout";
+import { FormAlert, NewPasswordFields, SubmitButton, TextField, newPasswordErrors, useAuthForm } from "./AuthFields";
 import styles from "./AuthForm.module.css";
 
 export function ResetPasswordForm({ initialEmail }: { initialEmail?: string }) {
-  const [email, setEmail] = useState(initialEmail ?? "");
-  const [token, setToken] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim() || !token.trim() || !newPassword) {
-      setError("Preencha todos os campos.");
-      return;
-    }
-    if (!/^\d{6}$/.test(token)) {
-      setError("O código de verificação deve possuir exatamente 6 dígitos.");
-      return;
-    }
-    if (newPassword.length < 6) {
-      setError("A nova senha deve ter no mínimo 6 caracteres.");
-      return;
-    }
-
-    setPending(true);
-    setError(null);
-
-    try {
-      const res = await fetch(`${getPublicApiUrl()}/auth/reset-password`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: email.trim().toLowerCase(),
-          token: token.trim(),
-          newPassword,
-        }),
-      });
-
-      const data = await res.json().catch(() => null);
-
-      if (!res.ok) {
-        setError(data?.error ?? data?.message ?? "Código inválido ou expirado.");
-        return;
+  const { errors, setErrors, alert, setAlert, pending, formProps } = useAuthForm({
+    validate: (data) => ({
+      ...(!isValidEmail(String(data.get("email"))) ? { email: "Digite um e-mail válido, como nome@email.com." } : {}),
+      ...(!/^\d{6}$/.test(String(data.get("token"))) ? { token: "Digite os 6 números do código." } : {}),
+      ...newPasswordErrors(data, "newPassword"),
+    }),
+    submit: async (data) => {
+      try {
+        const res = await fetch(`${getPublicApiUrl()}/auth/reset-password`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: String(data.get("email")).trim().toLowerCase(),
+            token: data.get("token"),
+            newPassword: data.get("newPassword"),
+          }),
+        });
+        if (res.ok) setSuccess(true);
+        // A API dá a mesma resposta para código errado, vencido ou já usado.
+        else if (res.status === 400) setErrors({ token: <>Código incorreto, vencido ou já usado. <Link href="/esqueci-senha">Pedir outro código</Link></> });
+        else if (res.status === 429) setAlert("Muitas tentativas. Por segurança, aguarde 1 hora antes de pedir outro código.");
+        else setAlert("Não foi possível redefinir a senha. Tente novamente.");
+      } catch {
+        setAlert("Não foi possível conectar ao servidor. Tente novamente.");
       }
-
-      setSuccess(true);
-    } catch {
-      setError("Erro na conexão de rede. Tente novamente.");
-    } finally {
-      setPending(false);
-    }
-  };
+    },
+  });
 
   if (success) {
     return (
-      <div className={styles.successContainer}>
-        <div className={styles.successIconCircle}>
-          <CheckCircle2 size={36} />
+      <AuthLayout title="Senha redefinida">
+        <div className={styles.done}>
+          <p role="status">Pronto. Entre com a sua nova senha. Por segurança, as sessões abertas em outros aparelhos foram encerradas.</p>
+          <Link href="/login" className={shared.btnPink}>Ir para o login</Link>
         </div>
-        <h2 className={styles.welcomeTitle}>Senha Redefinida!</h2>
-        <p className={styles.welcomeSubtitle}>
-          Sua senha foi redefinida com sucesso. Você já pode acessar sua conta com a nova senha criada.
-        </p>
-        <Link href="/login" className={styles.airbnbButton} style={{ textDecoration: "none", marginTop: "16px" }}>
-          Fazer Login Agora
-        </Link>
-      </div>
+      </AuthLayout>
     );
   }
 
   return (
-    <form onSubmit={handleSubmit} className={styles.form}>
-      <div className={styles.airbnbInputGroup}>
-        <div className={styles.airbnbInputField}>
-          <label className={styles.airbnbLabel} htmlFor="email">E-mail</label>
-          <input
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            placeholder="seu@email.com"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className={styles.airbnbInput}
-          />
-        </div>
-
-        <div className={styles.airbnbInputField}>
-          <label className={styles.airbnbLabel} htmlFor="token">Código de 6 dígitos</label>
-          <input
-            id="token"
-            name="token"
-            type="text"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="\d{6}"
-            placeholder="000000"
-            required
-            value={token}
-            // Só dígitos: colar "123 456" ou "123-456" do e-mail vira "123456" (sem maxLength, que cortaria a colagem antes).
-            onChange={(e) => setToken(e.target.value.replace(/\D/g, "").slice(0, 6))}
-            className={styles.airbnbInput}
-          />
-        </div>
-
-        <div className={styles.airbnbInputField}>
-          <label className={styles.airbnbLabel} htmlFor="newPassword">Nova Senha</label>
-          <input
-            id="newPassword"
-            name="newPassword"
-            type="password"
-            placeholder="No mínimo 6 caracteres"
-            required
-            minLength={6}
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            className={styles.airbnbInput}
-          />
-        </div>
-      </div>
-
-      {error && <FeedbackNotice>{error}</FeedbackNotice>}
-
-      <button type="submit" className={styles.airbnbButton} disabled={pending}>
-        <span>{pending ? "Redefinindo…" : "Criar Nova Senha"}</span>
-      </button>
-    </form>
+    <AuthLayout title="Crie uma nova senha" subtitle="Digite o código de 6 dígitos que enviamos para o seu e-mail.">
+      <form {...formProps} className={styles.form}>
+        <TextField name="email" label="E-mail" type="email" inputMode="email" autoComplete="email" defaultValue={initialEmail} error={errors.email} />
+        <TextField
+          name="token"
+          label="Código de 6 dígitos"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          className={styles.codeInput}
+          // Só dígitos: colar "123 456" ou "123-456" do e-mail vira "123456".
+          onChange={(event) => { event.target.value = event.target.value.replace(/\D/g, "").slice(0, 6); }}
+          error={errors.token}
+        />
+        <NewPasswordFields name="newPassword" label="Nova senha" errors={errors} />
+        <FormAlert>{alert}</FormAlert>
+        <SubmitButton pending={pending} busyLabel="Salvando…">Salvar nova senha</SubmitButton>
+        <p className={styles.switch}><Link href="/login">Voltar para o login</Link></p>
+      </form>
+    </AuthLayout>
   );
 }

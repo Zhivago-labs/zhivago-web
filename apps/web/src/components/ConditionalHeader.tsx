@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 
 // "/" e "/para-imobiliarias" têm seu próprio nav (LandingNav) — mostrar o SiteHeader do app por cima duplicaria a navegação.
-const HIDDEN_ROUTES = ["/", "/para-imobiliarias", "/login", "/cadastro", "/esqueci-senha", "/redefinir-senha"];
+const HIDDEN_ROUTES = ["/", "/para-imobiliarias", "/login", "/cadastro", "/esqueci-senha", "/redefinir-senha", "/boas-vindas"];
 
 export function ConditionalHeader({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

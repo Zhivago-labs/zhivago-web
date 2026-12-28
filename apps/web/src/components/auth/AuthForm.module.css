@@ -1,469 +1,113 @@
-.form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+/* Formulários de acesso (dentro de AuthLayout). Botões principais vêm de landing/shared.module.css. */
+.form { display: flex; flex-direction: column; gap: 18px; margin-top: 28px; }
+.group { display: flex; flex-direction: column; gap: 18px; min-width: 0; border: 0; }
+.group[hidden] { display: none; }
+
+/* ── Campos ── */
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.label { font-size: 14.5px; font-weight: 600; line-height: 1.4; color: var(--ink); }
+.optional { font-weight: 400; color: var(--slate); }
+.control { position: relative; }
+.input {
+  display: block;
   width: 100%;
-}
-
-/* ─── BRAND HEADER ──────────────────────────────────────────────────────── */
-
-.brandHeader {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  margin-bottom: 4px;
-}
-
-.logoLink {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 12px;
-  transition: opacity 0.15s ease;
-}
-
-.logoLink:hover {
-  opacity: 0.85;
-}
-
-.brandLogo {
-  height: 34px;
-  width: auto;
-  object-fit: contain;
-}
-
-.welcomeTitle {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--foreground, #0f172a);
-  letter-spacing: -0.02em;
-  margin: 0 0 4px;
-}
-
-.welcomeSubtitle {
-  font-size: 13.5px;
-  font-weight: 400;
-  color: var(--muted, #64748b);
-  margin: 0;
-}
-
-/* ─── BLOCO DE INPUTS AGRUPADOS ─────────────────────────────────────────── */
-
-.airbnbInputGroup {
-  border: 1px solid #cbd5e1;
-  border-radius: var(--radius-sm, 6px);
-  overflow: hidden;
-  background: #ffffff;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.airbnbInputGroup:focus-within {
-  border-color: #0f172a;
-  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.08);
-}
-
-.airbnbInputField {
-  padding: 8px 12px;
-  border-bottom: 1px solid #e2e8f0;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  background: #ffffff;
-}
-
-.airbnbInputField:last-child {
-  border-bottom: none;
-}
-
-.airbnbLabelRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.airbnbLabel {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--muted, #64748b);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 2px;
-}
-
-.airbnbInput {
-  border: none;
-  outline: none;
-  background: transparent;
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--foreground, #0f172a);
-  font-family: inherit;
-  width: 100%;
-  padding: 2px 0;
-}
-
-.airbnbInput::placeholder {
-  color: #94a3b8;
-  font-weight: 400;
-}
-
-.passwordWrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.togglePasswordBtn {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  background: transparent;
-  border: none;
-  color: var(--muted, #64748b);
-  cursor: pointer;
-  padding: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: color 0.15s ease;
-}
-
-.togglePasswordBtn:hover {
-  color: var(--foreground, #0f172a);
-}
-
-.forgotPasswordRow {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: -4px;
-}
-
-.forgotLink {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--muted, #64748b);
-  text-decoration: none;
-  transition: color 0.15s ease;
-}
-
-.forgotLink:hover {
-  color: var(--foreground, #0f172a);
-  text-decoration: underline;
-}
-
-/* ─── SELETOR DE TIPO DE CONTA ─────────────────────────────────────────── */
-
-.airbnbTypeSelector {
-  display: flex;
-  gap: 4px;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  padding: 3px;
-  border-radius: var(--radius-sm, 6px);
-}
-
-.airbnbTypeTab {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border-radius: var(--radius-xs, 4px);
-  border: none;
-  background: transparent;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--muted, #64748b);
-  cursor: pointer;
-  transition: all 0.15s ease;
-  font-family: inherit;
-}
-
-.airbnbTypeTab:hover {
-  color: var(--foreground, #0f172a);
-}
-
-.airbnbTypeTabActive {
-  background: #ffffff;
-  color: var(--foreground, #0f172a);
-  font-weight: 600;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-}
-
-/* ─── MENSAGENS ─────────────────────────────────────────────────────────── */
-
-.legalDisclaimer {
-  font-size: 12px;
-  color: var(--muted, #64748b);
-  line-height: 1.45;
-  margin: 0;
-  text-align: center;
-}
-
-.legalDisclaimer a {
-  color: inherit;
-  text-decoration: underline;
-  font-weight: 500;
-}
-
-.error {
-  color: #e11d48;
-  font-size: 12.5px;
-  background: #fff1f2;
-  border: 1px solid #fecdd3;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm, 6px);
-  font-weight: 500;
-  margin: 0;
-}
-
-.successBox {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #15803d;
-  font-size: 12.5px;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm, 6px);
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-.successContainer {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 8px;
-  padding: 12px 0;
-}
-
-.successIconCircle {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  color: #16a34a;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 6px;
-}
-
-/* ─── BOTÃO PRIMÁRIO ────────────────────────────────────────────────────── */
-
-.airbnbButton {
-  background: var(--button-primary-bg);
-  color: #ffffff;
-  border: none;
-  border-radius: var(--button-radius);
-  min-height: var(--button-height);
-  padding: 0 20px;
-  font-size: var(--button-font-size);
-  font-weight: var(--button-font-weight);
-  cursor: pointer;
-  transition: background 0.15s ease;
-  width: 100%;
-  font-family: inherit;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.airbnbButton:hover:not(:disabled) {
-  background: var(--button-primary-hover);
-}
-
-.airbnbButton:active:not(:disabled) {
-  background: #0f172a;
-}
-
-.airbnbButton:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.dividerRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-}
-
-.dividerLine {
-  flex: 1;
-  height: 1px;
-  background: #e2e8f0;
-}
-
-.dividerText {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--muted, #94a3b8);
-}
-
-/* ─── BOTÕES SOCIAIS ───────────────────────────────────────────────────── */
-
-.socialButtons {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.socialButton {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  height: var(--button-height);
-  border: 1px solid var(--button-secondary-border);
-  border-radius: var(--button-radius);
-  background: var(--button-secondary-bg);
-  color: var(--foreground, #0f172a);
-  font-size: var(--button-font-size);
-  font-weight: var(--button-font-weight);
-  font-family: inherit;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.socialButton:hover {
-  background: #f8fafc;
-  border-color: var(--button-secondary-hover-border);
-}
-
-.socialIcon {
-  flex-shrink: 0;
-}
-
-.footerRow {
-  text-align: center;
-  font-size: 13px;
-  color: var(--muted, #64748b);
-  font-weight: 400;
-  margin-top: 4px;
-}
-
-.airbnbLink {
-  color: var(--foreground, #0f172a);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.airbnbLink:hover {
-  color: var(--accent);
-}
-
-/* ─── ESCOLHA DO TIPO DE USO (onboarding após login com Google) ─────────── */
-
-.usageOptions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-
-.usageOption {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 14px;
-  border: 1px solid #e2e8f0;
-  border-radius: var(--radius-sm, 6px);
-  background: #ffffff;
-  color: var(--foreground, #0f172a);
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-  font-family: inherit;
-}
-
-.usageOption:hover {
-  border-color: #94a3b8;
-}
-
-.usageOptionActive {
-  border-color: var(--foreground, #0f172a);
-  box-shadow: 0 0 0 1px var(--foreground, #0f172a);
-}
-
-.usageOptionTitle {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.usageOptionText {
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--muted, #64748b);
-}
-
-/* Dentro de "Imobiliário": criar a própria imobiliária ou entrar numa com código de convite. */
-.agencyModes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 10px;
-  background: #f1f5f9;
-}
-
-.agencyMode {
-  padding: 9px 10px;
-  border: 0;
+  height: 50px;
+  padding: 0 14px;
+  border: 1px solid #918877;
   border-radius: 8px;
+  background: #ffffff;
+  font-size: 16px; /* abaixo de 16px o iOS dá zoom ao focar */
+  color: var(--ink);
+}
+.input::placeholder { color: #6b7280; opacity: 1; }
+.input:hover { border-color: var(--slate); }
+.input[aria-invalid="true"] { border-color: #b3122f; }
+/* Um contorno só: cobre a borda e substitui o anel rosa geral da página. */
+.input:focus, .input:focus-visible { outline: 2px solid var(--night); outline-offset: -1px; }
+.control .input { padding-right: 52px; }
+.toggle {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 6px;
   background: transparent;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted, #64748b);
+  color: var(--slate);
   cursor: pointer;
 }
+.toggle:hover { color: var(--ink); }
+.toggle:focus-visible { outline: 2px solid var(--night); outline-offset: -3px; }
+.codeInput { font-weight: 600; letter-spacing: 0.14em; }
+.codeInput::placeholder { font-weight: 400; }
 
-.agencyModeActive {
+.hint, .error, .ok { display: flex; align-items: flex-start; gap: 6px; font-size: 14px; line-height: 1.45; }
+.hint { color: var(--slate); }
+.error { color: #a8102f; font-weight: 500; }
+.ok { color: #17653a; }
+.hint svg, .error svg, .ok svg { flex: none; margin-top: 2px; }
+.error a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ── Avisos do formulário ── */
+.alertRegion:empty { margin-top: -18px; } /* vazia, não soma mais um espaço entre os campos e o botão */
+.alert { display: flex; gap: 10px; padding: 12px 14px; border: 1px solid #e3a9b4; border-radius: 8px; background: #fff4f5; font-size: 15px; line-height: 1.45; color: #8f0f2a; }
+.alert svg { flex: none; margin-top: 2px; }
+
+/* ── Escolha de perfil ── */
+.choices { display: grid; gap: 10px; border: 0; min-width: 0; }
+.choice {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 2px 12px;
+  padding: 13px 14px;
+  border: 1px solid #918877;
+  border-radius: 8px;
   background: #ffffff;
-  color: var(--foreground, #0f172a);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  cursor: pointer;
 }
+.choice:hover { border-color: var(--slate); }
+.choice input { grid-row: 1; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--pink); cursor: pointer; }
+.choice input:focus-visible { outline: none; }
+.choice strong { font-size: 16px; font-weight: 600; line-height: 1.4; }
+.choice small { grid-column: 2; font-size: 14.5px; line-height: 1.4; color: var(--slate); }
+.choice:has(input:checked) { border-color: var(--pink); background: var(--brand-pink-light); }
+.choice:has(input:focus-visible) { outline: 2px solid var(--night); outline-offset: 2px; }
 
-.codeInput {
-  font-size: 18px !important;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
+/* ── Etapas ── */
+.steps { display: flex; align-items: center; gap: 10px; margin-top: 4px; list-style: none; font-size: 15.5px; line-height: 1.4; color: var(--slate); }
+.steps li { display: flex; align-items: center; gap: 10px; }
+.steps li + li::before { content: ""; width: 20px; height: 1px; background: #918877; }
+.steps [aria-current] { font-weight: 600; color: var(--ink); }
+.stepTitle { font-family: inherit; font-size: 14px; font-weight: 400; letter-spacing: 0; line-height: 1.4; color: var(--slate); }
+.stepTitle:focus, .stepTitle:focus-visible { outline: none; } /* recebe foco só para o leitor de tela anunciar a etapa */
 
-.fieldHint {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--muted, #64748b);
-}
+/* ── Ações ── */
+.submit { width: 100%; }
+.submit:disabled { opacity: 0.65; cursor: progress; }
+.actions { display: flex; flex-direction: column; gap: 10px; }
+.divider { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--slate); }
+.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.secondary { width: 100%; background: #ffffff; }
+.secondary:disabled { opacity: 0.65; cursor: progress; }
+.secondary svg { flex: none; }
 
-@media (max-width: 420px) {
-  .usageOptions {
-    grid-template-columns: 1fr;
-  }
-}
+.legal, .switch { font-size: 14.5px; line-height: 1.5; color: var(--slate); }
+.switch { text-align: center; }
+.legal a, .switch a, .inlineLink { font-weight: 600; color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.inlineLink { align-self: flex-start; font-size: 14.5px; font-weight: 500; }
+.legal a:hover, .switch a:hover, .inlineLink:hover { color: var(--pink-deep); }
 
-/* Instrução persistente do campo (não some ao digitar, como o exemplo) e erro junto ao campo. */
-.fieldHint, .fieldError {
-  margin: 4px 0 0;
-  font-size: 12px;
-  line-height: 1.4;
-}
-.fieldHint { color: var(--muted, #64748b); }
-.fieldError { color: #b91c1c; font-weight: 500; }
+/* ── Confirmações ── */
+.done { display: flex; flex-direction: column; gap: 18px; margin-top: 24px; font-size: 16px; line-height: 1.55; }
+.done ul { display: grid; gap: 8px; padding-left: 20px; color: var(--slate); }
+.done strong { overflow-wrap: anywhere; }
 
-.togglePasswordBtn:focus-visible {
-  outline: 2px solid var(--foreground, #0f172a);
-  outline-offset: 2px;
-  border-radius: 4px;
+@media (max-width: 380px) {
+  .steps { gap: 6px; font-size: 14px; }
+  .steps li { gap: 6px; }
+  .steps li + li::before { width: 10px; }
 }
