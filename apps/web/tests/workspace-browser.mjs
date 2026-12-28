@@ -19,10 +19,17 @@ const listings = ['SALE','MONTHLY_RENT','DAILY_RENT'].map((operationType, index)
 const lead = { id: 'lead-1', userId: 'customer', listingId: 'listing-0', organizationId: 'org', user: { id: 'customer', name: 'Cliente com dois interesses', email: 'customer@example.test' }, listing: { id: 'listing-0', name: 'Casa venda', images: [] }, status: 'NEW', source: 'CHAT', assignments: [], tasks: [], slaStatus: 'UNASSIGNED', createdAt: owner.createdAt };
 const api = createServer((req,res) => {
   res.setHeader('Content-Type','application/json');
-  res.setHeader('Access-Control-Allow-Origin',base);
+  res.setHeader('Access-Control-Allow-Origin',base); res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type'); res.setHeader('Access-Control-Allow-Methods','GET, POST, PUT, DELETE, OPTIONS');
+  if (req.method==='OPTIONS') { res.statusCode=204; return res.end(); }
   const url = new URL(req.url, 'http://localhost:4338');
   const identity = req.headers.authorization?.includes('broker') ? 'broker' : req.headers.authorization?.includes('common') ? 'common' : 'owner';
   const json = value => res.end(JSON.stringify(value));
+  // Chave curta: identidade legível na assinatura, como o cookie desta simulação.
+  if (url.pathname === '/auth/browser-token') return json({ token: `e30.${Buffer.from(JSON.stringify({ id: identity, exp: Math.floor(Date.now()/1000)+1800 })).toString('base64url')}.${identity}` });
+  if (url.pathname === '/catalog/search') return json({listings:[],total:0,page:1,pageSize:24,totalPages:1,modality:null,priceUnit:null,stay:null,ignored:[]});
+  if (url.pathname === '/catalog/regions') return json({regions:[],cities:[]});
+  if (url.pathname === '/users/me/favorites') return json({ids:[]});
+  if (url.pathname === '/conversations' || url.pathname === '/notifications') return json([]);
   if (url.pathname === '/auth/me') return json({ ...owner, id: identity });
   if (url.pathname === '/organizations/me') {
     if (identity === 'common') { res.statusCode=404; return json({}); }

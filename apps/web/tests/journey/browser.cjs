@@ -15,7 +15,7 @@ module.exports=async(c,until)=>{
  await check('document.querySelector("input[name=accountType]:checked").closest("label").textContent.includes("Pessoa física")','Pessoa Física é o perfil inicial');
  for(const [id,value] of [['name','Teste Local'],['email','teste@example.invalid'],['password','teste1234'],['confirmPassword','teste1234']]) await fill(id,value);
  await click('Concordar e criar conta');await wait('Etapa 1 de 6');
- await check('location.pathname === "/anuncios/novo" && !document.body.innerText.includes("Carregando área da imobiliária") && !document.querySelector("[class*=Workspace_sidebar]")','Cadastro de pessoa física retorna ao anúncio sem sidebar empresarial');
+ await check('location.pathname === "/meus-anuncios/novo" && !document.body.innerText.includes("Carregando área da imobiliária") && !document.querySelector("[class*=Workspace_sidebar]")','Cadastro de pessoa física retorna ao anúncio sem sidebar empresarial');
  await click('Continuar');await wait('Informe o título do imóvel.');
  await check('document.activeElement.id === "name" && document.querySelector("#name").getAttribute("aria-invalid") === "true"','Título vazio impede avanço, com erro associado e foco');
  await click('Salvar rascunho');await wait('Rascunho salvo neste navegador');
@@ -65,6 +65,6 @@ module.exports=async(c,until)=>{
  await wait('Que bom ter você de volta');
  await fill('email','teste@example.invalid'); await fill('password','teste1234'); await click('Entrar');
  await wait('Etapa 1 de 6');
- await check('location.pathname === "/anuncios/novo"','Login por e-mail retorna ao anúncio');
+ await check('location.pathname === "/meus-anuncios/novo"','Login por e-mail retorna ao anúncio');
  console.log('Browser journey completed against local mock API.');
 };

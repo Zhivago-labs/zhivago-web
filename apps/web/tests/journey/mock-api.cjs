@@ -10,8 +10,9 @@ http.createServer(async(req,res)=>{
  if(req.url==='/catalog/home'){res.end(JSON.stringify({featured:[],modalities:[],cities:[],suggestions:[],total:0}));return;}
  if(req.url==='/catalog/regions'){res.end(JSON.stringify({regions:[],cities:[]}));return;}
  if(req.url.startsWith('/catalog/search')){res.end(JSON.stringify({listings:[],total:0,page:1,pageSize:24,totalPages:1,modality:null,priceUnit:null,stay:null,ignored:[]}));return;}
+ if(req.url==='/users/me/favorites'){res.end(JSON.stringify({ids:[]}));return;}
  if(req.url==='/organizations/me'){res.statusCode=404;res.end('{}');return;}
- if(req.url==='/listings'&&req.method==='POST'){res.statusCode=400;res.end(JSON.stringify({error:'Publicação desativada no teste local.'}));return;}
+ if(req.url.split('?')[0]==='/listings'&&req.method==='POST'){res.statusCode=400;res.end(JSON.stringify({error:'Publicação desativada no teste local.'}));return;}
  if(req.url?.includes('unread')){res.end(JSON.stringify({count:0}));return;}
  res.end('[]');
 }).listen(4333,'127.0.0.1',()=>console.log('Mock API local em 4333. Publicação desativada.'));
